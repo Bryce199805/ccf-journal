@@ -1,43 +1,37 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useState } from 'react'
-import { TagManager } from '@/components/tags/TagManager'
+import { useState, useContext } from 'react'
+import { useUpdateFavoriteTags } from '@/hooks/use-favorites'
 import { Button } from '@/components/ui/button'
 import { RequestError } from '@/components/shared/RequestError'
-import { Check } from 'lucide-react'
+import { Check, Tag as TagIcon } from 'lucide-react'
 import { TagBadge } from '@/components/tags/TagBadge'
-import { useTags } from '@/hooks/use-tags'
-import type { Tag } from '@/api/types'
+import { useTags, OpenTagManager } from '@/hooks/use-tags'
+import type { Tag, EntryListItem } from '@/api/types'
 
-interface TagPickerProps {
-  deviceId: string
-  isFavorite: boolean
-  selectedTags: string[]
-  onTagsChange: (tags: string[]) => void
-  pending?: boolean
-  error?: boolean
-  children: React.ReactNode
-}
-
-export function TagPicker({ isFavorite, deviceId, selectedTags, onTagsChange, pending, error, children }: TagPickerProps) {
-  const { data: tags, isLoading, isError, refetch } = useTags(deviceId)
+export function TagPicker({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
   const [open, setOpen] = useState(false)
-  const [manageOpen, setManageOpen] = useState(false)
+  const manageTags = useContext(OpenTagManager)
+  const { data: tags, isLoading, isError, refetch } = useTags(deviceId, open && entry.is_favorite)
+  const { mutate, isPending: pending, isError: error } = useUpdateFavoriteTags(deviceId)
+  const selectedTags = entry.tags ?? []
 
   const toggleTag = (name: string) => {
-    if (selectedTags.includes(name)) {
-      onTagsChange(selectedTags.filter(t => t !== name))
-    } else {
-      onTagsChange([...selectedTags, name])
-    }
+    const tags = selectedTags.includes(name)
+      ? selectedTags.filter(t => t !== name)
+      : [...selectedTags, name]
+    mutate({ entryId: entry.id, tags })
   }
 
   return (
-    <>
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverTrigger asChild>
+        <button onClick={e => e.stopPropagation()} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label="标签" title={selectedTags.join('、') || '管理标签'}>
+          <TagIcon className={selectedTags.length ? 'size-4 text-primary' : 'size-4'} />
+        </button>
+      </PopoverTrigger>
       <PopoverContent className="w-64 max-w-[calc(100vw-2rem)] p-3" align="end" onClick={e => e.stopPropagation()}>
         <div className="text-xs font-medium text-muted-foreground mb-1.5">选择标签</div>
-        {!isFavorite ? <p className="py-2 text-sm text-muted-foreground">请先收藏此期刊，再添加标签。</p> : isError ? <RequestError onRetry={() => void refetch()} /> : isLoading ? <p role="status" className="py-2 text-sm">正在加载标签…</p> : tags && tags.length > 0 ? (
+        {!entry.is_favorite ? <p className="py-2 text-sm text-muted-foreground">请先收藏此期刊，再添加标签。</p> : isError ? <RequestError onRetry={() => void refetch()} /> : isLoading ? <p role="status" className="py-2 text-sm">正在加载标签…</p> : tags && tags.length > 0 ? (
           <div className="max-h-60 space-y-0.5 overflow-y-auto">
             {tags.map((tag: Tag) => (
               <button
@@ -59,10 +53,8 @@ export function TagPicker({ isFavorite, deviceId, selectedTags, onTagsChange, pe
         )}
         {pending && <p role="status" className="py-2 text-xs text-muted-foreground">正在保存…</p>}
         {error && <p role="alert" className="py-2 text-xs text-destructive">标签保存失败，请重新选择。</p>}
-        <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => { setOpen(false); setManageOpen(true) }}>新建 / 管理标签</Button>
+        <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => { setOpen(false); manageTags() }}>新建 / 管理标签</Button>
       </PopoverContent>
     </Popover>
-    <TagManager open={manageOpen} onOpenChange={setManageOpen} deviceId={deviceId} />
-    </>
   )
 }

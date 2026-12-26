@@ -6,6 +6,7 @@ import { useDeviceId } from '@/hooks/use-device-id'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useEntries } from '@/hooks/use-entries'
 import { useFavorites } from '@/hooks/use-favorites'
+import { OpenTagManager } from '@/hooks/use-tags'
 import { useAuth } from '@/hooks/use-auth'
 import { Header } from '@/components/layout/Header'
 import { FilterBar } from '@/components/layout/FilterBar'
@@ -26,6 +27,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const { entryId, openEntry, closeEntry } = useDetailNavigation()
   const [authOpen, setAuthOpen] = useState(false)
   const [tagManagerOpen, setTagManagerOpen] = useState(false)
+  const openTagManager = useCallback(() => setTagManagerOpen(true), [])
 
   useEffect(() => {
     const prompt = () => setAuthOpen(true)
@@ -90,28 +92,30 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         filter={filter}
         onFilterChange={updateFilter}
         onSearchChange={handleSearchChange}
-        onManageTags={() => setTagManagerOpen(true)}
+        onManageTags={openTagManager}
         onReset={resetFilters}
         deviceId={deviceId}
       />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-        <EntryList
-          entries={data?.data ?? []}
-          total={data?.total ?? 0}
-          page={data?.page ?? 1}
-          totalPages={data?.total_pages ?? 1}
-          filter={filter}
-          deviceId={deviceId}
-          isLoading={isLoading}
-          isFetching={isFetching || filter.query !== debouncedQuery}
-          isError={isError}
-          onRetry={() => void refetch()}
-          onReset={resetFilters}
-          onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
-          onSelect={openEntry}
-          onPageChange={p => updateFilter({ page: p })}
-        />
-      </main>
+      <OpenTagManager value={openTagManager}>
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+          <EntryList
+            entries={data?.data ?? []}
+            total={data?.total ?? 0}
+            page={data?.page ?? 1}
+            totalPages={data?.total_pages ?? 1}
+            filter={filter}
+            deviceId={deviceId}
+            isLoading={isLoading}
+            isFetching={isFetching || filter.query !== debouncedQuery}
+            isError={isError}
+            onRetry={() => void refetch()}
+            onReset={resetFilters}
+            onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
+            onSelect={openEntry}
+            onPageChange={p => updateFilter({ page: p })}
+          />
+        </main>
+      </OpenTagManager>
       <DetailDialog
         entryId={entryId}
         deviceId={deviceId}
@@ -124,11 +128,12 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         onLogin={handleLogin}
         onRegister={(username, password) => register(username, password, deviceId)}
       />
-      <TagManager
-        open={tagManagerOpen}
+      {tagManagerOpen && <TagManager
+        open
+        onLogin={isAuthenticated ? undefined : () => { setTagManagerOpen(false); setAuthOpen(true) }}
         onOpenChange={setTagManagerOpen}
         deviceId={deviceId}
-      />
+      />}
     </div>
   )
 }

@@ -6,11 +6,10 @@ import { FavoriteStar } from './FavoriteStar'
 import { NoteEditor } from './NoteEditor'
 import { TagPicker } from './TagPicker'
 import { TagBadge } from '@/components/tags/TagBadge'
-import { useUpdateFavoriteTags } from '@/hooks/use-favorites'
 import { fmt } from '@/lib/utils'
 import { wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
-import { Tag, PencilLine, ArrowUpRight } from 'lucide-react'
+import { PencilLine, ArrowUpRight } from 'lucide-react'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -38,11 +37,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
   const displayPublisher = entry.ccf_publisher || entry.publisher || ''
 
   const [noteEditing, setNoteEditing] = useState(false)
-  const updateFavTags = useUpdateFavoriteTags(deviceId)
   const entryTags = entry.tags || []
-  const handleTagsChange = (newTags: string[]) => {
-    updateFavTags.mutate({ entryId: entry.id, tags: newTags })
-  }
 
   return (
     <Card
@@ -78,9 +73,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
               <button onClick={e => { e.stopPropagation(); setNoteEditing(true) }} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label="备注" title="编辑备注">
                 <PencilLine className="size-4" />
               </button>
-              <TagPicker isFavorite={entry.is_favorite} deviceId={deviceId} selectedTags={entryTags} onTagsChange={handleTagsChange} pending={updateFavTags.isPending} error={updateFavTags.isError}>
-                <button onClick={e => e.stopPropagation()} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label="标签" title="管理标签"><Tag className="size-4" /></button>
-              </TagPicker>
+              <TagPicker entry={entry} deviceId={deviceId} />
               <FavoriteStar entryId={entry.id} isFavorite={entry.is_favorite} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
             </div>
           </div>

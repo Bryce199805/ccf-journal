@@ -20,7 +20,7 @@ interface FilterBarProps {
 export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags, onReset, deviceId }: FilterBarProps) {
   const isJournal = filter.type === 'journal'
   const showCCFFilters = !isJournal || filter.catalog !== 'non_ccf'
-  const { data: tags } = useTags(deviceId)
+  const { data: tags } = useTags(deviceId, filter.favOnly)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const activeFilterCount = filter.domains.length + filter.levels.length + filter.casZones.length + filter.wosZones.length + Number(filter.topOnly)
 

@@ -1,3 +1,4 @@
+import { ApiError } from '@/api/client'
 import { useState } from 'react'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -11,13 +12,14 @@ import { TAG_COLORS } from '@/lib/tag-colors'
 import { Plus, Trash2, Loader2 } from 'lucide-react'
 
 interface TagManagerProps {
+  onLogin?: () => void
   open: boolean
   onOpenChange: (open: boolean) => void
   deviceId: string
 }
 
-export function TagManager({ open, onOpenChange, deviceId }: TagManagerProps) {
-  const { data: tags, isLoading, isError, refetch } = useTags(deviceId)
+export function TagManager({ open, onOpenChange, deviceId, onLogin }: TagManagerProps) {
+  const { data: tags, isLoading, isError, refetch } = useTags(deviceId, !onLogin)
   const createTag = useCreateTag(deviceId)
   const deleteTag = useDeleteTag()
   const [newName, setNewName] = useState('')
@@ -35,7 +37,9 @@ export function TagManager({ open, onOpenChange, deviceId }: TagManagerProps) {
   const handleDelete = (id: number) => {
     setErrorMsg('')
     deleteTag.mutate(id, {
-      onError: () => setErrorMsg('删除失败，请重试。'),
+      onError: error => setErrorMsg(error instanceof ApiError && error.status === 409
+        ? '标签正在使用中，请先从所有收藏条目中移除此标签。'
+        : '删除失败，请重试。'),
     })
   }
 
@@ -45,7 +49,12 @@ export function TagManager({ open, onOpenChange, deviceId }: TagManagerProps) {
         <DialogHeader>
           <DialogTitle>管理标签</DialogTitle>
         </DialogHeader>
-        <div className="space-y-3">
+        {onLogin ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">登录后即可创建和管理标签，已有收藏会同步到账号。</p>
+            <Button className="w-full" onClick={onLogin}>登录或注册</Button>
+          </div>
+        ) : <div className="space-y-3">
           {isLoading && <p role="status" className="text-sm text-muted-foreground">正在加载标签…</p>}
           {isError && <RequestError onRetry={() => void refetch()} />}
           {!isLoading && !isError && !tags?.length && <p className="text-sm text-muted-foreground">还没有标签，创建一个来整理收藏。</p>}
@@ -100,7 +109,7 @@ export function TagManager({ open, onOpenChange, deviceId }: TagManagerProps) {
               ))}
             </div>
           </div>
-        </div>
+        </div>}
       </DialogContent>
     </Dialog>
   )

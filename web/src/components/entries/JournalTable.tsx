@@ -1,3 +1,8 @@
+import { useState } from 'react'
+import { PencilLine } from 'lucide-react'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { NoteEditor } from './NoteEditor'
+import { TagPicker } from './TagPicker'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -19,6 +24,27 @@ function isTop(json: string | null): boolean {
   try { return !!JSON.parse(json).isTop } catch { return false }
 }
 
+function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+  const [editing, setEditing] = useState(false)
+  return (
+    <div className="flex items-center justify-center text-muted-foreground" onClick={e => e.stopPropagation()}>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogTrigger asChild>
+          <button className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label="备注" title={entry.note || '添加备注'}>
+            <PencilLine className={entry.note ? 'size-4 text-primary' : 'size-4'} />
+          </button>
+        </DialogTrigger>
+        <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
+          <DialogTitle className="pr-8">{entry.ccf_abbr || entry.journal_abbr || entry.name || entry.ccf_full} 备注</DialogTitle>
+          <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''} onDone={() => setEditing(false)} />
+        </DialogContent>
+      </Dialog>
+      <TagPicker entry={entry} deviceId={deviceId} />
+      <FavoriteStar entryId={entry.id} isFavorite={entry.is_favorite} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
+    </div>
+  )
+}
+
 interface JournalTableProps {
   entries: EntryListItem[]
   deviceId: string
@@ -29,7 +55,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
   return (
     <div className="min-w-0 rounded-xl border bg-card">
       <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">左右滑动查看完整表格，点击条目查看详情。</p>
-      <Table className="data-table min-w-[60rem] table-fixed">
+      <Table className="data-table min-w-[66rem] table-fixed">
         <colgroup>
           <col className="w-24" />
           <col className="w-28" />
@@ -42,7 +68,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
           <col className="w-14" />
           <col className="w-14" />
           <col className="w-14" />
-          <col className="w-12" />
+          <col className="w-40 sm:w-32" />
         </colgroup>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -57,7 +83,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
             <TableHead className="text-center">IF</TableHead>
             <TableHead className="text-center">CS</TableHead>
             <TableHead className="text-center">H</TableHead>
-            <TableHead className="text-center">★</TableHead>
+            <TableHead className="text-center">个人操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -92,9 +118,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
                 <TableCell data-tone="emerald" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>
                 <TableCell data-tone="violet" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
-                <TableCell className="text-center" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
-                  <FavoriteStar entryId={e.id} isFavorite={e.is_favorite} deviceId={deviceId} />
-                </TableCell>
+                <TableCell><TableActions entry={e} deviceId={deviceId} /></TableCell>
               </TableRow>
             )
           })}
