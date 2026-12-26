@@ -87,17 +87,21 @@ func AuthMiddleware() gin.HandlerFunc {
 		}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 
 		if err != nil || !token.Valid {
-			c.Next()
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "session expired or invalid"})
 			return
 		}
 
 		if claims, ok := token.Claims.(jwt.MapClaims); ok {
-			if userID, ok := claims["user_id"].(float64); ok {
+			if userID, ok := claims["user_id"].(float64); ok && userID > 0 && float64(int(userID)) == userID {
 				c.Set("user_id", int(userID))
 			}
 			if username, ok := claims["username"].(string); ok {
 				c.Set("username", username)
 			}
+		}
+		if GetUserID(c) == nil {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing account identity"})
+			return
 		}
 		c.Next()
 	}

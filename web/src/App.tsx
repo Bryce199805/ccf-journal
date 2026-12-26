@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { ApiError, SESSION_EXPIRED } from '@/api/client'
 import { ThemeProvider } from '@/lib/theme-provider'
 import { useDeviceId } from '@/hooks/use-device-id'
 import { useDebounce } from '@/hooks/use-debounce'
@@ -19,11 +20,18 @@ import type { FilterState } from '@/api/types'
 
 function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const deviceId = useDeviceId()
+  const queryClient = useQueryClient()
   const { user, isAuthenticated, login, register, logout } = auth
   const [filter, setFilter] = useFilterState()
   const { entryId, openEntry, closeEntry } = useDetailNavigation()
   const [authOpen, setAuthOpen] = useState(false)
   const [tagManagerOpen, setTagManagerOpen] = useState(false)
+
+  useEffect(() => {
+    const prompt = () => setAuthOpen(true)
+    window.addEventListener(SESSION_EXPIRED, prompt)
+    return () => window.removeEventListener(SESSION_EXPIRED, prompt)
+  }, [])
 
   const debouncedQuery = useDebounce(filter.query, 300)
   const filterWithDebounce = { ...filter, query: debouncedQuery }
@@ -55,8 +63,10 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   }, [setFilter])
 
   const handleLogin = useCallback(async (username: string, password: string) => {
-    return login(username, password, deviceId)
-  }, [login, deviceId])
+    const response = await login(username, password, deviceId)
+    if (user?.id === response.user.id) void queryClient.invalidateQueries()
+    return response
+  }, [login, deviceId, user, queryClient])
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,6 +80,12 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         onLoginClick={() => setAuthOpen(true)}
         onLogout={logout}
       />
+      {auth.expired && (
+        <div role="alert" className="border-b bg-muted px-4 py-3 text-center text-sm">
+          登录已过期。{user ? '请重新登录原账号，再重试未完成的操作。' : '当前为游客模式。'}
+          <button className="ml-2 font-medium text-primary underline" onClick={() => setAuthOpen(true)}>重新登录</button>
+        </div>
+      )}
       <FilterBar
         filter={filter}
         onFilterChange={updateFilter}
@@ -122,7 +138,7 @@ function SessionCatalog({ auth }: { auth: ReturnType<typeof useAuth> }) {
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        retry: 1,
+        retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status === 401),
       },
     },
   }))

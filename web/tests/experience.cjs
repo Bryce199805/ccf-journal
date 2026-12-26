@@ -196,6 +196,28 @@ async function main() {
         await page.keyboard.press('Escape')
       })
     }
+    await check('expired note write keeps the draft through same-account reauthentication', async () => {
+      await page.evaluate(() => localStorage.setItem('ccf_token', 'old-session'))
+      await openList()
+      await page.route('**/api/notes', route => route.fulfill({ status: 401, json: {} }), { times: 1 })
+      await page.route('**/api/auth/login**', route => {
+        assert.equal(route.request().headers().authorization, undefined)
+        return route.fulfill({ json: { token: 'renewed', user: { id: 1, username: 'reader' } } })
+      })
+      await page.getByRole('button', { name: '备注', exact: true }).click()
+      const editor = page.getByLabel('备注内容', { exact: true })
+      await editor.fill('保留我的草稿')
+      await page.getByRole('button', { name: '保存备注' }).click()
+      const dialog = page.getByRole('dialog', { name: '登录' })
+      await dialog.getByLabel('用户名').fill('reader')
+      await dialog.getByLabel('密码').fill('fixture-only')
+      await dialog.locator('button[type=submit]').click()
+      await dialog.waitFor({ state: 'hidden' })
+      assert.equal(await editor.inputValue(), '保留我的草稿')
+      await page.getByRole('button', { name: '保存备注' }).click()
+      await editor.waitFor({ state: 'hidden' })
+      assert.equal(note, '保留我的草稿')
+    })
     await check('logout clears account notes before the guest list arrives', async () => {
       await page.evaluate(() => localStorage.setItem('ccf_token', 'mock-session'))
       note = '账号专属备注'

@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
-import { ApiError, setSessionToken } from '@/api/client'
+import { ApiError, SESSION_EXPIRED, setSessionToken } from '@/api/client'
 import * as authApi from '@/api/auth'
 import type { User } from '@/api/types'
 
@@ -8,9 +8,12 @@ export function useAuth() {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(() => Boolean(localStorage.getItem('ccf_token')))
 
+  const [expired, setExpired] = useState(false)
   const [verificationFailed, setVerificationFailed] = useState(false)
 
   useEffect(() => {
+    const expire = () => setExpired(true)
+    window.addEventListener(SESSION_EXPIRED, expire)
     const sync = (event: StorageEvent) => {
       if (event.storageArea === localStorage && (event.key === 'ccf_token' || event.key === null)) {
         window.location.reload()
@@ -31,19 +34,24 @@ export function useAuth() {
         })
         .finally(() => setIsLoading(false))
     }
-    return () => window.removeEventListener('storage', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener(SESSION_EXPIRED, expire)
+    }
   }, [])
 
   const login = useCallback(async (username: string, password: string, deviceId: string) => {
     const res = await authApi.login({ username, password, device_id: deviceId })
+    setExpired(false)
     setSessionToken(res.token)
     setUser(res.user)
-    setSession(previous => previous + 1)
+    if (user?.id !== res.user.id) setSession(previous => previous + 1)
     return res
-  }, [])
+  }, [user])
 
   const register = useCallback(async (username: string, password: string, deviceId: string) => {
     const res = await authApi.register({ username, password, device_id: deviceId })
+    setExpired(false)
     setSessionToken(res.token)
     setUser(res.user)
     setSession(previous => previous + 1)
@@ -52,12 +60,14 @@ export function useAuth() {
 
   const logout = useCallback(() => {
     setSessionToken(null)
+    setExpired(false)
     setUser(null)
     setSession(previous => previous + 1)
   }, [])
 
   return {
     session,
+    expired,
     verificationFailed,
     user,
     isAuthenticated: !!user,

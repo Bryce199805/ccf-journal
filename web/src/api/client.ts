@@ -15,52 +15,42 @@ export function setSessionToken(token: string | null) {
   else localStorage.removeItem('ccf_token')
 }
 
-function getAuthHeader(): Record<string, string> {
-  const token = localStorage.getItem('ccf_token')
-  if (token !== sessionToken) throw new ApiError(409)
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
+export const SESSION_EXPIRED = 'ccf:session-expired'
 
-export async function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
-  const url = new URL('/api' + path, window.location.origin)
-  if (params) {
-    Object.entries(params).forEach(([k, v]) => {
-      if (v !== '' && v != null && v !== undefined) url.searchParams.set(k, String(v))
-    })
+async function request<T>(url: URL, method: string, body?: unknown): Promise<T> {
+  const token = sessionToken
+  if (localStorage.getItem('ccf_token') !== token) throw new ApiError(409)
+  const signIn = url.pathname === '/api/auth/login' || url.pathname === '/api/auth/register'
+  const headers = new Headers()
+  if (token && !signIn) headers.set('Authorization', `Bearer ${token}`)
+  if (body !== undefined) headers.set('Content-Type', 'application/json')
+  const res = await fetch(url, { method, headers, body: JSON.stringify(body) })
+  if (!res.ok) {
+    // Ignore late failures from a previous account and invalid login attempts.
+    if (res.status === 401 && token && token === sessionToken && !signIn) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED))
+    }
+    throw new ApiError(res.status)
   }
-  const res = await fetch(url, {
-    headers: { ...getAuthHeader() },
-  })
-  if (!res.ok) throw new ApiError(res.status)
   return res.json()
 }
 
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch('/api' + path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new ApiError(res.status)
-  return res.json()
+export function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
+  const url = new URL('/api' + path, window.location.origin)
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== '' && value != null) url.searchParams.set(key, String(value))
+  }
+  return request<T>(url, 'GET')
 }
 
-export async function apiPut<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch('/api' + path, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new ApiError(res.status)
-  return res.json()
+export function apiPost<T>(path: string, body: unknown) {
+  return request<T>(new URL('/api' + path, window.location.origin), 'POST', body)
 }
 
-export async function apiDelete<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch('/api' + path, {
-    method: 'DELETE',
-    headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) throw new ApiError(res.status)
-  return res.json()
+export function apiPut<T>(path: string, body: unknown) {
+  return request<T>(new URL('/api' + path, window.location.origin), 'PUT', body)
+}
+
+export function apiDelete<T>(path: string, body: unknown) {
+  return request<T>(new URL('/api' + path, window.location.origin), 'DELETE', body)
 }
