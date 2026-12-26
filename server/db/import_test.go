@@ -281,6 +281,21 @@ func TestImportConflictsAndUnchangedRows(t *testing.T) {
 	if _, err := database.Exec("DROP TRIGGER reject_rewrites; INSERT INTO favorites(device_id,entry_id) SELECT 'device',id FROM entries WHERE journalid='101'"); err != nil {
 		t.Fatal(err)
 	}
+	for _, conferences := range [][]ConferenceImport{
+		{{Abbr: "C", Full: "Another Conference"}},
+		{{Abbr: "OTHER", Full: "Conf"}},
+		{{Abbr: "D", Full: "First"}, {Abbr: " d ", Full: "Second"}},
+		{{Full: "Missing abbreviation"}},
+	} {
+		if err := load(ImportData{Conferences: conferences}); err == nil {
+			t.Fatal("accepted conflicting conference identity")
+		}
+		var count int
+		var title string
+		if err := database.QueryRow("SELECT count(*), min(ccf_full) FROM entries WHERE type='conference'").Scan(&count, &title); err != nil || count != 1 || title != "Conf" {
+			t.Fatalf("conference conflict was not rolled back: %d %q %v", count, title, err)
+		}
+	}
 	for _, conflict := range []JournalImport{
 		{CCFFull: "Beta", JournalID: "101", ISSN: beta.ISSN},
 		{CCFFull: "Beta", JournalID: "101"},

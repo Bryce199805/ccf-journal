@@ -479,18 +479,35 @@ func ImportFromJSON(db *sql.DB, path string) error {
 		seenJournals[id] = true
 	}
 
+	// A matching abbreviation alone cannot establish identity. Reject ambiguous
+	// renames before they can redirect favorites or notes to a different event.
+	seenConferences := make(map[string]bool)
 	for _, c := range importData.Conferences {
-		var id int
-		lookupErr := tx.QueryRow("SELECT id FROM entries WHERE type = 'conference' AND ccf_abbr = ? LIMIT 1", c.Abbr).Scan(&id)
+		c.Abbr, c.Full = strings.TrimSpace(c.Abbr), strings.TrimSpace(c.Full)
+		key := strings.ToLower(c.Abbr)
+		if key == "" || c.Full == "" || seenConferences[key] {
+			return fmt.Errorf("missing or duplicate conference identity: %q (%q)", c.Abbr, c.Full)
+		}
+		seenConferences[key] = true
+		var id, matches, exact int
+		err := tx.QueryRow(`SELECT COALESCE(MIN(id), 0), COUNT(*),
+			COUNT(CASE WHEN trim(ccf_abbr) = ?1 COLLATE NOCASE AND trim(ccf_full) = ?2 COLLATE NOCASE THEN 1 END)
+			FROM entries WHERE type = 'conference' AND
+			(trim(ccf_abbr) = ?1 COLLATE NOCASE OR trim(ccf_full) = ?2 COLLATE NOCASE)`,
+			c.Abbr, c.Full).Scan(&id, &matches, &exact)
+		if err != nil {
+			return err
+		}
+		if matches > 1 || matches != exact {
+			return fmt.Errorf("conflicting conference identity: %q (%q)", c.Abbr, c.Full)
+		}
 		args := conferenceImportArgs(c)
 		var execErr error
-		if lookupErr == sql.ErrNoRows {
+		if matches == 0 {
 			_, execErr = insertStmt.Exec(args...)
 			if execErr == nil {
 				inserted++
 			}
-		} else if lookupErr != nil {
-			execErr = lookupErr
 		} else {
 			execErr = updateEntry(args, id)
 		}
