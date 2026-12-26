@@ -99,7 +99,7 @@ func main() {
 	h.RegisterRoutes(api)
 
 	// Serve frontend static files (Vite build output)
-	r.Static("/assets", filepath.Join(frontendDir, "assets"))
+	registerAssets(r, filepath.Join(frontendDir, "assets"))
 	r.StaticFile("/", filepath.Join(frontendDir, "index.html"))
 	r.StaticFile("/favicon.svg", filepath.Join(frontendDir, "favicon.svg"))
 	r.StaticFile("/favicon.ico", filepath.Join(frontendDir, "favicon.ico"))
