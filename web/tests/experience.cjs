@@ -11,7 +11,7 @@ async function main() {
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     let listFailure = false, detailFailure = false, mutationFailure = false, delay = 0
-    let favorite = false, note = '原始备注', favoriteWrites = 0, noteWrites = 0, lastParams
+    let favoriteReads = 0, favorite = false, note = '原始备注', favoriteWrites = 0, noteWrites = 0, lastParams
     const entry = {
       id: 1, type: 'journal', is_ccf: true, ccf_level: 'A', ccf_abbr: 'TEST',
       ccf_full: 'International Journal of Computer Science and Distributed Systems',
@@ -36,7 +36,10 @@ async function main() {
         body = { entry: { ...entry, note, is_favorite: favorite } }
       } else if (path === '/api/stats') body = { total_journals: 452, total_conferences: 381 }
       else if (path === '/api/tags') body = { tags: [{ id: 1, name: '研究', color: 'blue' }] }
-      else if (path === '/api/favorites' && request.method() === 'GET') body = { entry_ids: favorite ? [1] : [] }
+      else if (path === '/api/favorites' && request.method() === 'GET') {
+        favoriteReads++
+        body = { entry_ids: favorite ? [1] : [] }
+      }
       else if (path === '/api/favorites' && request.method() !== 'GET') {
         favoriteWrites++
         await new Promise(resolve => setTimeout(resolve, 300))
@@ -145,9 +148,12 @@ async function main() {
       await page.getByRole('alert').filter({ hasText: '收藏操作失败' }).waitFor()
       assert.equal(favoriteWrites, 1)
       mutationFailure = false
+      const before = favoriteReads
       await star.click()
       await page.locator('[data-slot="card"]').getByRole('button', { name: '取消收藏', exact: true }).waitFor()
       assert.equal(favoriteWrites, 2)
+      await page.locator('header').getByText('(1)', { exact: true }).waitFor()
+      assert.equal(favoriteReads, before)
     })
     await check('IME composition and newline do not save; failed note draft survives retry', async () => {
       await page.getByRole('button', { name: '备注', exact: true }).click()

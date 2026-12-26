@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { lazy, Suspense, useState, useCallback, useEffect } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { ApiError, SESSION_EXPIRED } from '@/api/client'
 import { ThemeProvider } from '@/lib/theme-provider'
@@ -11,13 +11,16 @@ import { useAuth } from '@/hooks/use-auth'
 import { Header } from '@/components/layout/Header'
 import { FilterBar } from '@/components/layout/FilterBar'
 import { EntryList } from '@/components/entries/EntryList'
-import { DetailDialog } from '@/components/detail/DetailDialog'
-import { AuthDialog } from '@/components/auth/AuthDialog'
-import { TagManager } from '@/components/tags/TagManager'
 import { DEFAULT_FILTER } from '@/lib/filter-state'
 import { useDetailNavigation } from '@/hooks/use-detail-navigation'
 import { useFilterState } from '@/hooks/use-filter-state'
 import type { FilterState } from '@/api/types'
+
+const DetailDialog = lazy(() => import('@/components/detail/DetailDialog').then(module => ({ default: module.DetailDialog })))
+
+const AuthDialog = lazy(() => import('@/components/auth/AuthDialog').then(module => ({ default: module.AuthDialog })))
+
+const TagManager = lazy(() => import('@/components/tags/TagManager').then(module => ({ default: module.TagManager })))
 
 function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const deviceId = useDeviceId()
@@ -116,24 +119,26 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
           />
         </main>
       </OpenTagManager>
-      <DetailDialog
-        entryId={entryId}
-        deviceId={deviceId}
-        open={entryId !== null}
-        onOpenChange={open => { if (!open) closeEntry() }}
-      />
-      <AuthDialog
-        open={authOpen}
-        onOpenChange={setAuthOpen}
-        onLogin={handleLogin}
-        onRegister={(username, password) => register(username, password, deviceId)}
-      />
-      {tagManagerOpen && <TagManager
-        open
-        onLogin={isAuthenticated ? undefined : () => { setTagManagerOpen(false); setAuthOpen(true) }}
-        onOpenChange={setTagManagerOpen}
-        deviceId={deviceId}
-      />}
+      <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">正在加载…</p>}>
+        {entryId !== null && <DetailDialog
+          entryId={entryId}
+          deviceId={deviceId}
+          open
+          onOpenChange={open => { if (!open) closeEntry() }}
+        />}
+        {authOpen && <AuthDialog
+          open
+          onOpenChange={setAuthOpen}
+          onLogin={handleLogin}
+          onRegister={(username, password) => register(username, password, deviceId)}
+        />}
+        {tagManagerOpen && <TagManager
+          open
+          onLogin={isAuthenticated ? undefined : () => { setTagManagerOpen(false); setAuthOpen(true) }}
+          onOpenChange={setTagManagerOpen}
+          deviceId={deviceId}
+        />}
+      </Suspense>
     </div>
   )
 }

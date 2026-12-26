@@ -17,14 +17,14 @@ export function setSessionToken(token: string | null) {
 
 export const SESSION_EXPIRED = 'ccf:session-expired'
 
-async function request<T>(url: URL, method: string, body?: unknown): Promise<T> {
+async function request<T>(url: URL, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const token = sessionToken
   if (localStorage.getItem('ccf_token') !== token) throw new ApiError(409)
   const signIn = url.pathname === '/api/auth/login' || url.pathname === '/api/auth/register'
   const headers = new Headers()
   if (token && !signIn) headers.set('Authorization', `Bearer ${token}`)
   if (body !== undefined) headers.set('Content-Type', 'application/json')
-  const res = await fetch(url, { method, headers, body: JSON.stringify(body) })
+  const res = await fetch(url, { method, headers, signal, body: JSON.stringify(body) })
   if (!res.ok) {
     // Ignore late failures from a previous account and invalid login attempts.
     if (res.status === 401 && token && token === sessionToken && !signIn) {
@@ -35,12 +35,12 @@ async function request<T>(url: URL, method: string, body?: unknown): Promise<T> 
   return res.json()
 }
 
-export function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>): Promise<T> {
+export function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>, signal?: AbortSignal): Promise<T> {
   const url = new URL('/api' + path, window.location.origin)
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== '' && value != null) url.searchParams.set(key, String(value))
   }
-  return request<T>(url, 'GET')
+  return request<T>(url, 'GET', undefined, signal)
 }
 
 export function apiPost<T>(path: string, body: unknown) {

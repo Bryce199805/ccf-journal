@@ -1,3 +1,4 @@
+import type { FavoritesResponse } from '@/api/types'
 import { useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchFavorites, addFavorite, removeFavorite, updateFavoriteTags } from '@/api/favorites'
@@ -13,28 +14,29 @@ export function useToggleFavorite(deviceId: string) {
   const qc = useQueryClient()
   const pending = useRef(false)
 
-  const add = useMutation({
-    mutationFn: ({ entryId, tags }: { entryId: number; tags?: string[] }) =>
-      addFavorite({ device_id: deviceId, entry_id: entryId, tags }),
-    onSettled: async () => {
+  const mutation = useMutation({
+    mutationFn: ({ entryId, isFav, tags }: { entryId: number; isFav: boolean; tags?: string[] }) =>
+      isFav ? removeFavorite({ device_id: deviceId, entry_id: entryId })
+        : addFavorite({ device_id: deviceId, entry_id: entryId, tags }),
+    onSettled: async (_, error, { entryId, isFav }) => {
+      const queryKey = ['favorites', deviceId]
       try {
+        // Keep the counter in sync without downloading all IDs on each click.
+        // Reconcile from the server when a read is pending or the write failed.
+        if (error || qc.isFetching({ queryKey }) || !qc.getQueryData(queryKey)) {
+          await qc.cancelQueries({ queryKey })
+          await qc.invalidateQueries({ queryKey })
+        } else {
+          qc.setQueryData<FavoritesResponse>(queryKey, previous => {
+            if (!previous) return previous
+            const ids = previous.entry_ids.filter(id => id !== entryId)
+            return { entry_ids: isFav ? ids : [entryId, ...ids] }
+          })
+        }
         await Promise.all([
-          qc.invalidateQueries({ queryKey: ['favorites', deviceId] }),
           qc.invalidateQueries({ queryKey: ['entries'] }),
-          qc.invalidateQueries({ queryKey: ['entry'] }),
-        ])
-      } finally { pending.current = false }
-    },
-  })
-
-  const remove = useMutation({
-    mutationFn: (entryId: number) => removeFavorite({ device_id: deviceId, entry_id: entryId }),
-    onSettled: async () => {
-      try {
-        await Promise.all([
-          qc.invalidateQueries({ queryKey: ['favorites', deviceId] }),
-          qc.invalidateQueries({ queryKey: ['entries'] }),
-          qc.invalidateQueries({ queryKey: ['entry'] }),
+          qc.invalidateQueries({ queryKey: ['entry', entryId, deviceId] }),
+          qc.invalidateQueries({ queryKey: ['tags', deviceId] }),
         ])
       } finally { pending.current = false }
     },
@@ -43,13 +45,10 @@ export function useToggleFavorite(deviceId: string) {
   const toggle = (entryId: number, isFav: boolean, tags?: string[]) => {
     if (pending.current) return
     pending.current = true
-    add.reset()
-    remove.reset()
-    if (isFav) remove.mutate(entryId)
-    else add.mutate({ entryId, tags })
+    mutation.mutate({ entryId, isFav, tags })
   }
 
-  return { toggle, isError: add.isError || remove.isError, addPending: add.isPending, removePending: remove.isPending }
+  return { toggle, isError: mutation.isError, isPending: mutation.isPending }
 }
 
 export function useUpdateFavoriteTags(deviceId: string) {
@@ -58,7 +57,6 @@ export function useUpdateFavoriteTags(deviceId: string) {
     mutationFn: ({ entryId, tags }: { entryId: number; tags: string[] }) =>
       updateFavoriteTags(deviceId, entryId, tags),
     onSettled: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ['favorites', deviceId] }),
       qc.invalidateQueries({ queryKey: ['entries'] }),
       qc.invalidateQueries({ queryKey: ['tags'] }),
     ]),

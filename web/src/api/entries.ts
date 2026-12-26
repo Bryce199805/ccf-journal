@@ -21,10 +21,10 @@ export function entryParams(f: FilterState, deviceId: string) {
   }
 }
 
-export function fetchEntries(params: ReturnType<typeof entryParams>) {
-  return apiGet<PaginatedResponse>('/entries', params)
+export function fetchEntries(params: ReturnType<typeof entryParams>, signal?: AbortSignal) {
+  return apiGet<PaginatedResponse>('/entries', params, signal)
 }
 
-export function fetchEntryDetail(id: number, deviceId: string) {
-  return apiGet<EntryDetailResponse>(`/entries/${id}`, { device_id: deviceId })
+export function fetchEntryDetail(id: number, deviceId: string, signal?: AbortSignal) {
+  return apiGet<EntryDetailResponse>(`/entries/${id}`, { device_id: deviceId }, signal)
 }

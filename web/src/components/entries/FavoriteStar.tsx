@@ -10,9 +10,8 @@ interface FavoriteStarProps {
 }
 
 export function FavoriteStar({ entryId, isFavorite, deviceId, className }: FavoriteStarProps) {
-  const { toggle, addPending, removePending, isError } = useToggleFavorite(deviceId)
+  const { toggle, isPending: pending, isError } = useToggleFavorite(deviceId)
 
-  const pending = addPending || removePending
   return (
     <span className="relative inline-flex shrink-0">
     <button
