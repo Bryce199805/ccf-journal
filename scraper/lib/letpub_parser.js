@@ -4,7 +4,7 @@ const { normalizeISSN } = require('./identity');
 // Bump this when partition extraction changes in a way that requires retrying
 // entries previously rejected because no CAS partition was found.
 const PARTITION_PARSER_VERSION = 2;
-const DETAIL_PARSER_VERSION = 4;
+const DETAIL_PARSER_VERSION = 5;
 
 class LetPubRateLimitError extends Error {
   constructor(message = 'LetPub rate limit page') {
@@ -189,11 +189,9 @@ function extractExternalLink(raw, { allowEmail = false } = {}) {
 }
 
 function visibleZone(cell) {
-  const spans = [...String(cell || '').matchAll(/<span\b([^>]*)>([1-4])\s*区<\/span>/gi)];
-  const visible = spans.find(match => !/display\s*:\s*none/i.test(match[1]));
-  if (visible) return visible[2] + '区';
-  const textMatch = strip(cell).match(/([1-4])\s*区/);
-  return textMatch ? textMatch[1] + '区' : '';
+  const text = strip(cell.replace(/<span\b[^>]*display\s*:\s*none[^>]*>[\s\S]*?<\/span>/gi, ''));
+  const zones = [...text.matchAll(/([1-4])\s*区/g)];
+  return zones.length === 1 ? zones[0][1] + '区' : '';
 }
 
 function topLevelCells(row) {
@@ -223,11 +221,17 @@ function parsePartitionTable(table) {
   const cells = topLevelCells(dataRow);
   const bigCell = cells[0] || '';
   const smallCell = cells[1] || '';
+  const subRows = extractBalancedElements(smallCell, 'tr');
+  const smallCategories = (subRows.length ? subRows : [smallCell]).map(row => ({
+    category: strip(row).replace(/[1-4]\s*区/g, '').trim(),
+    zone: visibleZone(row)
+  })).filter(row => row.category);
   return {
     bigCategory: strip(bigCell).replace(/[1-4]\s*区/g, '').trim(),
     bigZone: visibleZone(bigCell),
-    smallCategory: strip(smallCell).replace(/[1-4]\s*区/g, '').trim(),
-    smallZone: visibleZone(smallCell),
+    smallCategories,
+    smallCategory: smallCategories.map(row => row.category).join('    '),
+    smallZone: smallCategories.length === 1 ? smallCategories[0].zone : '',
     isTop: /(?:^|\s)是(?:\s|$)/.test(strip(cells[2] || '')),
     isReview: /(?:^|\s)是(?:\s|$)/.test(strip(cells[3] || '')) && !/N\/?A/i.test(strip(cells[3] || ''))
   };

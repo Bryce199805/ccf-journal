@@ -140,3 +140,16 @@ test('a journal ID alone cannot transfer an abbreviation across titles', () => {
   const { journals } = buildImportData([{ journalid: '1920', name: 'Journal of New Topics', isCCF: false }], {});
   assert.equal(journals[0].journalAbbr, 'JNT');
 });
+
+test('catalog import normalizes OA labels and uses the best valid JIF quartile', () => {
+  const { journals } = buildImportData([
+    { isOA: 'No LetPub与出版方签署协议', jif: [{ quartile: 'N/A' }, { quartile: 'Q3' }, { quartile: 'Q2' }] },
+    { isOA: 'Yes (Hybrid，可自选是否OA)', selfCitationRate: '0.0%' },
+    { isOA: 'unknown', selfCitationRate: '110%', acceptanceRate: '200%' }
+  ], {});
+  assert.deepEqual(journals.map(j => j.isOA), ['No', 'Hybrid', '']);
+  assert.equal(journals[0].wosZone, '2区');
+  assert.equal(journals[1].selfCitationRate, '0.0%');
+  assert.equal(journals[2].selfCitationRate, '');
+  assert.equal(journals[2].acceptanceRate, '');
+});

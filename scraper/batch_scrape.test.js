@@ -253,7 +253,7 @@ test('forced public canary refreshes one selected success while leaving other fr
     schemaVersion: 1,
     tasks: {
       'nonccf:101': {
-        status: 'success', updatedAt: timestamp, detailParserVersion: 4,
+        status: 'success', updatedAt: timestamp, detailParserVersion: 5,
         detailAccessMode: 'authenticated', identityCheck: { valid: true }
       }
     }
@@ -661,7 +661,7 @@ test('initializing a fresh successful CCF task never downgrades its provider WOS
   fs.writeFileSync(files.stagingFile, JSON.stringify([snapshot]));
   fs.writeFileSync(files.progressFile, JSON.stringify({ schemaVersion: 1, tasks: {
     'ccf:CCF JOURNAL|CCFJ': { status: 'success', identityCheck: { valid: true },
-      detailParserVersion: 4, detailAccessMode: 'authenticated', updatedAt: new Date().toISOString() }
+      detailParserVersion: 5, detailAccessMode: 'authenticated', updatedAt: new Date().toISOString() }
   } }));
   const result = await runBatch({ ...files, ccfOnly: true, offline: true, detailAccessMode: 'authenticated' });
   assert.equal(result.report.attemptedThisRun, 0);
@@ -862,7 +862,7 @@ test('revalidates and quarantines a successful CCF row whose current authoritati
         status: 'success',
         updatedAt: new Date().toISOString(),
         identityMatcherVersion: 6,
-        detailParserVersion: 4,
+        detailParserVersion: 5,
         partitionParserVersion: 2,
         identityCheck: { valid: true, actual: {
           name: 'CCF JOURNAL', issn: '5555-5555', journalid: '500'
@@ -1087,7 +1087,7 @@ test('authenticated runs refresh successful records previously fetched anonymous
       'nonccf:101': {
         status: 'success',
         identityCheck: { valid: true },
-        detailParserVersion: 4,
+        detailParserVersion: 5,
         detailAccessMode: 'anonymous',
         updatedAt: new Date().toISOString()
       }

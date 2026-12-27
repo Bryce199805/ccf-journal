@@ -282,12 +282,12 @@ test('canary resume guard requires same scope/version, identities, parsed WOS, a
   const generatedAt = '2026-10-28T04:21:09.000Z';
   const sessionId = 'session-a';
   const scopeKey = 'scope-a';
-  const detail = journalid => ({ journalid, urlType: 'detail', scopeKey, detailParserVersion: 4,
+  const detail = journalid => ({ journalid, urlType: 'detail', scopeKey, detailParserVersion: 5,
     sessionId, authObservation: { authStatus: 'authenticated' }, parsed: { wosStatus: 'available', wosZone: '1区' } });
   const canary = { passed: true, generatedAt, sessionId, ccf: { journalid: '1', identityValid: true },
     nonCCF: { journalid: '2', identityValid: true }, evidence: [detail('1'), detail('2')] };
   const auth = { journalid: '3567', urlType: 'auth', authenticated: true, sessionId, scopeKey,
-    detailParserVersion: 4, authInspection: { authStatus: 'authenticated' } };
+    detailParserVersion: 5, authInspection: { authStatus: 'authenticated' } };
   const args = { canary, evidence: [auth], scopeKey, cookieMtimeMs: Date.parse(generatedAt) - 1000,
     nowMs: Date.parse(generatedAt) + 1000 };
   assert.equal(validateCanaryResume(args).valid, true);

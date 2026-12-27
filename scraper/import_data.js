@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const { snapshotDigest } = require('./lib/snapshot_digest');
 const fs = require('fs');
 const path = require('path');
+const { journalFields } = require('./lib/journal_fields');
 const { journalAbbreviation } = require('./lib/journal_abbreviations');
 const { mergeJournalCatalog } = require('./lib/catalog_merge');
 
@@ -18,6 +19,7 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
         journals: (journalCatalog ? mergeJournalCatalog(letpubData, journalCatalog) : letpubData).map(j => ({
             ...j,
             ...journalAbbreviation(j),
+            ...journalFields(j),
             // Existing datasets predate source metadata and contain CCF journals.
             isCCF: j.isCCF ?? true,
             catalogSource: j.catalogSource || 'ccf',

@@ -141,3 +141,13 @@ test('classifies rate-limit and malformed pages', () => {
   assert.throws(() => parseDetailHTML('1', fixture('rate_limited.html')), LetPubRateLimitError);
   assert.throws(() => parseDetailHTML('1', fixture('missing_fields.html')), LetPubParseError);
 });
+
+test('pairs each subcategory only with the visible zone in its own row', () => {
+  const html = fixture('current_nested_partitions.html').replace('3区</span></td></tr></table>',
+    '3区</span></td></tr><tr><td>AI</td><td>2区</td></tr><tr><td>CS</td><td><span style="display:none">1区</span></td></tr></table>');
+  const partition = parseDetailHTML('27254', html).latestCAS;
+  assert.deepEqual(partition.smallCategories, [
+    { category: 'REMOTE SENSING 遥感', zone: '3区' }, { category: 'AI', zone: '2区' }, { category: 'CS', zone: '' }
+  ]);
+  assert.equal(partition.smallZone, '');
+});
