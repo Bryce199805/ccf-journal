@@ -17,6 +17,10 @@ async function main() {
     await page.route(origin + '/api/**', async route => {
       const req = route.request(), url = new URL(req.url())
       let json = {}
+      if (url.pathname === '/api/favorites/status') {
+        const body = req.postDataJSON()
+        entries[body.entry_id - 1].submission_status = body.status
+      }
       if (url.pathname === '/api/stats') json = { subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
       if (url.pathname === '/api/entries') json = { data: entries, total: 5, page: 1, total_pages: 1 }
       if (url.pathname.startsWith('/api/entries/')) json = { entry: entries[Number(url.pathname.split('/').pop()) - 1] }
@@ -45,6 +49,16 @@ async function main() {
     assert.ok(!new URL(page.url()).searchParams.has('subject'))
     await button('期刊').click()
     console.log('PASS advanced filter ranges, literal subject, URL restoration and conference switch')
+    const progress = page.getByLabel('J0 投稿状态')
+    await progress.selectOption('审稿中')
+    await page.waitForFunction(() => document.querySelector('[aria-label="J0 投稿状态"]:enabled')?.value === '审稿中')
+    await page.goto(origin + '/?favOnly=true&layout=table')
+    await page.getByLabel('筛选投稿状态').selectOption('审稿中')
+    await button('移除审稿中').waitFor()
+    assert.equal(await progress.inputValue(), '审稿中')
+    await progress.selectOption('')
+    await page.waitForFunction(() => document.querySelector('[aria-label="J0 投稿状态"]:enabled')?.value === '')
+    console.log('PASS submission status update, favorite filter and clearing from table')
     assert.deepEqual(errors, [])
   } finally { await browser.close() }
 }

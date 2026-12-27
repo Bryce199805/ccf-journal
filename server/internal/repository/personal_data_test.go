@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"ccf-directory/internal/model"
 	"database/sql"
 	"os"
 	"testing"
@@ -54,7 +55,7 @@ func TestPersonalDataUpgradeAndMerge(t *testing.T) {
 	if err := dbpkg.Migrate(db, "invalid if migration runs twice"); err != nil {
 		t.Fatal(err)
 	}
-	count("PRAGMA user_version", 2)
+	count("PRAGMA user_version", 3)
 
 	notes, tags := NewNoteRepo(db), NewTagRepo(db)
 	if err := notes.Upsert("user:1", nil, 1, "guest"); err != nil {
@@ -108,4 +109,53 @@ func TestPersonalDataUpgradeAndMerge(t *testing.T) {
 	if err := tags.Delete(1, 1); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestSubmissionScopeAndMerge(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full) VALUES ('journal','','','','one'),('conference','','','','conf');
+ INSERT INTO users(username,password_hash) VALUES ('owner','hash');
+ INSERT INTO favorites(device_id,user_id,entry_id) VALUES ('user:1',1,1),('guest',NULL,1),('guest',NULL,2)`); err != nil {
+		t.Fatal(err)
+	}
+	f := NewFavoriteRepo(database)
+	if err := f.UpdateSubmission("other", nil, 1, "已投稿"); err != sql.ErrNoRows {
+		t.Fatal(err)
+	}
+	if err := f.UpdateSubmission("guest", nil, 2, "已投稿"); err != sql.ErrNoRows {
+		t.Fatal(err)
+	}
+	if err := f.UpdateSubmission("guest", nil, 1, "已投稿"); err != nil {
+		t.Fatal(err)
+	}
+	owner := 1
+	check := func(user *int, n int) {
+		t.Helper()
+		items, count, err := NewEntryRepo(database).List(&model.ListQuery{DeviceID: "guest", UserID: user, Favorites: true, Status: "已投稿", Page: 1, PerPage: 10})
+		if err != nil || len(items) != n || count != int64(n) || n > 0 && items[0].SubmissionStatus != "已投稿" {
+			t.Fatalf("scope: %v %d %v", items, count, err)
+		}
+	}
+	check(&owner, 0)
+	check(nil, 1)
+	if err := NewUserRepo(database).MergeDeviceData("guest", owner); err != nil {
+		t.Fatal(err)
+	}
+	check(nil, 0)
+	check(&owner, 1)
+	if err := f.UpdateSubmission("guest", &owner, 1, ""); err != nil {
+		t.Fatal(err)
+	}
+	check(&owner, 0)
 }

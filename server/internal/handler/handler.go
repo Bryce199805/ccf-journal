@@ -235,6 +235,35 @@ func (h *Handler) UpdateFavoriteTags(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "updated"})
 }
 
+func (h *Handler) UpdateSubmission(c *gin.Context) {
+	var req struct {
+		EntryID  int     `json:"entry_id" binding:"required,min=1"`
+		DeviceID string  `json:"device_id"`
+		Status   *string `json:"status" binding:"required"`
+	}
+	userID := middleware.GetUserID(c)
+	if err := c.ShouldBindJSON(&req); err != nil || (userID == nil && req.DeviceID == "") {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid submission request"})
+		return
+	}
+	switch *req.Status {
+	case "", "待投稿", "已投稿", "审稿中", "返修", "录用", "拒稿":
+	default:
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid submission status"})
+		return
+	}
+	err := h.favoriteRepo.UpdateSubmission(req.DeviceID, userID, req.EntryID, *req.Status)
+	if err == sql.ErrNoRows {
+		c.JSON(http.StatusNotFound, gin.H{"error": "favorite journal not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "update failed"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"message": "updated"})
+}
+
 // RegisterRoutes registers all API routes
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	api.GET("/entries", h.ListEntries)
@@ -244,6 +273,7 @@ func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	api.DELETE("/favorites", h.RemoveFavorite)
 	api.GET("/favorites", h.ListFavorites)
 	api.PUT("/favorites/tags", h.UpdateFavoriteTags)
+	api.PUT("/favorites/status", h.UpdateSubmission)
 
 	api.GET("/notes", h.ListNotes)
 	api.PUT("/notes", h.UpsertNote)

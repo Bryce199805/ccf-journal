@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
 import { useTags } from '@/hooks/use-tags'
 import { FilterChip } from '@/components/shared/FilterChip'
-import { DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from '@/lib/constants'
+import { SUBMISSION_STATUSES, DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from '@/lib/constants'
 import type { FilterState } from '@/api/types'
 
 interface FilterBarProps {
@@ -40,6 +40,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
     ...filter.wosZones.map(value => ({ label: `JCR ${value}`, clear: () => onFilterChange({ wosZones: filter.wosZones.filter(d => d !== value), page: 1 }) })),
     ...(filter.topOnly ? [{ label: '中科院 TOP', clear: () => onFilterChange({ topOnly: false, page: 1 }) }] : []),
     ...(filter.catalog !== 'all' ? [{ label: filter.catalog === 'ccf' ? 'CCF 目录' : 'Non-CCF 目录', clear: () => onFilterChange({ catalog: 'all', page: 1 }) }] : []),
+    ...(filter.status ? [{ label: filter.status, clear: () => onFilterChange({ status: '', page: 1 }) }] : []),
     ...(filter.tag && filter.favOnly ? [{ label: `标签：${filter.tag}`, clear: () => onFilterChange({ tag: '', page: 1 }) }] : []),
   ]
 
@@ -73,7 +74,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
               }`}
               onClick={() => {
                 setAdvancedOpen(false)
-                onFilterChange({ type: 'conference', advanced: {}, catalog: 'all', page: 1, casZones: [], wosZones: [], topOnly: false, sort: '' })
+                onFilterChange({ type: 'conference', status: '', advanced: {}, catalog: 'all', page: 1, casZones: [], wosZones: [], topOnly: false, sort: '' })
               }}
             >
               会议
@@ -268,6 +269,11 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
         {/* Tag filter - only in favOnly mode */}
         {filter.favOnly && (
           <div className="flex flex-wrap items-center gap-1.5">
+            {isJournal && <select aria-label="筛选投稿状态" className="mr-2 min-h-11 rounded-md border bg-background px-2 text-xs sm:min-h-9"
+              value={filter.status} onChange={e => onFilterChange({ status: e.target.value, page: 1 })}>
+              <option value="">全部投稿状态</option>
+              {SUBMISSION_STATUSES.map(status => <option key={status}>{status}</option>)}
+            </select>}
             <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">标签</span>
             {tags?.map(tag => (
                 <FilterChip

@@ -142,14 +142,29 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		conditions = append(conditions, "("+strings.Join(fields, " OR ")+")")
 	}
 
-	// Favorites filter
-	if q.Favorites {
+	// Unique partial indexes guarantee at most one favorite and note for this owner.
+	personal := ", '[]', '', 0, ''"
+	var joins string
+	var owner any
+	if q.UserID != nil || q.DeviceID != "" {
+		personal = ", COALESCE(f.tags,'[]'), COALESCE(n.content,''), f.id IS NOT NULL, COALESCE(f.submission_status,'')"
 		if q.UserID != nil {
-			conditions = append(conditions, "EXISTS (SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.user_id = ?)")
-			args = append(args, *q.UserID)
-		} else if q.DeviceID != "" {
-			conditions = append(conditions, "EXISTS (SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.device_id = ? AND f.user_id IS NULL)")
-			args = append(args, q.DeviceID)
+			owner = *q.UserID
+			joins = " LEFT JOIN favorites f ON f.entry_id=e.id AND f.user_id=? LEFT JOIN notes n ON n.entry_id=e.id AND n.user_id=? "
+		} else {
+			owner = q.DeviceID
+			joins = " LEFT JOIN favorites f ON f.entry_id=e.id AND f.user_id IS NULL AND f.device_id=? LEFT JOIN notes n ON n.entry_id=e.id AND n.user_id IS NULL AND n.device_id=? "
+		}
+	}
+	if q.Favorites {
+		conditions = append(conditions, "f.id IS NOT NULL")
+		if q.Status != "" {
+			conditions = append(conditions, "f.submission_status=?")
+			args = append(args, q.Status)
+		}
+		if q.Tag != "" {
+			conditions = append(conditions, "EXISTS (SELECT 1 FROM json_each(f.tags) tag WHERE tag.value = ?)")
+			args = append(args, q.Tag)
 		}
 	}
 
@@ -158,26 +173,21 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		conditions = append(conditions, "json_extract("+casJSON+", '$.isTop') = 1")
 	}
 
-	// Tag filter (filter favorites by tag name in JSON)
-	if q.Tag != "" && q.Favorites {
-		if q.UserID != nil {
-			conditions = append(conditions, "EXISTS (SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.user_id = ? AND EXISTS (SELECT 1 FROM json_each(f.tags) tag WHERE tag.value = ?))")
-			args = append(args, *q.UserID, q.Tag)
-		} else if q.DeviceID != "" {
-			conditions = append(conditions, "EXISTS (SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.device_id = ? AND f.user_id IS NULL AND EXISTS (SELECT 1 FROM json_each(f.tags) tag WHERE tag.value = ?))")
-			args = append(args, q.DeviceID, q.Tag)
-		}
-	}
-
 	whereClause := ""
 	if len(conditions) > 0 {
 		whereClause = "WHERE " + strings.Join(conditions, " AND ")
 	}
 
 	// Count total
-	countQuery := prefix + fmt.Sprintf("SELECT COUNT(*) FROM entries e %s", whereClause)
+	countArgs := args
+	countJoins := ""
+	if q.Favorites {
+		countJoins = joins
+		countArgs = append([]any{owner, owner}, args...)
+	}
+	countQuery := prefix + "SELECT COUNT(*) FROM entries e " + countJoins + whereClause
 	var total int64
-	if err := r.db.QueryRow(countQuery, args...).Scan(&total); err != nil {
+	if err := r.db.QueryRow(countQuery, countArgs...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
@@ -211,26 +221,15 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	// Pagination
 	offset := (q.Page - 1) * q.PerPage
 
-	// Is favorite subquery + tags + note
-	favSubquery := ""
-	favArgs := []interface{}{}
-	if q.UserID != nil {
-		favSubquery = `, COALESCE((SELECT f2.tags FROM favorites f2 WHERE f2.entry_id = e.id AND f2.user_id = ?), '[]') as tags, COALESCE((SELECT n.content FROM notes n WHERE n.entry_id = e.id AND n.user_id = ?), '') as note, EXISTS(SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.user_id = ?) as is_favorite`
-		favArgs = append(favArgs, *q.UserID, *q.UserID, *q.UserID)
-	} else if q.DeviceID != "" {
-		favSubquery = `, COALESCE((SELECT f2.tags FROM favorites f2 WHERE f2.entry_id = e.id AND f2.device_id = ? AND f2.user_id IS NULL), '[]') as tags, COALESCE((SELECT n.content FROM notes n WHERE n.entry_id = e.id AND n.device_id = ? AND n.user_id IS NULL), '') as note, EXISTS(SELECT 1 FROM favorites f WHERE f.entry_id = e.id AND f.device_id = ? AND f.user_id IS NULL) as is_favorite`
-		favArgs = append(favArgs, q.DeviceID, q.DeviceID, q.DeviceID)
-	} else {
-		favSubquery = `, '[]' as tags, '' as note, 0 as is_favorite`
-	}
-
 	query := prefix + fmt.Sprintf(
-		"SELECT %s%s FROM entries e %s ORDER BY %s %s LIMIT ? OFFSET ?",
-		listColumns, favSubquery, whereClause, relevance+sortCol, order,
+		"SELECT %s%s FROM entries e %s %s ORDER BY %s %s LIMIT ? OFFSET ?",
+		listColumns, personal, joins, whereClause, relevance+sortCol, order,
 	)
-	allArgs := make([]interface{}, 0, len(favArgs)+len(args)+len(rankArgs)+2)
-	allArgs = append(allArgs, favArgs...) // SELECT subquery params come first (? appears before WHERE)
-	allArgs = append(allArgs, args...)    // WHERE params
+	var allArgs []any
+	if owner != nil {
+		allArgs = append(allArgs, owner, owner)
+	}
+	allArgs = append(allArgs, args...) // WHERE params
 	allArgs = append(allArgs, rankArgs...)
 	allArgs = append(allArgs, q.PerPage, offset)
 
@@ -252,7 +251,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.HIndex, &item.CAS2025, &item.Xinrui, &item.WoSZone, &item.WoSStatus, &item.WoSReason,
 			&item.SCIType, &item.ArticleCount, &item.LetPubScore,
 			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt,
-			&tagsJSON, &item.Note, &item.IsFavorite,
+			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus,
 		)
 		if err != nil {
 			return nil, 0, err

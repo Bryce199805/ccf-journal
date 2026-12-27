@@ -224,3 +224,24 @@ func joinFavPlaceholders(p []string) string {
 	}
 	return result
 }
+
+func (r *FavoriteRepo) UpdateSubmission(deviceID string, userID *int, entryID int, status string) error {
+	const update = `UPDATE favorites SET submission_status=? WHERE entry_id=?
+  AND EXISTS (SELECT 1 FROM entries WHERE id=favorites.entry_id AND type='journal') AND `
+	var res sql.Result
+	var err error
+	if userID != nil {
+		res, err = r.db.Exec(update+"user_id=?", status, entryID, *userID)
+	} else {
+		res, err = r.db.Exec(update+"device_id=? AND user_id IS NULL", status, entryID, deviceID)
+	}
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}

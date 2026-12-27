@@ -22,24 +22,32 @@ func Migrate(db *sql.DB, baseline string) error {
 		return err
 	}
 	switch version {
-	case 2:
+	case 3:
 		return nil
 	case 0:
 		if err := migrateLegacy(tx, baseline); err != nil {
 			return err
 		}
-	case 1:
+	case 1, 2:
 	default:
 		return fmt.Errorf("unsupported database version %d", version)
 	}
-	if _, err := tx.Exec(journalLookupMigration); err != nil {
-		return fmt.Errorf("migrate journal lookup indexes: %w", err)
+	if version < 2 {
+		if _, err := tx.Exec(journalLookupMigration); err != nil {
+			return fmt.Errorf("migrate journal lookup indexes: %w", err)
+		}
+	}
+	if _, err := tx.Exec(submissionMigration); err != nil {
+		return fmt.Errorf("migrate favorite submission status: %w", err)
 	}
 	return tx.Commit()
 }
 
 //go:embed migrations/002_journal_lookup.sql
 var journalLookupMigration string
+
+//go:embed migrations/003_submission_status.sql
+var submissionMigration string
 
 func migrateLegacy(tx *sql.Tx, baseline string) error {
 	if _, err := tx.Exec(baseline); err != nil {

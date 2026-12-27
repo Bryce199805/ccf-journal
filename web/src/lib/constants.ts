@@ -32,3 +32,5 @@ export const SORT_OPTIONS = [
   { value: 'article_count', label: '文章数' },
   { value: 'letpub_score', label: 'LetPub' },
 ] as const
+
+export const SUBMISSION_STATUSES = ['待投稿', '已投稿', '审稿中', '返修', '录用', '拒稿']

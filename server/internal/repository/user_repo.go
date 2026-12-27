@@ -90,8 +90,15 @@ func mergeDeviceData(tx *sql.Tx, deviceID string, userID int) error {
 		ON CONFLICT(user_id, name) DO NOTHING`, userID, deviceID); err != nil {
 		return err
 	}
+	// Existing account progress wins. Fill an empty status before deduplicating.
+	if _, err := tx.Exec(`UPDATE favorites AS owned SET submission_status = COALESCE((
+   SELECT guest.submission_status FROM favorites guest WHERE guest.entry_id=owned.entry_id
+   AND guest.device_id=? AND guest.user_id IS NULL), '')
+   WHERE owned.user_id=? AND owned.submission_status=''`, deviceID, userID); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(`
-		DELETE FROM favorites AS guest WHERE device_id = ? AND user_id IS NULL
+  DELETE FROM favorites AS guest WHERE device_id = ? AND user_id IS NULL
 		AND EXISTS (SELECT 1 FROM favorites owned WHERE owned.user_id = ? AND owned.entry_id = guest.entry_id)`,
 		deviceID, userID); err != nil {
 		return err

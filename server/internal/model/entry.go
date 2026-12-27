@@ -64,40 +64,41 @@ type Entry struct {
 
 // EntryListItem is a lightweight version for list views
 type EntryListItem struct {
-	CCFRelations    *string  `json:"ccf_relations"`
-	ID              int      `json:"id"`
-	Type            string   `json:"type"`
-	CCFDomain       string   `json:"ccf_domain"`
-	CCFLevel        string   `json:"ccf_level"`
-	CCFAbbr         string   `json:"ccf_abbr"`
-	CCFFull         string   `json:"ccf_full"`
-	CCFPublisher    string   `json:"ccf_publisher"`
-	CCFUrl          string   `json:"ccf_url"`
-	LetPubUrl       *string  `json:"letpub_url"`
-	JournalID       *string  `json:"journalid"`
-	Name            *string  `json:"name"`
-	JournalAbbr     *string  `json:"journal_abbr"`
-	ISSN            *string  `json:"issn"`
-	EISSN           *string  `json:"eissn"`
-	Publisher       *string  `json:"publisher"`
-	ImpactFactor    *float64 `json:"impact_factor"`
-	CiteScore       *float64 `json:"cite_score"`
-	HIndex          *int     `json:"h_index"`
-	CAS2025         *string  `json:"cas2025"`
-	Xinrui          *string  `json:"xinrui"`
-	WoSZone         *string  `json:"wos_zone"`
-	WoSStatus       *string  `json:"wos_status"`
-	WoSReason       *string  `json:"wos_reason"`
-	SCIType         *string  `json:"sci_type"`
-	ArticleCount    *int     `json:"article_count"`
-	LetPubScore     *float64 `json:"letpub_score"`
-	IsCCF           bool     `json:"is_ccf"`
-	CatalogSource   string   `json:"catalog_source"`
-	InclusionReason string   `json:"inclusion_reason"`
-	LastScrapedAt   *string  `json:"last_scraped_at"`
-	IsFavorite      bool     `json:"is_favorite"`
-	Tags            []string `json:"tags"`
-	Note            string   `json:"note"`
+	SubmissionStatus string   `json:"submission_status"`
+	CCFRelations     *string  `json:"ccf_relations"`
+	ID               int      `json:"id"`
+	Type             string   `json:"type"`
+	CCFDomain        string   `json:"ccf_domain"`
+	CCFLevel         string   `json:"ccf_level"`
+	CCFAbbr          string   `json:"ccf_abbr"`
+	CCFFull          string   `json:"ccf_full"`
+	CCFPublisher     string   `json:"ccf_publisher"`
+	CCFUrl           string   `json:"ccf_url"`
+	LetPubUrl        *string  `json:"letpub_url"`
+	JournalID        *string  `json:"journalid"`
+	Name             *string  `json:"name"`
+	JournalAbbr      *string  `json:"journal_abbr"`
+	ISSN             *string  `json:"issn"`
+	EISSN            *string  `json:"eissn"`
+	Publisher        *string  `json:"publisher"`
+	ImpactFactor     *float64 `json:"impact_factor"`
+	CiteScore        *float64 `json:"cite_score"`
+	HIndex           *int     `json:"h_index"`
+	CAS2025          *string  `json:"cas2025"`
+	Xinrui           *string  `json:"xinrui"`
+	WoSZone          *string  `json:"wos_zone"`
+	WoSStatus        *string  `json:"wos_status"`
+	WoSReason        *string  `json:"wos_reason"`
+	SCIType          *string  `json:"sci_type"`
+	ArticleCount     *int     `json:"article_count"`
+	LetPubScore      *float64 `json:"letpub_score"`
+	IsCCF            bool     `json:"is_ccf"`
+	CatalogSource    string   `json:"catalog_source"`
+	InclusionReason  string   `json:"inclusion_reason"`
+	LastScrapedAt    *string  `json:"last_scraped_at"`
+	IsFavorite       bool     `json:"is_favorite"`
+	Tags             []string `json:"tags"`
+	Note             string   `json:"note"`
 }
 
 // ScanEntry scans a full entry from a sql row
@@ -149,6 +150,7 @@ type UpdateFavoriteTagsRequest struct {
 
 // ListQuery represents query parameters for listing entries
 type ListQuery struct {
+	Status         string   `form:"status" binding:"omitempty,oneof=待投稿 已投稿 审稿中 返修 录用 拒稿"`
 	SCIType        string   `form:"sci_type" binding:"omitempty,oneof=SCIE ESCI"`
 	OA             string   `form:"oa" binding:"omitempty,oneof=Yes No Hybrid"`
 	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`

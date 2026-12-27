@@ -56,6 +56,7 @@ export interface EntryListItem {
   inclusion_reason: string
   last_scraped_at: string | null
   is_favorite: boolean
+  submission_status: string
   tags: string[]
   note: string
 }
@@ -135,6 +136,7 @@ export interface FilterState {
   order: 'asc' | 'desc'
   page: number
   perPage: number
+  status: string
   favOnly: boolean
   topOnly: boolean
   tag: string

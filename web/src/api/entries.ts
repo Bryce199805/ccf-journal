@@ -18,6 +18,7 @@ export function entryParams(f: FilterState, deviceId: string) {
     device_id: deviceId,
     favorites: f.favOnly ? '1' : undefined,
     top: f.topOnly ? '1' : undefined,
+    status: f.favOnly && f.type === 'journal' ? f.status || undefined : undefined,
     tag: f.favOnly ? f.tag || undefined : undefined,
   }
 }

@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/table'
 import { ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { Badge } from '@/components/ui/badge'
+import { SubmissionStatus } from './SubmissionStatus'
 import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
@@ -55,7 +56,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
   return (
     <div className="min-w-0 rounded-xl border bg-card">
       <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">左右滑动查看完整表格，点击条目查看详情。</p>
-      <Table className="data-table min-w-[66rem] table-fixed">
+      <Table className="data-table min-w-[68rem] table-fixed">
         <colgroup>
           <col className="w-24" />
           <col className="w-28" />
@@ -64,7 +65,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
           <col className="w-16" />
           <col className="w-16" />
           <col className="w-14" />
-          <col className="w-20" />
+          <col className="w-28" />
           <col className="w-14" />
           <col className="w-14" />
           <col className="w-14" />
@@ -118,7 +119,10 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
                 <TableCell data-tone="emerald" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>
                 <TableCell data-tone="violet" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
-                <TableCell><TableActions entry={e} deviceId={deviceId} /></TableCell>
+                <TableCell className="text-center">
+                  <TableActions entry={e} deviceId={deviceId} />
+                  {e.is_favorite && <SubmissionStatus entry={e} deviceId={deviceId} />}
+                </TableCell>
               </TableRow>
             )
           })}
