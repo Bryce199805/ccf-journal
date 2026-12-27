@@ -272,6 +272,7 @@ func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	api.POST("/favorites", h.AddFavorite)
 	api.DELETE("/favorites", h.RemoveFavorite)
 	api.GET("/favorites", h.ListFavorites)
+	api.GET("/favorites/export", h.ExportFavorites)
 	api.PUT("/favorites/tags", h.UpdateFavoriteTags)
 	api.PUT("/favorites/status", h.UpdateSubmission)
 

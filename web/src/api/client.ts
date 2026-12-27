@@ -17,7 +17,7 @@ export function setSessionToken(token: string | null) {
 
 export const SESSION_EXPIRED = 'ccf:session-expired'
 
-async function request<T>(url: URL, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function requestResponse(url: URL, method: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
   const token = sessionToken
   if (localStorage.getItem('ccf_token') !== token) throw new ApiError(409)
   const signIn = url.pathname === '/api/auth/login' || url.pathname === '/api/auth/register'
@@ -32,7 +32,26 @@ async function request<T>(url: URL, method: string, body?: unknown, signal?: Abo
     }
     throw new ApiError(res.status)
   }
+  return res
+}
+
+async function request<T>(url: URL, method: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+  const res = await requestResponse(url, method, body, signal)
   return res.json()
+}
+
+export async function downloadFavorites(deviceId: string) {
+  const url = new URL('/api/favorites/export', window.location.origin)
+  url.searchParams.set('device_id', deviceId)
+  const token = sessionToken
+  const response = await requestResponse(url, 'GET')
+  const file = await response.blob()
+  if (token !== sessionToken || token !== localStorage.getItem('ccf_token')) throw new ApiError(409)
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = 'ccf-favorites.xlsx'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
 }
 
 export function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>, signal?: AbortSignal): Promise<T> {

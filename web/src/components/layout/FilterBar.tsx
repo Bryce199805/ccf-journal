@@ -1,5 +1,7 @@
 import { AdvancedFilters } from './AdvancedFilters'
 import { advancedLabels } from '@/lib/advanced'
+import { useMutation } from '@tanstack/react-query'
+import { downloadFavorites } from '@/api/client'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -20,6 +22,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags, onReset, deviceId }: FilterBarProps) {
+  const download = useMutation({ mutationFn: () => downloadFavorites(deviceId) })
   const isJournal = filter.type === 'journal'
   const showCCFFilters = !isJournal || filter.catalog !== 'non_ccf'
   const { data: tags } = useTags(deviceId, filter.favOnly)
@@ -299,6 +302,11 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
               <Settings2 className="h-3 w-3" />
               管理标签
             </button>
+            <Button variant="outline" size="sm" className="ml-auto min-h-11 text-xs sm:min-h-9"
+              disabled={download.isPending} onClick={() => download.mutate()}>
+              {download.isPending ? '导出中…' : '导出全部收藏 Excel'}
+            </Button>
+            {download.isError && <span role="alert" className="text-xs text-destructive">导出失败，请重试</span>}
           </div>
         )}
       </div>
