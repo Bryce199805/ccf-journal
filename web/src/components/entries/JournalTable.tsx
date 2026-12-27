@@ -116,6 +116,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell className="text-center">{xin ? <ZoneBadge zone={xin} variant="xinrui" /> : '-'}</TableCell>
                 <TableCell className="text-center">{top ? <TopBadge /> : '-'}</TableCell>
                 <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e)}>
+                  {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">所选学科 {e.subject_quartile}</div>}
                   {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status) || '-'}
                 </TableCell>
                 <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>

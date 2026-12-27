@@ -221,11 +221,16 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	// Pagination
 	offset := (q.Page - 1) * q.PerPage
 
-	query := prefix + fmt.Sprintf(
-		"SELECT %s%s FROM entries e %s %s ORDER BY %s %s LIMIT ? OFFSET ?",
-		listColumns, personal, joins, whereClause, relevance+sortCol, order,
-	)
 	var allArgs []any
+	subjectColumn := ", NULL"
+	if q.Subject != "" {
+		subjectColumn = ", (SELECT group_concat(DISTINCT json_extract(j.value,'$.quartile'))" + subjectRows + ")"
+		allArgs = append(allArgs, strings.TrimSpace(q.Subject))
+	}
+	query := prefix + fmt.Sprintf(
+		"SELECT %s%s%s FROM entries e %s %s ORDER BY %s %s LIMIT ? OFFSET ?",
+		listColumns, personal, subjectColumn, joins, whereClause, relevance+sortCol, order,
+	)
 	if owner != nil {
 		allArgs = append(allArgs, owner, owner)
 	}
@@ -251,7 +256,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.HIndex, &item.CAS2025, &item.Xinrui, &item.WoSZone, &item.WoSStatus, &item.WoSReason,
 			&item.SCIType, &item.ArticleCount, &item.LetPubScore,
 			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt,
-			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus,
+			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile,
 		)
 		if err != nil {
 			return nil, 0, err

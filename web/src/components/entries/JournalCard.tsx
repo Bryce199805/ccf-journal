@@ -55,6 +55,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             </h2>
             {cas && <ZoneBadge zone={cas} label={`中科院 ${cas}`} variant="cas" className="rounded-sm tracking-normal" />}
             {xin && <ZoneBadge zone={xin} label={`新锐 ${xin}`} variant="xinrui" className="rounded-sm tracking-normal" />}
+            {entry.subject_quartile && <ZoneBadge zone={entry.subject_quartile} label={`所选学科 ${entry.subject_quartile}`} variant="jcr" className="rounded-sm tracking-normal" />}
             {entry.wos_zone && <ZoneBadge zone={entry.wos_zone} variant="jcr" className="rounded-sm tracking-normal" />}
             {!entry.wos_zone && wosStatusLabel(entry.wos_status) && (
               <Badge variant="outline" className="max-w-full rounded-sm whitespace-normal text-xs" title={wosExplanation(entry)}>JCR {wosStatusLabel(entry.wos_status)}</Badge>

@@ -45,6 +45,7 @@ export interface EntryListItem {
   h_index: number | null
   cas2025: string | null
   xinrui: string | null
+  subject_quartile?: string
   wos_zone: string | null
   wos_status: 'available' | 'not_indexed' | 'partition_unavailable' | 'source_missing' | 'auth_required' | 'detail_not_found' | null
   wos_reason: string | null

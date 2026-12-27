@@ -22,7 +22,10 @@ async function main() {
         entries[body.entry_id - 1].submission_status = body.status
       }
       if (url.pathname === '/api/stats') json = { subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
-      if (url.pathname === '/api/entries') json = { data: entries, total: 5, page: 1, total_pages: 1 }
+      if (url.pathname === '/api/entries') json = {
+        data: entries.map(e => url.searchParams.get('subject') ? { ...e, subject_quartile: 'Q3', wos_zone: '1区' } : e),
+        total: 5, page: 1, total_pages: 1,
+      }
       if (url.pathname.startsWith('/api/entries/')) json = { entry: entries[Number(url.pathname.split('/').pop()) - 1] }
       if (url.pathname === '/api/tags') json = { tags: [] }
       if (url.pathname === '/api/favorites') json = { entry_ids: entries.map(e => e.id) }
@@ -42,6 +45,8 @@ async function main() {
     const fetch = page.waitForRequest(req => req.url().includes('max_if=0'))
     await button('应用筛选').click()
     assert.equal(new URL((await fetch).url()).searchParams.get('subject'), 'CS, ML')
+    await page.getByText('所选学科 Q3').first().waitFor()
+    await page.getByText('最高 JCR Q1').first().waitFor()
     await page.reload()
     await button('移除Hybrid').click()
     assert.ok(!new URL(page.url()).searchParams.has('oa'))

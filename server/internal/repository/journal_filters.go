@@ -12,6 +12,9 @@ import (
 const casJSON = "CASE WHEN json_valid(e.cas2025) THEN e.cas2025 END"
 const jifJSON = "CASE WHEN json_valid(e.jif) THEN e.jif ELSE '[]' END"
 
+// The projection and filter use the same JIF subject, including names with commas.
+const subjectRows = " FROM json_each(" + jifJSON + ") j WHERE CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') = ? COLLATE NOCASE ELSE 0 END"
+
 func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) {
 	var clauses []string
 	var args []any
@@ -40,12 +43,12 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
 		add("json_extract(CASE WHEN json_valid(e.xinrui) THEN e.xinrui END,'$.bigZone') = ?", q.XinruiZone)
 	}
 	if q.Subject != "" {
-		sql := "EXISTS (SELECT 1 FROM json_each(" + jifJSON + ") j WHERE CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') = ? COLLATE NOCASE"
+		sql := "EXISTS (SELECT 1" + subjectRows
 		args = append(args, strings.TrimSpace(q.Subject))
 		if z := zones("json_extract(j.value,'$.quartile')", q.WoSZones(), true); z != "" {
 			sql += " AND " + z
 		}
-		add(sql + " ELSE 0 END)")
+		add(sql + ")")
 	} else if z := zones("e.wos_zone", q.WoSZones(), false); z != "" {
 		add(z)
 	}

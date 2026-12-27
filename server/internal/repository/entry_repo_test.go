@@ -186,6 +186,9 @@ func TestJournalFilters(t *testing.T) {
 		if err != nil || total != tc.want || int64(len(items)) != tc.want {
 			t.Fatalf("%+v: %d %v", q, total, err)
 		}
+		if q.Subject != "" && len(items) > 0 && (items[0].SubjectQuartile == nil || *items[0].SubjectQuartile != "Q3" || *items[0].WoSZone != "1区") {
+			t.Fatal("subject quartile must be independent from the best quartile")
+		}
 	}
 }
 
