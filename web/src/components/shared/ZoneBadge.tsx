@@ -30,7 +30,7 @@ export function ZoneBadge({ zone, label, variant = 'default', className }: ZoneB
   }
 
   // Display text: show the zone label cleanly
-  const displayText = variant === 'jcr' && n ? `JCR Q${n}` : zone.replace('中科院', '').replace('新锐', '')
+  const displayText = variant === 'jcr' && n ? `最高 JCR Q${n}` : zone.replace('中科院', '').replace('新锐', '')
 
   return (
     <span className={cn(

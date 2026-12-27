@@ -10,7 +10,7 @@ import { ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { Badge } from '@/components/ui/badge'
 import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
-import { wosStatusLabel } from '@/lib/wos'
+import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import type { EntryListItem } from '@/api/types'
 
@@ -112,7 +112,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell className="text-center">{cas ? <ZoneBadge zone={cas} variant="cas" /> : '-'}</TableCell>
                 <TableCell className="text-center">{xin ? <ZoneBadge zone={xin} variant="xinrui" /> : '-'}</TableCell>
                 <TableCell className="text-center">{top ? <TopBadge /> : '-'}</TableCell>
-                <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={e.wos_reason || undefined}>
+                <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e)}>
                   {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status) || '-'}
                 </TableCell>
                 <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>

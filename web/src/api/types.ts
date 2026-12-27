@@ -1,6 +1,7 @@
 export interface CASPartition {
   bigZone: string
   bigCategory: string
+  smallCategories?: { category: string; zone: string }[]
   smallZone: string
   smallCategory: string
   isTop: boolean

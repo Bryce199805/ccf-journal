@@ -7,7 +7,7 @@ import { NoteEditor } from './NoteEditor'
 import { TagPicker } from './TagPicker'
 import { TagBadge } from '@/components/tags/TagBadge'
 import { fmt } from '@/lib/utils'
-import { wosStatusLabel } from '@/lib/wos'
+import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
 import type { EntryListItem } from '@/api/types'
@@ -55,7 +55,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             {xin && <ZoneBadge zone={xin} label={`新锐 ${xin}`} variant="xinrui" className="rounded-sm tracking-normal" />}
             {entry.wos_zone && <ZoneBadge zone={entry.wos_zone} variant="jcr" className="rounded-sm tracking-normal" />}
             {!entry.wos_zone && wosStatusLabel(entry.wos_status) && (
-              <Badge variant="outline" className="max-w-full rounded-sm whitespace-normal text-xs" title={entry.wos_reason || undefined}>JCR {wosStatusLabel(entry.wos_status)}</Badge>
+              <Badge variant="outline" className="max-w-full rounded-sm whitespace-normal text-xs" title={wosExplanation(entry)}>JCR {wosStatusLabel(entry.wos_status)}</Badge>
             )}
             {isTopJournal && <TopBadge className="rounded-sm" />}
             {entry.sci_type && <Badge variant="secondary" className="rounded-sm px-1.5 text-xs font-medium">{entry.sci_type}</Badge>}

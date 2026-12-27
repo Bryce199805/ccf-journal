@@ -10,16 +10,10 @@ import { ActionButtons } from './ActionButtons'
 import { BookOpen, CalendarDays, ChevronDown, Info, Loader2, X } from 'lucide-react'
 import { useEntryDetail } from '@/hooks/use-entries'
 import { fmt } from '@/lib/utils'
-import { wosStatusLabel } from '@/lib/wos'
+import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-function parseCAS(json: string | null): CASPartition | null {
-  if (!json) return null
-  try {
-    const parsed = JSON.parse(json)
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
-  } catch { return null }
-}
+import { acceptance, oaLabel, parseCAS, subcategories } from '@/lib/journal'
 
 function parseRows<T>(json: string | null): T[] {
   if (!json) return []
@@ -81,7 +75,7 @@ export function DetailDialog({ entryId, deviceId, open, onOpenChange }: DetailDi
             </div>
           )}
         </div>
-        {entry && !isError && <ActionButtons letpubUrl={entry.letpub_url} officialUrl={entry.official_url} submissionUrl={entry.submission_url} ccfUrl={entry.ccf_url} ccfLabel={entry.type === 'conference' ? 'DBLP' : 'CCF'} />}
+        {entry && !isError && <ActionButtons letpubUrl={entry.letpub_url} officialUrl={entry.official_url} submissionUrl={entry.submission_url} ccfUrl={entry.ccf_url} />}
       </DialogContent>
     </Dialog>
   )
@@ -122,10 +116,17 @@ function JournalDetail({ entry }: { entry: Entry }) {
   const jci = parseRows<JIFRanking>(entry.jci_json)
   const citeScore = parseRows<CiteScoreRanking>(entry.citescore_rankings)
   const updated = formatDataDate(entry.last_scraped_at)
+  const rates = acceptance(entry.acceptance_rate)
+  const reason = wosExplanation(entry)
+  const gaps = [
+    entry.impact_factor == null && '影响因子', !cas2025?.bigZone && '中科院分区',
+    !xinrui?.bigZone && '新锐分区', !entry.wos_zone && 'JCR 分区', !entry.submission_url && '投稿链接',
+  ].filter(Boolean)
   const hasBasics = [entry.issn, entry.eissn, entry.publisher, entry.ccf_publisher, entry.country, entry.language, entry.periodicity, entry.is_oa, entry.gold_oa_ratio, entry.self_citation_rate].some(Boolean)
   const hasRankings = citeScore.length > 0 || jif.length > 0 || jci.length > 0
   return (
     <div className="detail-body min-w-0 space-y-3 border-t px-4 py-3 sm:px-7 sm:py-3.5">
+      {gaps.length > 0 && <p className="text-xs leading-relaxed text-muted-foreground">暂缺{gaps.join('、')}</p>}
       <details className="detail-disclosure" aria-label="期刊资料">
         <summary><span className="flex items-center gap-2"><Info aria-hidden="true" className="!h-4 !w-4 text-primary" /><span>期刊信息</span><span className="text-xs font-normal text-muted-foreground">ISSN、出版商、投稿参考、研究方向</span></span><span className="flex items-center gap-3">{updated && <span className="hidden items-center gap-1.5 text-xs font-normal text-muted-foreground sm:flex"><CalendarDays className="h-3.5 w-3.5 shrink-0" />数据更新于 {updated}</span>}<ChevronDown aria-hidden="true" /></span></summary>
         <div className="border-t px-3.5 pb-3 pt-1">
@@ -136,11 +137,13 @@ function JournalDetail({ entry }: { entry: Entry }) {
             <InfoField label="国家/地区" value={entry.country} />
             <InfoField label="语言" value={entry.language} />
             <InfoField label="出版周期" value={entry.periodicity} />
-            <InfoField label="开放获取" value={entry.is_oa} />
+            <InfoField label="开放获取" value={oaLabel(entry.is_oa)} />
             <InfoField label="Gold OA" value={entry.gold_oa_ratio} />
             <InfoField label="自引率" value={entry.self_citation_rate} />
             <InfoField label="审稿速度" value={entry.review_speed} />
-            <InfoField label="录取率" value={entry.acceptance_rate} />
+            <InfoField label="投稿难度" value={rates.difficulty} />
+            <InfoField label="经验录取率" value={rates.estimated} />
+            <InfoField label="出版方录取率" value={rates.official} />
           </dl>
           {entry.research_area && <div className="mt-2 border-t border-border/60 pt-3"><h4 className="text-xs text-muted-foreground">研究方向</h4><p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed">{entry.research_area}</p></div>}
           {!hasBasics && !entry.review_speed && !entry.acceptance_rate && !entry.research_area && <p className="mt-2 text-sm text-muted-foreground">基础资料待补充。</p>}
@@ -156,7 +159,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card px-3.5 py-2 text-sm">
           <span className="font-semibold">JCR 分区</span>
           {entry.wos_zone ? <ZoneBadge zone={entry.wos_zone} variant="jcr" /> : <span className="text-xs text-muted-foreground">{wosStatusLabel(entry.wos_status) || '暂无数据'}</span>}
-          {entry.wos_reason && <p className="min-w-0 basis-full text-xs leading-relaxed text-muted-foreground sm:basis-0 sm:flex-1">{entry.wos_reason}</p>}
+          {reason && <p className="min-w-0 basis-full text-xs leading-relaxed text-muted-foreground sm:basis-0 sm:flex-1">{reason}</p>}
         </div>
       </section>
       <section aria-label="学科排名" className="min-w-0 space-y-2">
@@ -216,15 +219,15 @@ function SectionHeading({ children }: { children: ReactNode }) {
 function Partition({ label, year, data, variant, historical }: { label: string; year: string; data: CASPartition | null; variant: 'cas' | 'xinrui'; historical?: boolean }) {
   const rows = [
     { name: '大类', category: data?.bigCategory, zone: data?.bigZone },
-    { name: '小类', category: data?.smallCategory, zone: data?.smallZone },
+    ...(data ? subcategories(data).map(row => ({ name: '小类', ...row })) : []),
   ]
   return <section className="detail-partition min-w-0 rounded-xl border bg-card px-3.5 py-2.5">
     <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">{label}<span className="ml-2 text-xs font-normal text-muted-foreground">{year}{historical ? ' · 历史' : ''}</span></h4>{data?.isTop && <TopBadge />}</div>
     {data ? <dl className="divide-y divide-border/60 text-sm">
-      {rows.map(row => <div key={row.name} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-2 py-1.5 first:pt-0 last:pb-0">
+      {rows.map((row, i) => <div key={i} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-start gap-2 py-1.5 first:pt-0 last:pb-0">
         <dt className="pt-0.5 text-xs text-muted-foreground">{row.name}</dt>
         <dd className="min-w-0 leading-relaxed">{row.category || '暂无学科'}</dd>
-        <dd>{row.zone && <ZoneBadge zone={row.zone} variant={variant} />}</dd>
+        <dd>{row.zone ? <ZoneBadge zone={row.zone} variant={variant} /> : <span className="text-xs text-muted-foreground">待核对</span>}</dd>
       </div>)}
     </dl> : <p className="py-1 text-sm text-muted-foreground">暂无分区数据</p>}
   </section>

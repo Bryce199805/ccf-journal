@@ -53,7 +53,7 @@ async function main() {
     assert.equal(await page.getByRole('button', { name: '查看标识说明' }).count(), 0)
     assert.equal(await page.locator('header .brand-mark').count(), 0)
     const first = cards.first()
-    for (const label of ['中科院 1区', '新锐 1区', 'JCR Q1']) {
+    for (const label of ['中科院 1区', '新锐 1区', '最高 JCR Q1']) {
       const badge = first.locator('[data-card-heading]').getByText(label, { exact: true })
       await badge.waitFor()
       const titleBox = await first.locator('h2').boundingBox(), badgeBox = await badge.boundingBox()

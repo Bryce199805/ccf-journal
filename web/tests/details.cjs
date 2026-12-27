@@ -15,12 +15,12 @@ async function main() {
       publisher: 'Publisher'.repeat(20), impact_factor: 0, cite_score: 5.2, h_index: 234, article_count: 12345,
       realtime_if: 6.5, five_year_if: 5.8, jci_value: 1.5, letpub_score: 8.3, sjr: 1.25, snip: 2.34,
       journalid: '1', cas2025: JSON.stringify({ bigZone: '1区', bigCategory: '计算机科学', smallZone: '2区', smallCategory: 'VeryLongSubject'.repeat(10), isTop: true }),
-      cas2023: JSON.stringify({ bigZone: '3区', bigCategory: '历史计算机科学', smallZone: '3区', smallCategory: '历史人工智能' }),
+      cas2023: JSON.stringify({ bigZone: '3区', bigCategory: '历史计算机科学', smallZone: '3区', smallCategory: '历史人工智能    历史视觉' }),
       xinrui: null, country: 'United States', issn: '1234-5678', eissn: '9876-5432',
-      research_area: '研究方向'.repeat(100), review_speed: 'ReviewSpeed'.repeat(20), acceptance_rate: '20%',
+      research_area: '研究方向'.repeat(100), review_speed: 'ReviewSpeed'.repeat(20), acceptance_rate: '50% 来源Elsevier官网： 20%', is_oa: 'No LetPub推广', wos_reason: 'partition_present',
       jif: JSON.stringify([{ subject: 'Computer Science / Artificial Intelligence'.repeat(5), quartile: 'Q1', rank: '3/180' }]),
       citescore_rankings: JSON.stringify([{ subject: 'CiteScore 学科', zone: 'Q1', rank: '1234/5678', percentile: '98%' }]),
-      jci_json: '{}', tags: [], note: '', letpub_url: 'https://example.com/letpub', official_url: 'https://example.com/official', submission_url: 'https://example.com/submit', ccf_url: 'https://example.com/ccf',
+      jci_json: '{}', tags: [], note: '', letpub_url: 'https://example.com/letpub', official_url: 'https://example.com/official', submission_url: 'https://example.com/submit', ccf_url: 'https://dblp.org/db/journals/test/',
     }
     await page.route(`${origin}/api/**`, async route => {
       const path = new URL(route.request().url()).pathname
@@ -72,6 +72,10 @@ async function main() {
     assert.equal(await page.locator('details').count(), 1)
     assert.equal(await page.locator('details').evaluate(e => e.open), false)
     await page.locator('summary').filter({ hasText: '期刊信息' }).click()
+    for (const text of ['50%', '20%（Elsevier官网）', '非 OA', '历史视觉']) await page.getByText(text, { exact: true }).waitFor()
+    assert.equal(await page.getByText('待核对', { exact: true }).count(), 2)
+    assert.equal(await page.getByText('partition_present').count(), 0)
+    assert.equal(await page.getByRole('link', { name: /DBLP/ }).count(), 1)
     await page.getByText('1234-5678', { exact: true }).waitFor()
     await page.getByRole('heading', { name: '研究方向', exact: true }).waitFor()
     for (const text of ['1.25', '2.34', '历史计算机科学', '3/180', 'CiteScore 学科']) await page.getByText(text, { exact: true }).waitFor()
