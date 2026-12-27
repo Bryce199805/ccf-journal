@@ -8,6 +8,7 @@ import {
 } from '@/components/ui/table'
 import { ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { Badge } from '@/components/ui/badge'
+import { CompareButton } from './Comparison'
 import { SubmissionStatus } from './SubmissionStatus'
 import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
@@ -107,6 +108,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                   <div className="flex items-center gap-1 min-w-0">
                     <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={displayName} aria-label={`查看 ${displayName} 详情`} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
                   </div>
+                  <CompareButton entry={e} />
                 </TableCell>
                 <TableCell className="text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={displayFullName}>{displayFullName}</TableCell>
                 <TableCell className="text-muted-foreground text-xs whitespace-normal"><CCFRelations entry={e} /></TableCell>

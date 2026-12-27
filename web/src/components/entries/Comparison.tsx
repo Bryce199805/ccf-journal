@@ -1,0 +1,51 @@
+import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from 'react'
+import { GitCompareArrows, X } from 'lucide-react'
+import type { EntryListItem } from '@/api/types'
+import { Button } from '@/components/ui/button'
+
+const CompareDialog = lazy(() => import('../detail/CompareDialog'))
+type Choice = { id: number; name: string }
+const ComparisonContext = createContext<{ selected: Choice[]; toggle: (choice: Choice) => void } | null>(null)
+
+export function CompareButton({ entry }: { entry: EntryListItem }) {
+  const context = useContext(ComparisonContext)
+  if (!context) return null
+  const name = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
+  const active = context.selected.some(item => item.id === entry.id)
+  const full = !active && context.selected.length >= 4
+  return <button aria-pressed={active} disabled={full} aria-label={`${active ? '移出' : '加入'}对比 ${name}`}
+    title={full ? '最多对比 4 本期刊' : active ? '移出对比' : '加入对比'}
+    className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:text-primary disabled:opacity-50 sm:min-h-9"
+    onClick={event => { event.stopPropagation(); context.toggle({ id: entry.id, name }) }}>
+    <GitCompareArrows className="size-4" />{active ? '已选' : '对比'}
+  </button>
+}
+
+export function Comparison({ deviceId, children }: { deviceId: string; children: ReactNode }) {
+  const [selected, setSelected] = useState<Choice[]>([])
+  const [open, setOpen] = useState(false)
+  const toggle = (choice: Choice) => setSelected(prev => prev.some(item => item.id === choice.id)
+    ? prev.filter(item => item.id !== choice.id) : [...prev, choice].slice(0, 4))
+
+  return <ComparisonContext value={{ selected, toggle }}>
+    {children}
+    {selected.length > 0 && <div className="h-24">
+      <aside aria-label="期刊对比栏" className="fixed inset-x-0 bottom-0 z-30 border-t bg-card px-3 py-2 shadow-lg">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2">
+          <div className="flex min-w-0 basis-full gap-2 overflow-x-auto sm:flex-1">
+            {selected.map(item => <button key={item.id} aria-label={`移除对比 ${item.name}`} onClick={() => toggle(item)}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md bg-muted px-2 text-xs">
+              <span className="max-w-36 truncate">{item.name}</span><X className="size-3" />
+            </button>)}
+          </div>
+          <span role="status" className="text-xs text-muted-foreground">{selected.length === 1 ? '再选 1 本即可对比' : `已选 ${selected.length} / 4`}</span>
+          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected([])}>清空</Button>
+          <Button size="sm" disabled={selected.length < 2} onClick={() => setOpen(true)}>开始对比</Button>
+        </div>
+      </aside>
+    </div>}
+    {open && <Suspense fallback={<p className="fixed bottom-24 left-4 rounded bg-card p-2" role="status">正在加载对比…</p>}>
+      <CompareDialog ids={selected.map(item => item.id)} deviceId={deviceId} onClose={() => setOpen(false)} />
+    </Suspense>}
+  </ComparisonContext>
+}

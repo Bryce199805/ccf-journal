@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
+import { CompareButton } from './Comparison'
 import { SubmissionStatus } from './SubmissionStatus'
 import { FavoriteStar } from './FavoriteStar'
 import { NoteEditor } from './NoteEditor'
@@ -72,6 +73,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             </div>
             {entry.is_favorite && <SubmissionStatus entry={entry} deviceId={deviceId} />}
             <div className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
+              <CompareButton entry={entry} />
               <button onClick={e => { e.stopPropagation(); setNoteEditing(true) }} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label="备注" title="编辑备注">
                 <PencilLine className="size-4" />
               </button>
