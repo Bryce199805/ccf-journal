@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { ApiError, SESSION_EXPIRED } from '@/api/client'
 import { ThemeProvider } from '@/lib/theme-provider'
@@ -12,10 +12,13 @@ import { Header } from '@/components/layout/Header'
 import { FilterBar } from '@/components/layout/FilterBar'
 import { Comparison } from '@/components/entries/Comparison'
 import { EntryList } from '@/components/entries/EntryList'
+import { recordSearch } from '@/lib/catalog-history'
 import { DEFAULT_FILTER } from '@/lib/filter-state'
 import { useDetailNavigation } from '@/hooks/use-detail-navigation'
 import { useFilterState } from '@/hooks/use-filter-state'
 import type { FilterState } from '@/api/types'
+
+const FilterLibrary = lazy(() => import('@/components/layout/FilterLibrary'))
 
 const DetailDialog = lazy(() => import('@/components/detail/DetailDialog').then(module => ({ default: module.DetailDialog })))
 
@@ -27,6 +30,8 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const deviceId = useDeviceId()
   const queryClient = useQueryClient()
   const { user, isAuthenticated, login, register, logout } = auth
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const historyKey = user ? `ccf:library:user:${user.id}` : `ccf:library:guest:${deviceId}`
   const [filter, setFilter] = useFilterState()
   const { entryId, openEntry, closeEntry } = useDetailNavigation()
   const [authOpen, setAuthOpen] = useState(false)
@@ -39,6 +44,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
     return () => window.removeEventListener(SESSION_EXPIRED, prompt)
   }, [])
 
+  const pendingSearch = useRef('')
   const debouncedQuery = useDebounce(filter.query, 300)
   const filterWithDebounce = { ...filter, query: debouncedQuery }
 
@@ -53,6 +59,14 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
     const lastPage = Math.max(1, data.total_pages)
     if (filter.page > lastPage) setFilter(prev => ({ ...prev, page: lastPage }), true)
   }, [data, filter.page, isPlaceholderData, isFetching, isError, setFilter])
+  useEffect(() => {
+    if (libraryOpen || pendingSearch.current !== debouncedQuery || !debouncedQuery.trim() || filter.query !== debouncedQuery || isFetching || isError || isPlaceholderData) return
+    const timer = setTimeout(() => {
+      pendingSearch.current = ''
+      recordSearch(historyKey, debouncedQuery.trim())
+    }, 650)
+    return () => clearTimeout(timer)
+  }, [debouncedQuery, filter.query, historyKey, isFetching, isError, isPlaceholderData, libraryOpen])
   const { data: favData } = useFavorites(deviceId)
   const favCount = favData?.entry_ids?.length ?? 0
 
@@ -65,6 +79,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   }, [setFilter])
 
   const handleSearchChange = useCallback((query: string) => {
+    pendingSearch.current = query
     setFilter(prev => ({ ...prev, query, page: 1 }), true)
   }, [setFilter])
 
@@ -96,6 +111,11 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         filter={filter}
         onFilterChange={updateFilter}
         onSearchChange={handleSearchChange}
+        onLibrary={() => {
+          if (pendingSearch.current.trim() && pendingSearch.current === debouncedQuery && !isFetching && !isError) recordSearch(historyKey, debouncedQuery.trim())
+          pendingSearch.current = ''
+          setLibraryOpen(true)
+        }}
         onManageTags={openTagManager}
         onReset={resetFilters}
         deviceId={deviceId}
@@ -123,7 +143,10 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         </main>
       </OpenTagManager>
       <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">正在加载…</p>}>
+        {libraryOpen && <FilterLibrary historyKey={historyKey} filter={filter} restore={updateFilter} search={handleSearchChange}
+          view={openEntry} close={() => setLibraryOpen(false)} />}
         {entryId !== null && <DetailDialog
+          historyKey={historyKey}
           entryId={entryId}
           deviceId={deviceId}
           open

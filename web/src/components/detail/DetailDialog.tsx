@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from 'react'
+import { recordJournal } from '@/lib/catalog-history'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -33,17 +34,21 @@ function formatDataDate(value: string | null): string | null {
 }
 
 interface DetailDialogProps {
+  historyKey: string
   entryId: number | null
   deviceId: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function DetailDialog({ entryId, deviceId, open, onOpenChange }: DetailDialogProps) {
+export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange }: DetailDialogProps) {
   const previousFocus = useRef<HTMLElement | null>(null)
   const scrollArea = useRef<HTMLDivElement>(null)
   const { data, isLoading, isError, isFetching, refetch } = useEntryDetail(entryId, deviceId)
   const entry = data?.entry
+  useEffect(() => {
+    if (entry && !isError) recordJournal(historyKey, entry)
+  }, [entry, historyKey, isError])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

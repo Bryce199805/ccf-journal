@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
+import { History, Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
 import { useTags } from '@/hooks/use-tags'
 import { FilterChip } from '@/components/shared/FilterChip'
 import { SUBMISSION_STATUSES, DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from '@/lib/constants'
@@ -16,12 +16,13 @@ interface FilterBarProps {
   filter: FilterState
   onFilterChange: (updates: Partial<FilterState>) => void
   onSearchChange: (query: string) => void
+  onLibrary: () => void
   onManageTags: () => void
   onReset: () => void
   deviceId: string
 }
 
-export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags, onReset, deviceId }: FilterBarProps) {
+export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, onManageTags, onReset, deviceId }: FilterBarProps) {
   const download = useMutation({ mutationFn: () => downloadFavorites(deviceId) })
   const isJournal = filter.type === 'journal'
   const showCCFFilters = !isJournal || filter.catalog !== 'non_ccf'
@@ -222,6 +223,9 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
             />
             {filter.query && <button aria-label="清除搜索" onClick={() => onSearchChange('')} className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>}
           </div>
+          <Button variant="outline" size="icon" aria-label="筛选方案与历史" title="筛选方案与历史" onClick={onLibrary} className="size-11 sm:size-9">
+            <History className="size-4" />
+          </Button>
           {isJournal && (
             <>
               <Button variant="outline" aria-controls="advanced" aria-expanded={advancedOpen} className="h-11 px-2 text-xs sm:h-9" onClick={() => setAdvancedOpen(!advancedOpen)}>
