@@ -120,17 +120,33 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		}
 		conditions = append(conditions, "e.wos_zone IN ("+strings.Join(placeholders, ",")+")")
 	}
+	var relevance string
+	var rankArgs []interface{}
 	if term := strings.TrimSpace(q.Q); term != "" {
 		var fields []string
 		for _, column := range []string{"ccf_abbr", "ccf_full", "ccf_publisher", "name", "journal_abbr", "publisher", "issn", "eissn"} {
 			fields = append(fields, "e."+column+` LIKE ? ESCAPE '\'`)
 			args = append(args, "%"+escapeLike(term)+"%")
 		}
-		// Accept TRO for T-RO and PACMPL for PACM PL without broadening title searches.
-		if compact := strings.NewReplacer("-", "", " ", "").Replace(term); compact != "" {
-			for _, column := range []string{"journal_abbr", "ccf_abbr"} {
-				fields = append(fields, "replace(replace(e."+column+", '-', ''), ' ', '') = ? COLLATE NOCASE")
-				args = append(args, compact)
+		// Normalize only identifiers. Titles and publishers still use literal searches.
+		compact := strings.NewReplacer("-", "", " ", "").Replace(term)
+		var identifiers []string
+		for _, column := range []string{"journal_abbr", "ccf_abbr", "issn", "eissn"} {
+			identifiers = append(identifiers, "replace(replace(e."+column+", '-', ''), ' ', '') = ? COLLATE NOCASE")
+		}
+		if compact != "" {
+			fields = append(fields, identifiers...)
+			args = append(args, compact, compact, compact, compact)
+			if q.Sort == "" {
+				relevance = `CASE
+					WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE
+						OR e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0
+					WHEN ` + strings.Join(identifiers, " OR ") + ` THEN 1
+					WHEN e.ccf_full = ? COLLATE NOCASE OR e.name = ? COLLATE NOCASE THEN 2
+					WHEN e.journal_abbr LIKE ? ESCAPE '\' OR e.ccf_abbr LIKE ? ESCAPE '\' THEN 3
+					ELSE 4 END, `
+				startsWith := escapeLike(term) + "%"
+				rankArgs = []interface{}{term, term, term, term, compact, compact, compact, compact, term, term, startsWith, startsWith}
 			}
 		}
 		conditions = append(conditions, "("+strings.Join(fields, " OR ")+")")
@@ -220,11 +236,12 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 
 	query := prefix + fmt.Sprintf(
 		"SELECT %s%s FROM entries e %s ORDER BY %s %s LIMIT ? OFFSET ?",
-		listColumns, favSubquery, whereClause, sortCol, order,
+		listColumns, favSubquery, whereClause, relevance+sortCol, order,
 	)
-	allArgs := make([]interface{}, 0, len(favArgs)+len(args)+2)
+	allArgs := make([]interface{}, 0, len(favArgs)+len(args)+len(rankArgs)+2)
 	allArgs = append(allArgs, favArgs...) // SELECT subquery params come first (? appears before WHERE)
 	allArgs = append(allArgs, args...)    // WHERE params
+	allArgs = append(allArgs, rankArgs...)
 	allArgs = append(allArgs, q.PerPage, offset)
 
 	rows, err := r.db.Query(query, allArgs...)

@@ -107,3 +107,41 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 		t.Fatalf("display order: %+v, %v", items, err)
 	}
 }
+
+func TestSearchRelevanceBeforePagination(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,impact_factor,issn,eissn)
+		VALUES ('journal','AI','A','A','Control','A',20,'',''),
+		       ('journal','AI','A','B','TRO','B',12,'',''),
+		       ('journal','AI','C','TROS','Other','TROS',10,'',''),
+		       ('journal','AI','C','TR','Robotics','T-RO',3,'0162-8828','0123-456X'),
+		       ('journal','AI','C','TRO','Example','TRO',1,'','')`); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	for _, tc := range []struct {
+		q, sort     string
+		page, total int
+		want        string
+	}{
+		{"tro", "", 1, 5, "TRO"}, {"tro", "", 2, 5, "T-RO"}, {"tro", "", 3, 5, "B"},
+		{"tro", "", 4, 5, "TROS"}, {"tro", "impact_factor", 1, 5, "A"},
+		{"01628828", "", 1, 1, "T-RO"}, {"0123 456x", "", 1, 1, "T-RO"},
+	} {
+		items, count, err := repo.List(&model.ListQuery{Type: "journal", Q: tc.q, Sort: tc.sort, Page: tc.page, PerPage: 1})
+		if err != nil || int(count) != tc.total || len(items) != 1 || *items[0].JournalAbbr != tc.want {
+			t.Fatalf("%+v: %v %d %+v", tc, err, count, items)
+		}
+	}
+}
