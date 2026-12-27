@@ -1,8 +1,9 @@
+import { advancedKeys, readAdvanced } from './advanced'
 import type { FilterState } from '@/api/types'
 import { DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from './constants'
 
 export const DEFAULT_FILTER: FilterState = {
-  type: 'journal', catalog: 'all', domains: [], levels: [], casZones: [], wosZones: [],
+  advanced: {}, type: 'journal', catalog: 'all', domains: [], levels: [], casZones: [], wosZones: [],
   query: '', sort: '', order: 'desc', page: 1, perPage: 20, favOnly: false,
   topOnly: false, layout: 'card', tag: '',
 }
@@ -31,13 +32,15 @@ export function readFilters(search: string): FilterState {
   if (filter.type === 'conference') {
     filter.catalog = 'all'; filter.casZones = []; filter.wosZones = []; filter.topOnly = false; filter.sort = ''
   }
+  if (filter.type === 'journal') filter.advanced = readAdvanced(params)
   if (filter.catalog === 'non_ccf') { filter.domains = []; filter.levels = [] }
   return filter
 }
 
 export function writeFilters(filter: FilterState, search: string): string {
   const params = new URLSearchParams(search)
-  for (const key of [...scalarKeys, ...listKeys]) params.delete(key)
+  for (const key of [...scalarKeys, ...listKeys, ...advancedKeys]) params.delete(key)
+  for (const [key, value] of Object.entries(filter.advanced)) params.set(key, value)
   for (const key of scalarKeys) {
     if (filter[key] !== DEFAULT_FILTER[key]) params.set(key, String(filter[key]))
   }

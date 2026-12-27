@@ -1,3 +1,5 @@
+import { AdvancedFilters } from './AdvancedFilters'
+import { advancedLabels } from '@/lib/advanced'
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -24,7 +26,14 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
   const [filtersOpen, setFiltersOpen] = useState(false)
   const activeFilterCount = filter.domains.length + filter.levels.length + filter.casZones.length + filter.wosZones.length + Number(filter.topOnly)
 
+  const [advancedOpen, setAdvancedOpen] = useState(false)
+  const advanced = advancedLabels(filter.advanced)
   const selected = [
+    ...advanced.map(({ label, keys }) => ({ label, clear: () => {
+      const next = { ...filter.advanced }
+      for (const key of keys) delete next[key]
+      onFilterChange({ advanced: next, page: 1 })
+    } })),
     ...filter.domains.map(value => ({ label: DOMAINS.find(d => d.key === value)?.label || value, clear: () => onFilterChange({ domains: filter.domains.filter(d => d !== value), page: 1 }) })),
     ...filter.levels.map(value => ({ label: `CCF ${value}`, clear: () => onFilterChange({ levels: filter.levels.filter(d => d !== value), page: 1 }) })),
     ...filter.casZones.map(value => ({ label: `中科院 ${value}`, clear: () => onFilterChange({ casZones: filter.casZones.filter(d => d !== value), page: 1 }) })),
@@ -63,7 +72,8 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
                   : 'text-muted-foreground hover:text-foreground'
               }`}
               onClick={() => {
-                onFilterChange({ type: 'conference', catalog: 'all', page: 1, casZones: [], wosZones: [], topOnly: false, sort: '' })
+                setAdvancedOpen(false)
+                onFilterChange({ type: 'conference', advanced: {}, catalog: 'all', page: 1, casZones: [], wosZones: [], topOnly: false, sort: '' })
               }}
             >
               会议
@@ -170,7 +180,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
 
             {isJournal && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">JCR</span>
+                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{filter.advanced.subject ? '学科 JCR' : '最高 JCR'}</span>
                 {ZONES.map(z => (
                   <FilterChip
                     key={z.key}
@@ -210,6 +220,9 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
           </div>
           {isJournal && (
             <>
+              <Button variant="outline" aria-controls="advanced" aria-expanded={advancedOpen} className="h-11 px-2 text-xs sm:h-9" onClick={() => setAdvancedOpen(!advancedOpen)}>
+                高级筛选{advanced.length > 0 && ' · ' + advanced.length}
+              </Button>
               <Select
                 value={filter.sort || '_default'}
                 onValueChange={(v: string) => onFilterChange({ sort: v === '_default' ? '' : v, page: 1 })}
@@ -239,6 +252,11 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onManageTags
             </>
           )}
         </div>
+
+        {isJournal && advancedOpen && <AdvancedFilters key={JSON.stringify(filter.advanced)} value={filter.advanced} apply={next => {
+          onFilterChange({ advanced: next, page: 1 })
+          setAdvancedOpen(false)
+        }} />}
 
         {(selected.length > 0 || filter.query) && (
           <div className="flex flex-wrap items-center gap-2 border-t pt-2.5" aria-label="已选筛选条件">

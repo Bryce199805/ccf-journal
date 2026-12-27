@@ -149,22 +149,34 @@ type UpdateFavoriteTagsRequest struct {
 
 // ListQuery represents query parameters for listing entries
 type ListQuery struct {
-	Type      string `form:"type"`
-	Domain    string `form:"domain"`
-	Level     string `form:"level"`
-	CASZone   string `form:"cas_zone"`
-	WoSZone   string `form:"wos_zone"`
-	Q         string `form:"q"`
-	Sort      string `form:"sort" binding:"omitempty,oneof=impact_factor cite_score name article_count ccf_level h_index letpub_score"`
-	Order     string `form:"order" binding:"omitempty,oneof=asc desc"`
-	Page      int    `form:"page" binding:"min=1"`
-	PerPage   int    `form:"per_page" binding:"min=1,max=100"`
-	DeviceID  string `form:"device_id"`
-	Favorites bool   `form:"favorites"`
-	Top       bool   `form:"top"`
-	Tag       string `form:"tag"`
-	Catalog   string `form:"catalog" binding:"omitempty,oneof=ccf non_ccf"`
-	UserID    *int   `form:"-"` // injected from JWT, not from query params
+	SCIType        string   `form:"sci_type" binding:"omitempty,oneof=SCIE ESCI"`
+	OA             string   `form:"oa" binding:"omitempty,oneof=Yes No Hybrid"`
+	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`
+	Subject        string   `form:"subject" binding:"max=200"`
+	Publisher      string   `form:"publisher" binding:"max=150"`
+	MinIF          *float64 `form:"min_if" binding:"omitempty,gte=0,lte=10000"`
+	MaxIF          *float64 `form:"max_if" binding:"omitempty,gte=0,lte=10000"`
+	MinArticles    *int     `form:"min_articles" binding:"omitempty,gte=0,lte=100000000"`
+	MaxArticles    *int     `form:"max_articles" binding:"omitempty,gte=0,lte=100000000"`
+	MinSelf        *float64 `form:"min_self" binding:"omitempty,gte=0,lte=100"`
+	MaxSelf        *float64 `form:"max_self" binding:"omitempty,gte=0,lte=100"`
+	MaxReviewWeeks *float64 `form:"max_weeks" binding:"omitempty,gt=0,lte=10000"`
+	Type           string   `form:"type"`
+	Domain         string   `form:"domain"`
+	Level          string   `form:"level"`
+	CASZone        string   `form:"cas_zone"`
+	WoSZone        string   `form:"wos_zone"`
+	Q              string   `form:"q"`
+	Sort           string   `form:"sort" binding:"omitempty,oneof=impact_factor cite_score name article_count ccf_level h_index letpub_score"`
+	Order          string   `form:"order" binding:"omitempty,oneof=asc desc"`
+	Page           int      `form:"page" binding:"min=1"`
+	PerPage        int      `form:"per_page" binding:"min=1,max=100"`
+	DeviceID       string   `form:"device_id"`
+	Favorites      bool     `form:"favorites"`
+	Top            bool     `form:"top"`
+	Tag            string   `form:"tag"`
+	Catalog        string   `form:"catalog" binding:"omitempty,oneof=ccf non_ccf"`
+	UserID         *int     `form:"-"` // injected from JWT, not from query params
 }
 
 // Domains returns the list of domains (comma-separated)
@@ -207,6 +219,7 @@ func splitMulti(s string) []string {
 
 // Stats represents database statistics
 type Stats struct {
+	Subjects         []string        `json:"subjects"`
 	JournalCatalog   json.RawMessage `json:"journal_catalog,omitempty"`
 	TotalJournals    int             `json:"total_journals"`
 	TotalConferences int             `json:"total_conferences"`

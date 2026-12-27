@@ -145,3 +145,55 @@ func TestSearchRelevanceBeforePagination(t *testing.T) {
 		}
 	}
 }
+
+func TestJournalFilters(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,publisher,jif,wos_zone,sci_type,is_oa,xinrui,impact_factor,article_count,self_citation_rate,review_speed)
+ VALUES ('journal','AI','B','X','X','A%B','[{"subject":"AI, ML","quartile":"Q3"},{"subject":"CS","quartile":"Q1"}]','1区','SCIE','Yes (Hybrid)','{"bigZone": "2区"}',2.5,200,'0.0%','较慢,6-12周'),
+ ('journal','AI','A','Y','Y','AB','["bad"]','2区','ESCI','No LetPub','bad',NULL,NULL,'?%','>12周')`); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	stats, err := repo.GetStats()
+	if err != nil || len(stats.Subjects) != 2 {
+		t.Fatalf("subjects: %+v %v", stats, err)
+	}
+	zero, limit, weeks, count := 0.0, 2.5, 12.0, 200
+	for _, tc := range []struct {
+		query model.ListQuery
+		want  int64
+	}{
+		{model.ListQuery{WoSZone: "1区"}, 1},
+		{model.ListQuery{Subject: "AI, ML", WoSZone: "1区"}, 0},
+		{model.ListQuery{Subject: "AI, ML", WoSZone: "2区,3区", SCIType: "SCIE", OA: "Hybrid", Publisher: "%", XinruiZone: "2区", MinIF: &limit, MaxIF: &limit, MinArticles: &count, MaxArticles: &count, MaxSelf: &zero, MaxReviewWeeks: &weeks}, 1},
+		{model.ListQuery{OA: "No"}, 1}, {model.ListQuery{MaxSelf: &zero}, 1}, {model.ListQuery{Publisher: "%"}, 1}, {model.ListQuery{MaxIF: &zero}, 0},
+	} {
+		q := tc.query
+		q.Page = 1
+		q.PerPage = 5
+		items, total, err := repo.List(&q)
+		if err != nil || total != tc.want || int64(len(items)) != tc.want {
+			t.Fatalf("%+v: %d %v", q, total, err)
+		}
+	}
+}
+
+func TestReviewWeeks(t *testing.T) {
+	for s, w := range map[string]float64{"6 Weeks": 6, "较慢,6-12周": 12, "平均3.0个月": 13, ">12周": 0, "平均6月 来源Elsevier官网： 平均10.9周": 10.9, "Time to first decision: 1 days; Review time: 56 days; 平均6月": 8, "约稿": 0} {
+		n, ok := reviewWeeks(s)
+		if n != w || ok != (w > 0) {
+			t.Errorf("%s: %v %v", s, n, ok)
+		}
+	}
+}

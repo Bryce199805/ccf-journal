@@ -51,6 +51,13 @@ func (h *Handler) ListEntries(c *gin.Context) {
 		return
 	}
 
+	if (q.MinIF != nil && q.MaxIF != nil && *q.MinIF > *q.MaxIF) ||
+		(q.MinArticles != nil && q.MaxArticles != nil && *q.MinArticles > *q.MaxArticles) ||
+		(q.MinSelf != nil && q.MaxSelf != nil && *q.MinSelf > *q.MaxSelf) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid filter range"})
+		return
+	}
+
 	// Inject user_id from JWT if available
 	q.UserID = middleware.GetUserID(c)
 

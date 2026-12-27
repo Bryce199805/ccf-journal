@@ -1,0 +1,51 @@
+// Journal selection workflow with mocked APIs. Run as described in tests/README.md.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const origin = process.env.CCF_TEST_ORIGIN || 'http://127.0.0.1:5173'
+async function main() {
+  const browser = await chromium.launch({ executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 740 } })
+    page.setDefaultTimeout(5000)
+    const errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    const entries = Array.from({ length: 5 }, (_, i) => ({
+      id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
+      ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
+      is_favorite: true, tags: [], note: '', is_oa: 'Yes', acceptance_rate: i ? '较难' : '约25%',
+    }))
+    await page.route(origin + '/api/**', async route => {
+      const req = route.request(), url = new URL(req.url())
+      let json = {}
+      if (url.pathname === '/api/stats') json = { subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
+      if (url.pathname === '/api/entries') json = { data: entries, total: 5, page: 1, total_pages: 1 }
+      if (url.pathname.startsWith('/api/entries/')) json = { entry: entries[Number(url.pathname.split('/').pop()) - 1] }
+      if (url.pathname === '/api/tags') json = { tags: [] }
+      if (url.pathname === '/api/favorites') json = { entry_ids: entries.map(e => e.id) }
+      await route.fulfill({ json })
+    })
+    const button = name => page.getByRole('button', { name, exact: true })
+    await page.goto(origin)
+    await button('高级筛选').click()
+    await page.locator('[name=subject]').selectOption('CS, ML')
+    await page.locator('[name=oa]').selectOption('Hybrid')
+    await page.locator('[name=min_if]').fill('3')
+    await page.locator('[name=max_if]').fill('0')
+    await button('应用筛选').click()
+    await page.getByText('影响因子下限不能高于上限').waitFor()
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.locator('[name=min_if]').fill('0')
+    const fetch = page.waitForRequest(req => req.url().includes('max_if=0'))
+    await button('应用筛选').click()
+    assert.equal(new URL((await fetch).url()).searchParams.get('subject'), 'CS, ML')
+    await page.reload()
+    await button('移除Hybrid').click()
+    assert.ok(!new URL(page.url()).searchParams.has('oa'))
+    await button('会议').click()
+    assert.ok(!new URL(page.url()).searchParams.has('subject'))
+    await button('期刊').click()
+    console.log('PASS advanced filter ranges, literal subject, URL restoration and conference switch')
+    assert.deepEqual(errors, [])
+  } finally { await browser.close() }
+}
+main().catch(err => { console.error(err); process.exitCode = 1 })

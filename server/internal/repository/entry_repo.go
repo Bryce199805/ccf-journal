@@ -104,22 +104,12 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		}
 		conditions = append(conditions, "e.id IN (SELECT entry_id FROM memberships WHERE "+strings.Join(predicates, " AND ")+")")
 	}
-	if casZones := q.CASZones(); len(casZones) > 0 {
-		zoneConditions := make([]string, len(casZones))
-		for i, z := range casZones {
-			zoneConditions[i] = "e.cas2025 LIKE ? ESCAPE '\\'"
-			args = append(args, fmt.Sprintf(`%%"bigZone":"%s区"%%`, escapeLike(strings.TrimSuffix(z, "区"))))
-		}
-		conditions = append(conditions, "("+strings.Join(zoneConditions, " OR ")+")")
+	filters, params, err := r.journalFilters(q)
+	if err != nil {
+		return nil, 0, err
 	}
-	if wosZones := q.WoSZones(); len(wosZones) > 0 {
-		placeholders := make([]string, len(wosZones))
-		for i, z := range wosZones {
-			placeholders[i] = "?"
-			args = append(args, strings.TrimSuffix(z, "区")+"区")
-		}
-		conditions = append(conditions, "e.wos_zone IN ("+strings.Join(placeholders, ",")+")")
-	}
+	conditions = append(conditions, filters...)
+	args = append(args, params...)
 	var relevance string
 	var rankArgs []interface{}
 	if term := strings.TrimSpace(q.Q); term != "" {
@@ -165,7 +155,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 
 	// Top journal filter uses the latest official CAS partition, not Xinrui.
 	if q.Top {
-		conditions = append(conditions, "e.cas2025 LIKE '%\"isTop\":true%'")
+		conditions = append(conditions, "json_extract("+casJSON+", '$.isTop') = 1")
 	}
 
 	// Tag filter (filter favorites by tag name in JSON)
@@ -340,7 +330,22 @@ func (r *EntryRepo) GetStats() (*model.Stats, error) {
 			FROM entries WHERE type = 'journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf') GROUP BY zone ORDER BY zone`, stats.ByCASZone); err != nil {
 		return nil, err
 	}
-	return stats, nil
+	rows, err := r.db.Query(`SELECT DISTINCT json_extract(j.value,'$.subject') AS subject
+    FROM entries e, json_each(` + jifJSON + `) j
+    WHERE e.type = 'journal' AND e.catalog_source NOT IN ('historical_ccf','historical_non_ccf')
+    AND CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') != '' ELSE 0 END ORDER BY subject`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var subject string
+		if err := rows.Scan(&subject); err != nil {
+			return nil, err
+		}
+		stats.Subjects = append(stats.Subjects, subject)
+	}
+	return stats, rows.Err()
 }
 
 func (r *EntryRepo) readCounts(query string, counts map[string]int) error {

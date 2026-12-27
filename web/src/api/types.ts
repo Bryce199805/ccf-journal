@@ -92,6 +92,7 @@ export interface PaginatedResponse {
 }
 
 export interface StatsResponse {
+  subjects?: string[]
   journal_catalog?: { edition: string; publishedAt: string; officialAnnouncement: string }
   total_journals: number
   total_conferences: number
@@ -118,7 +119,11 @@ export interface FavoritesResponse {
   entry_ids: number[]
 }
 
+export type Advanced = Partial<Record<'sci_type' | 'oa' | 'xinrui_zone' | 'publisher' | 'subject' |
+  'min_if' | 'max_if' | 'min_articles' | 'max_articles' | 'min_self' | 'max_self' | 'max_weeks', string>>
+
 export interface FilterState {
+  advanced: Advanced
   type: 'journal' | 'conference'
   catalog: 'all' | 'ccf' | 'non_ccf'
   domains: string[]

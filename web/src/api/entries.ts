@@ -3,6 +3,7 @@ import type { PaginatedResponse, EntryDetailResponse, FilterState } from './type
 
 export function entryParams(f: FilterState, deviceId: string) {
   return {
+    ...f.advanced,
     type: f.type,
     catalog: f.catalog === 'all' ? undefined : f.catalog,
     domain: f.domains.length > 0 ? f.domains.join(',') : undefined,
