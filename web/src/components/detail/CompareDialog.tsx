@@ -52,10 +52,10 @@ export default function CompareDialog({ ids, deviceId, onClose }: { ids: number[
       {failures.length > 0 ? <RequestError onRetry={() => failures.forEach(query => void query.refetch())} pending={failures.some(q => q.isFetching)} /> :
         entries.length !== ids.length ? <p role="status">正在获取期刊资料…</p> :
           <div className="min-h-0 overflow-auto rounded-md border" tabIndex={0}>
-            <table className="w-full border-separate border-spacing-0 text-left text-sm [overflow-wrap:anywhere]">
+            <table className={`w-full table-fixed border-separate border-spacing-0 text-left text-xs [overflow-wrap:anywhere] sm:text-sm ${ids.length > 2 ? 'min-w-[42rem]' : ''}`}>
               <thead><tr>
-                <th scope="col" className="sticky top-0 left-0 z-20 min-w-20 bg-muted p-2 sm:min-w-32">指标</th>
-                {entries.map(e => <th scope="col" key={e.id} className="sticky top-0 z-10 min-w-40 bg-muted p-2 sm:min-w-52">{e.journal_abbr || e.ccf_abbr || e.name || e.ccf_full}</th>)}
+                <th scope="col" className="sticky top-0 left-0 z-20 w-24 bg-muted p-2 sm:w-36">指标</th>
+                {entries.map(e => <th scope="col" key={e.id} className="sticky top-0 z-10 bg-muted p-2">{e.journal_abbr || e.ccf_abbr || e.name || e.ccf_full}</th>)}
               </tr></thead>
               <tbody>{labels.map(label => {
                 const values = columns.map(col => col[label] === '' ? null : col[label] ?? null)
