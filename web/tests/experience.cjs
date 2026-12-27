@@ -13,7 +13,7 @@ async function main() {
     let listFailure = false, detailFailure = false, mutationFailure = false, delay = 0
     let favoriteReads = 0, favorite = false, note = '原始备注', favoriteWrites = 0, noteWrites = 0, lastParams
     const entry = {
-      id: 1, type: 'journal', is_ccf: true, ccf_level: 'A', ccf_abbr: 'TEST',
+      id: 1, type: 'journal', is_ccf: true, ccf_level: 'A', ccf_abbr: 'CATALOG', journal_abbr: 'TEST',
       ccf_full: 'International Journal of Computer Science and Distributed Systems',
       ccf_domain: '人工智能', publisher: 'Test Publisher', tags: ['研究'], note,
       is_favorite: false, journalid: '1', wos_status: 'source_missing', wos_reason: '暂无分区来源，请稍后查看',
@@ -30,7 +30,7 @@ async function main() {
         const pageNumber = Number(lastParams.get('page') || 1)
         if (delay) await new Promise(resolve => setTimeout(resolve, delay))
         status = listFailure ? 503 : 200
-        body = { data: query === 'missing' ? [] : [{ ...entry, type, ccf_abbr: type === 'conference' ? 'CONF' : 'TEST', note, is_favorite: favorite }], total: query === 'missing' ? 0 : 999, page: pageNumber, total_pages: 50 }
+        body = { data: query === 'missing' ? [] : [{ ...entry, type, ccf_abbr: type === 'conference' ? 'CONF' : 'CATALOG', journal_abbr: type === 'conference' ? null : 'TEST', note, is_favorite: favorite }], total: query === 'missing' ? 0 : 999, page: pageNumber, total_pages: 50 }
       } else if (path === '/api/entries/1') {
         status = detailFailure ? 503 : 200
         body = { entry: { ...entry, note, is_favorite: favorite } }
@@ -81,6 +81,7 @@ async function main() {
       await openList('?favOnly=true&tag=研究&page=3')
       const listUrl = page.url()
       await page.getByRole('button', { name: '查看 TEST 详情' }).click()
+      await page.getByRole('dialog').getByText('TEST', { exact: true }).waitFor()
       await page.getByRole('button', { name: '复制链接' }).click()
       await page.getByRole('button', { name: '已复制' }).waitFor()
       const link = await page.evaluate(() => navigator.clipboard.readText())

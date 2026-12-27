@@ -1,4 +1,5 @@
 const path = require('path');
+const { constructJournalAbbreviation, resolveCandidateJournalAbbreviations } = require('./lib/journal_abbreviations');
 const { snapshotDigest } = require('./lib/snapshot_digest');
 const {
   atomicWriteJSON,
@@ -212,40 +213,6 @@ function normalizeBaseline(entries) {
       journalid: entry.journalid ? String(entry.journalid) : '',
       name: entry.name || (isCCF ? entry.ccfFull || ccfRelations[0]?.full || '' : ''),
       ccfRelations
-    };
-  });
-}
-
-const ABBREVIATION_STOP_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
-const PRESERVED_ACRONYMS = new Set(['CAAI', 'EPJ', 'IACR', 'ISA', 'OA', 'VLDB']);
-
-function constructJournalAbbreviation(fullName) {
-  const words = String(fullName || '').match(/[A-Za-z0-9]+/g) || [];
-  if (words.length <= 1) return words[0] || '';
-  return words.flatMap(word => {
-    const lower = word.toLowerCase();
-    if (ABBREVIATION_STOP_WORDS.has(lower)) return [];
-    if (PRESERVED_ACRONYMS.has(word.toUpperCase())) return [word.toUpperCase()];
-    return [word[0].toUpperCase()];
-  }).join('');
-}
-
-function resolveCandidateJournalAbbreviations(candidates, overrides = {}) {
-  return candidates.map(candidate => {
-    const override = overrides[String(candidate.journalid || '')];
-    if (override?.abbr) {
-      return {
-        ...candidate,
-        journalAbbr: override.abbr,
-        journalAbbrSource: override.source || 'curated',
-        journalAbbrSourceUrl: override.sourceUrl || ''
-      };
-    }
-    return {
-      ...candidate,
-      journalAbbr: constructJournalAbbreviation(candidate.full),
-      journalAbbrSource: 'generated',
-      journalAbbrSourceUrl: ''
     };
   });
 }

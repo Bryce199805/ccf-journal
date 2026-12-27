@@ -32,7 +32,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
   const cas = extractZone(entry.cas2025)
   const xin = extractZone(entry.xinrui)
   const isTopJournal = isTop(entry.cas2025)
-  const displayName = entry.ccf_abbr || entry.journal_abbr || entry.ccf_full || entry.name || '未命名期刊'
+  const displayName = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
   const displayFullName = entry.ccf_full || entry.name || ''
   const displayPublisher = entry.ccf_publisher || entry.publisher || ''
 

@@ -97,7 +97,7 @@ test('import adapter accepts legacy journals and preserves current metadata', ()
   assert.equal(result.journals[0].isCCF, true);
   assert.equal(result.journals[0].catalogSource, 'ccf');
   assert.equal(result.journals[1].isCCF, false);
-  assert.equal(result.journals[1].journalAbbr, 'CURR J');
+  assert.equal(result.journals[1].journalAbbr, 'CJ');
   assert.equal(result.journals[1].lastScrapedAt, '2026-09-03T00:00:00Z');
   assert.equal(result.journals[1].wosStatus, 'not_indexed');
   assert.deepEqual(result.conferences[0], { domain: 'AI', abbr: 'CONF', full: 'Conference' });
@@ -114,4 +114,29 @@ test('the published edition digest detects a missing domain or changed grade', (
   assert.throws(() => verifyCatalog(mergeJournalCatalog([], partial), pdfAudit), /audited relations/);
   journals[0].ccfRelations[0].level = 'X';
   assert.throws(() => verifyCatalog(journals, pdfAudit), /audited relations/);
+});
+
+test('display abbreviations preserve audited CCF names, prioritize publisher usage and replace stale snapshots', () => {
+  const { journals } = buildImportData([
+    { journalid: '3417', name: 'IEEE Transactions on Robotics', journalAbbr: 'WRONG' },
+    { journalid: '1920', name: 'COMMUNICATIONS OF THE ACM', journalAbbr: 'CA', isCCF: false },
+    { journalid: '42972', name: 'Digital Discovery', journalAbbr: 'Digit Discov', isCCF: false },
+    { journalid: '1868', name: 'Cluster Computing-The Journal of Networks Software Tools and Applications', isCCF: false },
+  ], {}, { AI: [
+    { full: 'IEEE Transactions on Robotics', level: 'A', abbr: 'TR' },
+    { full: 'Medical Image Analysis', level: 'B', abbr: '' },
+    { full: 'Discover Computing（原 Information Retrieval Journal）', level: 'C', abbr: '（原 IR）' },
+    { full: 'Example Journal', level: 'C', abbr: 'EJ（原 OLD）' }
+  ] });
+  assert.deepEqual(journals.map(j => j.journalAbbr), ['T-RO', 'MedIA', 'DC', 'EJ', 'CACM', 'DD', 'CC']);
+  assert.equal(journals[0].ccfAbbr, 'TR');
+  assert.equal(journals[0].ccfRelations[0].abbr, 'TR');
+  assert.equal(journals[1].ccfAbbr, '');
+  assert.equal(journals[1].journalAbbrSource, 'community');
+  assert.equal(journals[5].journalAbbrSource, 'generated');
+});
+
+test('a journal ID alone cannot transfer an abbreviation across titles', () => {
+  const { journals } = buildImportData([{ journalid: '1920', name: 'Journal of New Topics', isCCF: false }], {});
+  assert.equal(journals[0].journalAbbr, 'JNT');
 });

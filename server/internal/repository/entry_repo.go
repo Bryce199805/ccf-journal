@@ -120,10 +120,20 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		}
 		conditions = append(conditions, "e.wos_zone IN ("+strings.Join(placeholders, ",")+")")
 	}
-	if q.Q != "" {
-		conditions = append(conditions, "(e.ccf_abbr LIKE ? ESCAPE '\\' OR e.ccf_full LIKE ? ESCAPE '\\' OR e.ccf_publisher LIKE ? ESCAPE '\\' OR e.name LIKE ? ESCAPE '\\' OR e.journal_abbr LIKE ? ESCAPE '\\' OR e.publisher LIKE ? ESCAPE '\\' OR e.issn LIKE ? ESCAPE '\\' OR e.eissn LIKE ? ESCAPE '\\')")
-		search := "%" + escapeLike(q.Q) + "%"
-		args = append(args, search, search, search, search, search, search, search, search)
+	if term := strings.TrimSpace(q.Q); term != "" {
+		var fields []string
+		for _, column := range []string{"ccf_abbr", "ccf_full", "ccf_publisher", "name", "journal_abbr", "publisher", "issn", "eissn"} {
+			fields = append(fields, "e."+column+` LIKE ? ESCAPE '\'`)
+			args = append(args, "%"+escapeLike(term)+"%")
+		}
+		// Accept TRO for T-RO and PACMPL for PACM PL without broadening title searches.
+		if compact := strings.NewReplacer("-", "", " ", "").Replace(term); compact != "" {
+			for _, column := range []string{"journal_abbr", "ccf_abbr"} {
+				fields = append(fields, "replace(replace(e."+column+", '-', ''), ' ', '') = ? COLLATE NOCASE")
+				args = append(args, compact)
+			}
+		}
+		conditions = append(conditions, "("+strings.Join(fields, " OR ")+")")
 	}
 
 	// Favorites filter
@@ -166,16 +176,17 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	}
 
 	// Sort
+	const displayName = "COALESCE(NULLIF(e.journal_abbr, ''), NULLIF(e.ccf_abbr, ''), NULLIF(e.name, ''), e.ccf_full)"
 	sortMap := map[string]string{
 		"impact_factor": "e.impact_factor",
 		"cite_score":    "e.cite_score",
-		"name":          "COALESCE(NULLIF(e.ccf_abbr, ''), NULLIF(e.journal_abbr, ''), NULLIF(e.name, ''), e.ccf_full)",
+		"name":          displayName,
 		"article_count": "e.article_count",
 		"ccf_level":     "e.ccf_level",
 		"h_index":       "e.h_index",
 		"letpub_score":  "e.letpub_score",
 	}
-	sortCol := "e.is_ccf DESC, e.ccf_level, COALESCE(NULLIF(e.ccf_abbr, ''), NULLIF(e.journal_abbr, ''), NULLIF(e.name, ''), e.ccf_full)"
+	sortCol := "e.is_ccf DESC, e.ccf_level, " + displayName
 	if q.Sort != "" {
 		if col, ok := sortMap[q.Sort]; ok {
 			sortCol = col

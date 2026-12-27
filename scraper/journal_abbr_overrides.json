@@ -1,287 +1,824 @@
 {
   "19": {
+    "full": "ACM COMPUTING SURVEYS",
     "abbr": "CSUR",
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/csur"
   },
   "39": {
+    "full": "ACM Transactions on Programming Languages and Systems",
     "abbr": "TOPLAS",
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/toplas"
   },
   "41": {
+    "full": "ACM Transactions on Software Engineering and Methodology",
     "abbr": "TOSEM",
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/tosem"
   },
+  "297": {
+    "full": "AEU-INTERNATIONAL JOURNAL OF ELECTRONICS AND COMMUNICATIONS",
+    "abbr": "AEU",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/aeu-international-journal-of-electronics-and-communications"
+  },
+  "737": {
+    "full": "Applied Intelligence",
+    "abbr": "APIN",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s10489-020-01781-6.pdf"
+  },
   "1009": {
+    "full": "AUTOMATICA",
     "abbr": "Automatica",
-    "source": "common",
+    "source": "official",
     "sourceUrl": "https://www.sciencedirect.com/journal/automatica"
   },
+  "1344": {
+    "full": "Briefings in Bioinformatics",
+    "abbr": "BIB",
+    "source": "official",
+    "sourceUrl": "https://academic.oup.com/bib/article/27/3/bbag237/8687178"
+  },
+  "1868": {
+    "full": "Cluster Computing-The Journal of Networks Software Tools and Applications",
+    "shortTitle": "Cluster Computing",
+    "source": "title",
+    "sourceUrl": "https://link.springer.com/journal/10586"
+  },
+  "1920": {
+    "full": "COMMUNICATIONS OF THE ACM",
+    "abbr": "CACM",
+    "source": "official",
+    "sourceUrl": "https://www.acm.org/binaries/content/assets/press-releases/2024/march/news-release_cacm_relaunch_final.pdf"
+  },
+  "1985": {
+    "full": "The Computer Journal",
+    "abbr": "CompJ",
+    "source": "community",
+    "sourceUrl": "https://adsabs.harvard.edu/abs_doc/journals.html"
+  },
+  "1994": {
+    "full": "Computer Speech & Language",
+    "abbr": "CSL",
+    "source": "community",
+    "sourceUrl": "https://www.dfki.de/en/web/research/projects-and-publications/publication/12101"
+  },
+  "2011": {
+    "full": "Computers & Security",
+    "abbr": "COSE",
+    "source": "community",
+    "sourceUrl": "https://www.sciencedirect.com/science/article/pii/S0167404826002361"
+  },
+  "2023": {
+    "full": "Concurrency and Computation: Practice and Experience",
+    "abbr": "CCPE",
+    "source": "official",
+    "sourceUrl": "https://onlinelibrary.wiley.com/page/journal/15320634/homepage/ProductInformation.html"
+  },
+  "2254": {
+    "full": "Designs, Codes and Cryptography",
+    "abbr": "DCC",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s10623-015-0158-3.pdf"
+  },
   "2326": {
+    "full": "DISPLAYS",
     "abbr": "Displays",
-    "source": "standard",
-    "sourceUrl": "https://www.ncbi.nlm.nih.gov/nlmcatalog?term=0141-9382%5BISSN%5D"
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/displays"
+  },
+  "2978": {
+    "full": "Fuzzy Sets and Systems",
+    "abbr": "FSS",
+    "source": "community",
+    "sourceUrl": "https://www.sciencedirect.com/science/article/pii/S0165011420300956"
+  },
+  "3056": {
+    "full": "GeoInformatica",
+    "abbr": "GeoInformatica",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/journal/10707"
+  },
+  "3315": {
+    "full": "IEEE ANTENNAS AND PROPAGATION MAGAZINE",
+    "abbr": "M-AP",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
   },
   "3316": {
+    "full": "IEEE Antennas and Wireless Propagation Letters",
     "abbr": "AWPL",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3318": {
+    "full": "IEEE COMMUNICATIONS LETTERS",
+    "abbr": "L-COMM",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
+  "3319": {
+    "full": "IEEE COMMUNICATIONS MAGAZINE",
+    "abbr": "ComMag",
+    "source": "official",
+    "sourceUrl": "https://www.comsoc.org/publications/magazines/ieee-communications-magazine/policies-guidelines"
+  },
   "3320": {
+    "full": "IEEE Communications Surveys and Tutorials",
     "abbr": "COMST",
     "source": "community",
     "sourceUrl": "https://www.comsoc.org/publications/journals/ieee-communications-surveys-tutorials"
   },
   "3321": {
+    "full": "IEEE Computational Intelligence Magazine",
     "abbr": "CIM",
     "source": "community",
     "sourceUrl": "https://cis.ieee.org/publications/ieee-computational-intelligence-magazine"
   },
+  "3323": {
+    "full": "IEEE CONTROL SYSTEMS MAGAZINE",
+    "abbr": "MCS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-August-2023.pdf"
+  },
+  "3328": {
+    "full": "IEEE Geoscience and Remote Sensing Letters",
+    "abbr": "GRSL",
+    "source": "official",
+    "sourceUrl": "https://www.grss-ieee.org/publications/geoscience-and-remote-sensing-letters/"
+  },
+  "3333": {
+    "full": "IEEE INTERNET COMPUTING",
+    "abbr": "M-IC",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
   "3338": {
+    "full": "IEEE Journal of Selected Topics in Signal Processing",
     "abbr": "JSTSP",
     "source": "official",
     "sourceUrl": "https://signalprocessingsociety.org/publications-resources/ieee-journal-selected-topics-signal-processing"
   },
   "3340": {
+    "full": "IEEE Journal on Selected Areas in Communications",
     "abbr": "JSAC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3342": {
+    "full": "IEEE MICRO",
+    "abbr": "M-MICRO",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
+  "3344": {
+    "full": "IEEE MICROWAVE MAGAZINE",
+    "abbr": "MMM",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2024.pdf"
+  },
+  "3346": {
+    "full": "IEEE NETWORK",
+    "abbr": "M-NET",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
+  "3350": {
+    "full": "IEEE ROBOTICS & AUTOMATION MAGAZINE",
+    "abbr": "RA-M",
+    "source": "official",
+    "sourceUrl": "https://www.ieee-ras.org/publications/ram/"
+  },
+  "3357": {
+    "full": "IEEE Systems Journal",
+    "abbr": "ISJ",
+    "source": "official",
+    "sourceUrl": "https://ieeesystemscouncil.org/publication/iEEE-systems-journal/call-papers-regular-issues"
+  },
   "3360": {
+    "full": "IEEE TRANSACTIONS ON AEROSPACE AND ELECTRONIC SYSTEMS",
     "abbr": "TAES",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3361": {
+    "full": "IEEE TRANSACTIONS ON ANTENNAS AND PROPAGATION",
     "abbr": "TAP",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3364": {
+    "full": "IEEE TRANSACTIONS ON AUTOMATIC CONTROL",
     "abbr": "TAC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3365": {
+    "full": "IEEE Transactions on Automation Science and Engineering",
+    "abbr": "T-ASE",
+    "source": "official",
+    "sourceUrl": "https://www.ieee-ras.org/Publications/T-ASE/"
+  },
   "3368": {
+    "full": "IEEE TRANSACTIONS ON BROADCASTING",
     "abbr": "TBC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3370": {
+    "full": "IEEE Transactions on Circuits and Systems I: Regular Papers",
+    "abbr": "TCAS-I",
+    "source": "official",
+    "sourceUrl": "https://ieee-cas.org/publication/TCAS-I"
+  },
   "3372": {
+    "full": "IEEE Transactions on Communications",
     "abbr": "TCOM",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3375": {
+    "full": "IEEE Transactions on Computers",
     "abbr": "TC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3376": {
+    "full": "IEEE TRANSACTIONS ON CONSUMER ELECTRONICS",
     "abbr": "TCE",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3377": {
+    "full": "IEEE TRANSACTIONS ON CONTROL SYSTEMS TECHNOLOGY",
     "abbr": "TCST",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3378": {
+    "full": "IEEE Transactions on Dependable and Secure Computing",
     "abbr": "TDSC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3389": {
+    "full": "IEEE Transactions on Geoscience and Remote Sensing",
+    "abbr": "TGRS",
+    "source": "official",
+    "sourceUrl": "https://www.grss-ieee.org/publications/transactions-on-geoscience-remote-sensing/"
+  },
   "3394": {
+    "full": "IEEE Transactions on Information Forensics and Security",
     "abbr": "TIFS",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3403": {
+    "full": "IEEE Transactions on Mobile Computing",
     "abbr": "TMC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3410": {
+    "full": "IEEE Transactions on Parallel and Distributed Systems",
     "abbr": "TPDS",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3416": {
+    "full": "IEEE Transactions on Reliability",
     "abbr": "TR",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3417": {
+    "full": "IEEE Transactions on Robotics",
+    "abbr": "T-RO",
+    "source": "official",
+    "sourceUrl": "https://www.ieee-ras.org/Publications/T-RO/"
+  },
   "3420": {
+    "full": "IEEE Transactions on Software Engineering",
     "abbr": "TSE",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3425": {
+    "full": "IEEE TRANSACTIONS ON VEHICULAR TECHNOLOGY",
     "abbr": "TVT",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "3428": {
+    "full": "IEEE Transactions on Wireless Communications",
     "abbr": "TWC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3429": {
+    "full": "IEEE Vehicular Technology Magazine",
+    "abbr": "M-VT",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
   "3430": {
+    "full": "IEEE WIRELESS COMMUNICATIONS",
     "abbr": "WCM",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "3441": {
+    "full": "IET Communications",
+    "abbr": "IET-COM",
+    "source": "community",
+    "sourceUrl": "https://lists.xml.org/archives/original/wsfed-dev/201004/msg00002.html"
+  },
+  "3449": {
+    "full": "IET Intelligent Transport Systems",
+    "abbr": "IET ITS",
+    "source": "community",
+    "sourceUrl": "https://www.2027.itsworldcongress.com/call-for-contributions"
+  },
   "3558": {
+    "full": "INFORMATICA",
     "abbr": "INFORMATICA",
     "source": "official",
     "sourceUrl": "https://journals.sagepub.com/home/inf"
   },
+  "3563": {
+    "full": "Information Fusion",
+    "abbr": "INFFUS",
+    "source": "community",
+    "sourceUrl": "https://apice.unibo.it/bin/view/Journal/Inffus?language=en"
+  },
+  "3567": {
+    "full": "Information Sciences",
+    "abbr": "INS",
+    "source": "community",
+    "sourceUrl": "https://www.sciencedirect.com/science/article/abs/pii/S0020025516312257"
+  },
+  "3879": {
+    "full": "INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH",
+    "abbr": "IJRR",
+    "source": "official",
+    "sourceUrl": "https://www.sagepub.com/shop/subscribe-to-a-journal/the-international-journal-of-robotics-research-201324"
+  },
+  "3991": {
+    "full": "ISA Transactions",
+    "abbr": "ISAT",
+    "source": "community",
+    "sourceUrl": "https://adsabs.harvard.edu/abs_doc/journals.html"
+  },
+  "4189": {
+    "full": "Journal of Automated Reasoning",
+    "abbr": "JAR",
+    "source": "community",
+    "sourceUrl": "https://research.jku.at/en/activities/journal-of-automated-reasoning-jar-journal-or-book-series/"
+  },
+  "4395": {
+    "full": "Journal of Cryptology",
+    "abbr": "JoC",
+    "source": "community",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s00145-020-09356-x.pdf"
+  },
   "4962": {
+    "full": "Journal of Optical Communications and Networking",
     "abbr": "JOCN",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "5181": {
+    "full": "Journal of Statistical Software",
+    "abbr": "JSS",
+    "source": "official",
+    "sourceUrl": "https://www.jstatsoft.org/guides/submission"
+  },
+  "5294": {
+    "full": "JOURNAL OF THE FRANKLIN INSTITUTE-ENGINEERING AND APPLIED MATHEMATICS",
+    "shortTitle": "Journal of the Franklin Institute",
+    "source": "title",
+    "sourceUrl": "https://www.sciencedirect.com/journal/journal-of-the-franklin-institute"
+  },
+  "5615": {
+    "full": "Machine Learning",
+    "abbr": "MLJ",
+    "source": "community",
+    "sourceUrl": "https://www.jmlr.org/history.html"
+  },
+  "5616": {
+    "full": "Machine Vision and Applications",
+    "abbr": "MVA",
+    "source": "community",
+    "sourceUrl": "https://users.eecs.northwestern.edu/~yingwu/yw_service.html"
+  },
   "5774": {
+    "full": "MECHATRONICS",
     "abbr": "MECHATRONICS",
     "source": "official",
     "sourceUrl": "https://www.journals.elsevier.com/mechatronics/"
   },
+  "5790": {
+    "full": "Medical Image Analysis",
+    "abbr": "MedIA",
+    "source": "community",
+    "sourceUrl": "https://www.cs.cit.tum.de/camp/research/media-medical-image-analysis/"
+  },
+  "6117": {
+    "full": "Networks",
+    "abbr": "Networks",
+    "source": "official",
+    "sourceUrl": "https://onlinelibrary.wiley.com/journal/10970037"
+  },
+  "6141": {
+    "full": "Neurocomputing",
+    "abbr": "Neurocomputing",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/neurocomputing"
+  },
+  "6492": {
+    "full": "Parallel Computing",
+    "abbr": "ParCo",
+    "source": "community",
+    "sourceUrl": "https://www.sciencedirect.com/science/article/pii/S0167819116000053"
+  },
+  "6554": {
+    "full": "Performance Evaluation: An International Journal",
+    "abbr": "PEVA",
+    "source": "official",
+    "sourceUrl": "https://shop.elsevier.com/journals/performance-evaluation/0166-5316"
+  },
+  "7803": {
+    "full": "Theory of Computing Systems",
+    "abbr": "TOCS",
+    "source": "community",
+    "sourceUrl": "https://www.ncbi.nlm.nih.gov/nlmcatalog/101661967"
+  },
+  "8116": {
+    "full": "Wireless Networks",
+    "abbr": "WINET",
+    "source": "community",
+    "sourceUrl": "https://telematics.poliba.it/giuseppe-piro/"
+  },
+  "8540": {
+    "full": "IEEE Transactions on Haptics",
+    "abbr": "ToH",
+    "source": "official",
+    "sourceUrl": "https://conferences.computer.org/vr/2010/program/IEEE_VR_2010_FinalProgram.pdf"
+  },
   "8542": {
+    "full": "IEEE Transactions on Services Computing",
     "abbr": "TSC",
     "source": "official",
     "sourceUrl": "https://www.computer.org/csdl/journal/ts"
   },
+  "8783": {
+    "full": "Computational Linguistics",
+    "abbr": "CL",
+    "source": "community",
+    "sourceUrl": "https://aclanthology.org/venues/cl/"
+  },
+  "9006": {
+    "full": "Wiley Interdisciplinary Reviews-Data Mining and Knowledge Discovery",
+    "abbr": "WIREs DMKD",
+    "source": "official",
+    "sourceUrl": "https://onlinelibrary.wiley.com/page/journal/19424795/homepage/productinformation.html"
+  },
+  "9416": {
+    "full": "Cryptography and Communications-Discrete-Structures Boolean Functions and Sequences",
+    "shortTitle": "Cryptography and Communications",
+    "source": "title",
+    "sourceUrl": "https://link.springer.com/journal/12095"
+  },
+  "9466": {
+    "full": "IEEE Transactions on Affective Computing",
+    "abbr": "TAFFC",
+    "source": "official",
+    "sourceUrl": "https://www.computer.org/press-room/ieee-cs-2027-editors-in-chief"
+  },
+  "9467": {
+    "full": "IEEE Transactions on Cybernetics",
+    "abbr": "TCYB",
+    "source": "official",
+    "sourceUrl": "https://www.ieeesmc.org/publications/transactions-on-cybernetics/information-for-authors-3/"
+  },
+  "9468": {
+    "full": "IEEE Transactions on Human-Machine Systems",
+    "abbr": "THMS",
+    "source": "official",
+    "sourceUrl": "https://www.ieeesmc.org/publications/transactions-on-human-machine-systems/"
+  },
+  "9548": {
+    "full": "Journal of Software: Evolution and Process",
+    "abbr": "JSEP",
+    "source": "community",
+    "sourceUrl": "https://softeng.nju.edu.cn/faculty/HeZhang/Services/index.html"
+  },
+  "9599": {
+    "full": "Natural Computing",
+    "abbr": "NACO",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s11047-012-9351-8.pdf"
+  },
   "9763": {
+    "full": "Foundations and Trends in Information Retrieval",
     "abbr": "FnTIR",
     "source": "community",
-    "sourceUrl": "https://www.nowpublishers.com/InformationRetrieval"
+    "sourceUrl": "https://www.cs.tsinghua.edu.cn/info/1088/2729.htm"
+  },
+  "9998": {
+    "full": "EPJ Data Science",
+    "abbr": "EPJDS",
+    "source": "community",
+    "sourceUrl": "https://dblp.org/db/journals/epjds/"
   },
   "10193": {
+    "full": "IEEE Internet of Things Journal",
     "abbr": "IoT-J",
-    "source": "community",
+    "source": "official",
     "sourceUrl": "https://ieee-iotj.org/"
   },
   "10210": {
+    "full": "IEEE Transactions on Emerging Topics in Computing",
     "abbr": "TETC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "10227": {
+    "full": "IEEE Transactions on Network and Service Management",
     "abbr": "TNSM",
     "source": "official",
     "sourceUrl": "https://www.comsoc.org/publications/journals/ieee-transactions-network-and-service-management"
   },
+  "10241": {
+    "full": "IEEE Wireless Communications Letters",
+    "abbr": "WCL",
+    "source": "official",
+    "sourceUrl": "https://www.comsoc.org/about/news/call-editor-chief-nominations-ieee-wireless-communications-letters-0"
+  },
+  "10300": {
+    "full": "ACM Journal on Computing and Cultural Heritage",
+    "abbr": "JOCCH",
+    "source": "official",
+    "sourceUrl": "https://china.acm.org/www.acm.org/pdfs/2014/214CACMChina.pdf"
+  },
+  "10323": {
+    "full": "IEEE Transactions on Cognitive and Developmental Systems",
+    "abbr": "T-CDS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
   "10347": {
+    "full": "IEEE Transactions on Cloud Computing",
     "abbr": "TCC",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "10450": {
+    "full": "Human-centric Computing and Information Sciences",
+    "abbr": "HCIS",
+    "source": "official",
+    "sourceUrl": "https://publishers.issn.org/resource/ISSN/2192-1962"
+  },
+  "10617": {
+    "full": "IEEE Transactions on Control of Network Systems",
+    "abbr": "T-CNS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
   "10623": {
+    "full": "IEEE Transactions on Computational Imaging",
     "abbr": "TCI",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "10669": {
+    "full": "IEEE Transactions on Signal and Information Processing over Networks",
+    "abbr": "TSIPN",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-August-2023.pdf"
+  },
+  "10727": {
+    "full": "Journal of Cloud Computing-Advances Systems and Applications",
+    "shortTitle": "Journal of Cloud Computing",
+    "source": "title",
+    "sourceUrl": "https://link.springer.com/article/10.1186/s13677-021-00263-5"
+  },
+  "10858": {
+    "full": "Journal of Industrial Information Integration",
+    "abbr": "JII",
+    "source": "community",
+    "sourceUrl": "https://didemgurdur.com/2025/01/13/a-new-chapter-appointed-as-editor-in-chief-of-the-journal-of-industrial-information-integration/"
+  },
   "10891": {
+    "full": "IEEE Transactions on Network Science and Engineering",
     "abbr": "TNSE",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "10893": {
+    "full": "IEEE-CAA Journal of Automatica Sinica",
     "abbr": "JAS",
     "source": "community",
     "sourceUrl": "https://ieeexplore.ieee.org/xpl/RecentIssue.jsp?punumber=7274859"
   },
   "10916": {
+    "full": "IEEE Transactions on Cognitive Communications and Networking",
     "abbr": "TCCN",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "10953": {
+    "full": "IEEE Robotics and Automation Letters",
     "abbr": "RA-L",
     "source": "official",
     "sourceUrl": "https://www.ieee-ras.org/publications/ra-l"
   },
   "10990": {
+    "full": "Proceedings of the VLDB Endowment",
     "abbr": "PVLDB",
+    "source": "official",
+    "sourceUrl": "https://www.vldb.org/pvldb/vol20/FrontMatterVol20No1.pdf"
+  },
+  "11137": {
+    "full": "Journal of King Saud University-Computer and Information Sciences",
+    "abbr": "JKSUCI",
+    "source": "official",
+    "sourceUrl": "https://cs.ksu.edu.sa/en/node/2231"
+  },
+  "12520": {
+    "full": "Foundations and Trends in Machine Learning",
+    "abbr": "FnTML",
     "source": "community",
-    "sourceUrl": "https://www.vldb.org/pvldb/"
+    "sourceUrl": "https://chaoyanghe.com/publications/"
+  },
+  "14020": {
+    "full": "International Journal of Artificial Intelligence in Education",
+    "abbr": "IJAIED",
+    "source": "official",
+    "sourceUrl": "https://iaied.org/journal"
+  },
+  "14628": {
+    "full": "CAAI Transactions on Intelligence Technology",
+    "abbr": "CAAI TIT",
+    "source": "community",
+    "sourceUrl": "https://jsjkx.wust.edu.cn/__local/F/6E/EE/6B8610756C2D57DC2845F4A6B85_C11D3DA1_704E6.pdf#page=14"
+  },
+  "15378": {
+    "full": "Foundations and Trends in Computer Graphics and Vision",
+    "abbr": "FnTCGV",
+    "source": "community",
+    "sourceUrl": "https://khainb.com/publications/"
+  },
+  "16724": {
+    "full": "Journal of Data and Information Science",
+    "abbr": "JDIS",
+    "source": "official",
+    "sourceUrl": "https://english.las.cas.cn/aca/pub/202201/t20220111_295979.html"
   },
   "17055": {
+    "full": "ACM Transactions on Accessible Computing",
     "abbr": "TACCESS",
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/taccess"
   },
+  "20709": {
+    "full": "Foundations and Trends in Programming Languages",
+    "abbr": "FnTPL",
+    "source": "community",
+    "sourceUrl": "https://chengpeng-wang.github.io/publication.html"
+  },
+  "23675": {
+    "full": "Foundations and Trends in Databases",
+    "abbr": "FnTDB",
+    "source": "community",
+    "sourceUrl": "https://www.bailis.org/application/cv.pdf#page=5"
+  },
   "25406": {
-    "abbr": "J. Big Data",
-    "source": "standard",
-    "sourceUrl": "https://paperpile.com/n/journal-of-big-data-abbreviation/"
+    "full": "Journal of Big Data",
+    "abbr": "JBD",
+    "source": "community",
+    "sourceUrl": "https://link.springer.com/article/10.1186/s40537-026-01412-w"
+  },
+  "26152": {
+    "full": "IEEE Control Systems Letters",
+    "abbr": "L-CSS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-September-2026-CAPES.pdf"
   },
   "26365": {
+    "full": "IACR Transactions on Symmetric Cryptology",
     "abbr": "ToSC",
     "source": "official",
     "sourceUrl": "https://tosc.iacr.org/"
   },
   "26601": {
+    "full": "IEEE Transactions on Green Communications and Networking",
     "abbr": "T-GCN",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
-  "26607": {
-    "abbr": "Vis Inform",
-    "source": "standard",
-    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/36536945/"
-  },
   "27111": {
+    "full": "IEEE Transactions on Intelligent Vehicles",
     "abbr": "T-IV",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "27116": {
+    "full": "IEEE Transactions on Emerging Topics in Computational Intelligence",
     "abbr": "T-ETCI",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
   "27254": {
+    "full": "Drones",
     "abbr": "Drones",
     "source": "official",
     "sourceUrl": "https://www.mdpi.com/journal/drones"
   },
+  "27329": {
+    "full": "Proceedings of the ACM on Programming Languages",
+    "abbr": "PACMPL",
+    "source": "official",
+    "sourceUrl": "https://www.sigplan-pages.sigplan.hosting.acm.org/PACMPL/"
+  },
   "27501": {
-    "abbr": "Big Data Min Anal",
-    "source": "standard",
-    "sourceUrl": "https://journalsinsights.com/journals/big-data-mining-and-analytics"
+    "full": "Big Data Mining and Analytics",
+    "abbr": "BDMA",
+    "source": "official",
+    "sourceUrl": "https://www.tup.com.cn/journals/news?id=16615"
   },
   "27550": {
-    "abbr": "Patterns (N Y)",
-    "source": "standard",
-    "sourceUrl": "https://www.ncbi.nlm.nih.gov/nlmcatalog/?term=101767765"
+    "full": "Patterns",
+    "abbr": "Patterns",
+    "source": "official",
+    "sourceUrl": "https://info.cell.com/patterns-registration"
   },
   "29984": {
-    "abbr": "Cyborg Bionic Syst",
-    "source": "standard",
-    "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/37063411/"
+    "full": "Cyborg and Bionic Systems",
+    "abbr": "CBS",
+    "source": "official",
+    "sourceUrl": "https://spj.science.org/page/cbsystems/About"
+  },
+  "30411": {
+    "full": "IEEE Open Journal of the Computer Society",
+    "abbr": "OJCS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
   },
   "30674": {
+    "full": "IEEE Open Journal of Vehicular Technology",
     "abbr": "OJVT",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-title-list-7Sept2022.pdf"
   },
+  "30676": {
+    "full": "IEEE Open Journal of Antennas and Propagation",
+    "abbr": "OJAP",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
   "31261": {
-    "abbr": "Data Intell.",
-    "source": "standard",
-    "sourceUrl": "https://dblp.org/db/journals/dint/index"
+    "full": "Data Intelligence",
+    "abbr": "DI",
+    "source": "official",
+    "sourceUrl": "https://www.las.cas.cn/qk/202112/t20211202_6286207.html"
   },
-  "39329": {
-    "abbr": "PACMPL",
+  "31714": {
+    "full": "IEEE Open Journal of the Communications Society",
+    "abbr": "OJCOMS",
+    "source": "official",
+    "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
+  },
+  "39336": {
+    "full": "Internet of Things",
+    "abbr": "IoT",
+    "source": "official",
+    "sourceUrl": "https://shop.elsevier.com/journals/internet-of-things/2542-6605"
+  },
+  "39371": {
+    "full": "Annual Review of Control Robotics and Autonomous Systems",
+    "abbr": "ARCRAS",
     "source": "community",
-    "sourceUrl": "https://dl.acm.org/journal/pacmpl"
+    "sourceUrl": "https://alliance-ai.cs.jhu.edu/publications/"
   },
-  "42972": {
-    "abbr": "Digit Discov",
-    "source": "standard",
-    "sourceUrl": "https://www.ncbi.nlm.nih.gov/nlmcatalog/263587"
+  "39385": {
+    "full": "Informatics-Basel",
+    "abbr": "Informatics",
+    "source": "official",
+    "sourceUrl": "https://www.mdpi.com/journal/informatics/imprint"
+  },
+  "39813": {
+    "full": "Proceedings of the ACM on Interactive Mobile Wearable and Ubiquitous Technologies-IMWUT",
+    "abbr": "IMWUT",
+    "source": "official",
+    "sourceUrl": "https://ubicomp.hosting.acm.org/ubicompiswc2025_wp/imwut_papers/"
+  },
+  "44867": {
+    "full": "ACM Distributed Ledger Technologies: Research and Practice",
+    "abbr": "DLT",
+    "source": "official",
+    "sourceUrl": "https://www.acm.org/binaries/content/assets/publications/dlt-cfp.pdf"
   }
 }

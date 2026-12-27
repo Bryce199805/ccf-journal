@@ -89,7 +89,7 @@ export function DetailDialog({ entryId, deviceId, open, onOpenChange }: DetailDi
 
 function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
   const title = entry.ccf_full || entry.name || entry.ccf_abbr || '未命名条目'
-  const abbreviation = entry.ccf_abbr || entry.journal_abbr
+  const abbreviation = entry.journal_abbr || entry.ccf_abbr
   const publisher = entry.ccf_publisher || entry.publisher
   return (
     <header className="detail-identity grid gap-4 px-4 pb-3 pt-3 sm:px-7 sm:pb-3 sm:pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,41rem)]">

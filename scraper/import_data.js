@@ -4,6 +4,7 @@ const { createHash } = require('node:crypto');
 const { snapshotDigest } = require('./lib/snapshot_digest');
 const fs = require('fs');
 const path = require('path');
+const { journalAbbreviation } = require('./lib/journal_abbreviations');
 const { mergeJournalCatalog } = require('./lib/catalog_merge');
 
 const LETPUB_FILE = process.argv[2] || path.join(__dirname, '..', 'data', 'letpub_full.json');
@@ -16,6 +17,7 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
         retiredJournalIdentities: identityCorrections.retiredJournalIdentities || [],
         journals: (journalCatalog ? mergeJournalCatalog(letpubData, journalCatalog) : letpubData).map(j => ({
             ...j,
+            ...journalAbbreviation(j),
             // Existing datasets predate source metadata and contain CCF journals.
             isCCF: j.isCCF ?? true,
             catalogSource: j.catalogSource || 'ccf',
@@ -60,6 +62,9 @@ function main() {
     const metadataFile = process.env.CCF_METADATA_FILE || path.join(__dirname, '..', 'data', 'ccf_catalog_meta.json');
     const metadata = JSON.parse(fs.readFileSync(metadataFile, 'utf8'));
     verifyCatalog(importData.journals, metadata.pdfAudit);
+    for (const journal of importData.journals) {
+        if (journal.journalAbbrSource === 'ccf') journal.journalAbbrSourceUrl = metadata.officialAnnouncement;
+    }
     importData.journalCatalog = metadata;
     importData.journalCatalogComplete = true;
     const retirementsFile = LETPUB_FILE + '.retirements.json';

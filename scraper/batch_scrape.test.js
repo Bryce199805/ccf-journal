@@ -21,12 +21,13 @@ test('constructs uppercase initialisms without using LetPub search abbreviations
   assert.equal(constructJournalAbbreviation('Soft Robotics'), 'SR');
   assert.equal(constructJournalAbbreviation('VIRTUAL REALITY'), 'VR');
   assert.equal(constructJournalAbbreviation('IEEE COMMUNICATIONS MAGAZINE'), 'ICM');
-  assert.equal(constructJournalAbbreviation('EPJ Data Science'), 'EPJDS');
+  assert.equal(constructJournalAbbreviation('From Theory to Practice via Data-Driven Research'), 'TPDDR');
+  assert.equal(constructJournalAbbreviation('Research by and for the Community'), 'RC');
   assert.equal(
     constructJournalAbbreviation('Foundations and Trends in Computer Graphics and Vision'),
     'FTCGV'
   );
-  assert.equal(constructJournalAbbreviation('Automatica'), 'Automatica');
+  assert.equal(constructJournalAbbreviation('Automatica'), 'A');
   const [candidate] = resolveCandidateJournalAbbreviations([{
     journalid: '1', full: 'Journal of Artificial Intelligence Research', abbr: 'J ARTIF INTELL RES'
   }]);
@@ -35,7 +36,7 @@ test('constructs uppercase initialisms without using LetPub search abbreviations
   assert.equal(candidate.journalAbbrSourceUrl, '');
 });
 
-test('applies neutral LetPub abbreviations to existing Non-CCF records', () => {
+test('ignores citation forms and applies generated initials only to Non-CCF candidates', () => {
   const candidates = resolveCandidateJournalAbbreviations(
     [{ journalid: '101', full: 'Computer Journal', abbr: 'Computer Journal' }],
     { 101: { abbr: 'Comput J', source: 'standard', sourceUrl: 'https://example.test/abbr' } }
@@ -45,37 +46,27 @@ test('applies neutral LetPub abbreviations to existing Non-CCF records', () => {
   }, {
     journalid: '500', name: 'CCF Journal', isCCF: true, ccfAbbr: 'CCFJ'
   }], candidates);
-  assert.equal(result[0].journalAbbr, 'Comput J');
-  assert.equal(result[0].journalAbbrSource, 'standard');
-  assert.equal(result[0].journalAbbrSourceUrl, 'https://example.test/abbr');
+  assert.equal(result[0].journalAbbr, 'CJ');
+  assert.equal(result[0].journalAbbrSource, 'generated');
+  assert.equal(result[0].journalAbbrSourceUrl, '');
   assert.equal(result[1].journalAbbr, undefined);
 });
 
 test('production abbreviation overrides retain a source and prefer the official TDSC acronym', () => {
   const overrides = JSON.parse(fs.readFileSync(path.join(__dirname, 'journal_abbr_overrides.json'), 'utf8'));
-  assert.deepEqual(overrides['3378'], {
-    abbr: 'TDSC',
-    source: 'official',
-    sourceUrl: 'https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf'
-  });
-  assert.deepEqual(overrides['3558'], {
-    abbr: 'INFORMATICA',
-    source: 'official',
-    sourceUrl: 'https://journals.sagepub.com/home/inf'
-  });
-  assert.deepEqual(overrides['5774'], {
-    abbr: 'MECHATRONICS',
-    source: 'official',
-    sourceUrl: 'https://www.journals.elsevier.com/mechatronics/'
-  });
-  assert.deepEqual(overrides['27254'], {
-    abbr: 'Drones',
-    source: 'official',
-    sourceUrl: 'https://www.mdpi.com/journal/drones'
-  });
+  assert.equal(overrides['3378'].abbr, 'TDSC');
+  assert.equal(overrides['3378'].source, 'official');
+  for (const [id, name] of [['3558', 'INFORMATICA'], ['5774', 'MECHATRONICS'], ['27254', 'Drones'],
+    ['1009', 'Automatica'], ['9998', 'EPJDS'], ['1920', 'CACM'], ['39813', 'IMWUT']]) {
+    const [candidate] = resolveCandidateJournalAbbreviations([{ journalid: id, full: overrides[id].full }]);
+    assert.equal(candidate.journalAbbr, name);
+  }
+  const titles = new Set();
   for (const [journalid, override] of Object.entries(overrides)) {
-    assert.ok(override.abbr, `${journalid} must have an abbreviation`);
-    assert.ok(['official', 'community', 'standard', 'common'].includes(override.source),
+    assert.ok(override.full && !titles.has(override.full), `${journalid} needs a distinct title`);
+    titles.add(override.full);
+    assert.ok(override.source === 'title' ? override.shortTitle : override.abbr);
+    assert.ok(['official', 'community', 'title'].includes(override.source),
       `${journalid} must have a recognized source type`);
     assert.match(override.sourceUrl, /^https:\/\//, `${journalid} must cite an HTTPS source`);
   }

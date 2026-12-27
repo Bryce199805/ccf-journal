@@ -35,7 +35,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
           </button>
         </DialogTrigger>
         <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
-          <DialogTitle className="pr-8">{entry.ccf_abbr || entry.journal_abbr || entry.name || entry.ccf_full} 备注</DialogTitle>
+          <DialogTitle className="pr-8">{entry.journal_abbr || entry.ccf_abbr || entry.name || entry.ccf_full} 备注</DialogTitle>
           <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''} onDone={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
@@ -91,7 +91,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
             const cas = extractZone(e.cas2025)
             const xin = extractZone(e.xinrui)
             const top = isTop(e.cas2025)
-            const displayName = e.ccf_abbr || e.journal_abbr || e.name || '未命名期刊'
+            const displayName = e.journal_abbr || e.ccf_abbr || e.name || '未命名期刊'
             const displayFullName = e.ccf_full || e.name || ''
             return (
               <TableRow

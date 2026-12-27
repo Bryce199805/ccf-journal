@@ -77,3 +77,33 @@ func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {
 		t.Fatal("catalog totals included archived rows")
 	}
 }
+
+func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := database.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr)
+		VALUES ('journal','AI','A','TR','Robotics','T-RO'), ('journal','AI','A','ZZ','Other','ABC')`); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(database)
+	for _, term := range []string{"TR", "T-RO", " tro ", "T RO"} {
+		items, count, err := repo.List(&model.ListQuery{Q: term, Page: 1, PerPage: 20})
+		if err != nil || count != 1 || items[0].CCFAbbr != "TR" || *items[0].JournalAbbr != "T-RO" {
+			t.Fatalf("abbreviation lookup %q: %+v, %v", term, items, err)
+		}
+	}
+	items, _, err := repo.List(&model.ListQuery{Sort: "name", Page: 1, PerPage: 20})
+	if err != nil || len(items) != 2 || *items[0].JournalAbbr != "ABC" {
+		t.Fatalf("display order: %+v, %v", items, err)
+	}
+}

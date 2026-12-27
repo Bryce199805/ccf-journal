@@ -11,10 +11,10 @@ RUN npm run build
 FROM node:20-alpine AS catalog-builder
 
 WORKDIR /catalog
-COPY scraper/import_data.js /catalog/scraper/import_data.js
+COPY scraper/import_data.js scraper/journal_abbr_overrides.json /catalog/scraper/
 COPY scraper/ccf_title_aliases.json /catalog/scraper/ccf_title_aliases.json
 COPY scraper/ccf_identity_hints.json /catalog/scraper/ccf_identity_hints.json
-COPY scraper/lib/catalog_merge.js scraper/lib/identity.js scraper/lib/snapshot_digest.js /catalog/scraper/lib/
+COPY scraper/lib/journal_abbreviations.js scraper/lib/catalog_merge.js scraper/lib/identity.js scraper/lib/snapshot_digest.js /catalog/scraper/lib/
 COPY data/all_journals_correct.json /catalog/data/all_journals_correct.json
 COPY data/ccf_catalog_meta.json /catalog/data/ccf_catalog_meta.json
 COPY data/journal_identity_corrections.json /catalog/data/journal_identity_corrections.json
