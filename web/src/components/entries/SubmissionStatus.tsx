@@ -14,7 +14,7 @@ export function SubmissionStatus({ entry, deviceId }: { entry: EntryListItem; de
     onSettled: () => client.invalidateQueries({ queryKey: ['entries'] }),
   })
   return <span className="inline-flex flex-wrap items-center gap-1 text-xs" onClick={event => event.stopPropagation()}>
-    <select className="min-h-11 rounded-md border bg-background px-2 text-foreground sm:min-h-8"
+    <select className="ui-select min-h-11 px-2.5 text-xs sm:min-h-8"
       aria-label={t('status.labelAria', { name: journalLabel(entry, entry.ambiguous_abbr, locale) })}
       title={t('status.title')}
       value={save.isPending ? save.variables : entry.submission_status || ''} disabled={save.isPending}

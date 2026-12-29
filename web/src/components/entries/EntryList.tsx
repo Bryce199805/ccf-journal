@@ -24,10 +24,11 @@ interface EntryListProps {
   onBrowse: () => void
   onSelect: (id: number) => void
   onPageChange: (p: number) => void
+  onSortChange?: (field: string) => void
 }
 
 export function EntryList({
-  entries, total, page, totalPages, filter, deviceId, isLoading, isFetching, isError, onRetry, onReset, onBrowse, onSelect, onPageChange
+  entries, total, page, totalPages, filter, deviceId, isLoading, isFetching, isError, onRetry, onReset, onBrowse, onSelect, onPageChange, onSortChange
 }: EntryListProps) {
   const { t } = useLocale()
   if (isLoading) {
@@ -61,7 +62,7 @@ export function EntryList({
         filter.layout === 'card' ? (
           <JournalCardGrid entries={entries} deviceId={deviceId} onSelect={onSelect} />
         ) : (
-          <JournalTable entries={entries} deviceId={deviceId} onSelect={onSelect} />
+          <JournalTable entries={entries} deviceId={deviceId} onSelect={onSelect} sort={filter.sort} order={filter.order} onSortChange={onSortChange} />
         )
       ) : (
         <ConferenceList entries={entries} deviceId={deviceId} />

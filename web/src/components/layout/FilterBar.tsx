@@ -132,88 +132,95 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
             <ChevronDown className={`h-3 w-3 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          <div id="entry-filters" className={`${filtersOpen ? 'flex' : 'hidden'} order-4 w-full flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-border/60 pt-3 sm:flex`}>
-            {/* Domain chips */}
-            {showCCFFilters && <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{t('filter.domain')}</span>
-              {DOMAINS.map(d => (
-                <FilterChip
-                  key={d.key}
-                  label={formatDomain(d.key, locale, true)}
-                  active={filter.domains.includes(d.key)}
-                  onClick={() => {
-                    const domains = filter.domains.includes(d.key)
-                      ? filter.domains.filter(x => x !== d.key)
-                      : [...filter.domains, d.key]
-                    onFilterChange({ domains, page: 1 })
-                  }}
-                />
-              ))}
-            </div>}
-
-            {/* Level chips */}
-            {showCCFFilters && <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{t('filter.level')}</span>
-              {LEVELS.map(l => (
-                <FilterChip
-                  key={l.key}
-                  label={l.label}
-                  grade={l.key}
-                  active={filter.levels.includes(l.key)}
-                  onClick={() => {
-                    const levels = filter.levels.includes(l.key)
-                      ? filter.levels.filter(x => x !== l.key)
-                      : [...filter.levels, l.key]
-                    onFilterChange({ levels, page: 1 })
-                  }}
-                />
-              ))}
-            </div>}
-
-            {/* CAS zone chips + TOP filter */}
-            {isJournal && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{t('filter.cas')}</span>
-                {ZONES.map(z => (
+          <div id="entry-filters" className={`${filtersOpen ? 'flex' : 'hidden'} order-4 w-full flex-col gap-2.5 border-t border-border/60 pt-3 sm:flex sm:gap-2`}>
+            {/* Row 1: Domain chips with aligned left label */}
+            {showCCFFilters && <div className="flex flex-wrap items-start gap-x-2 gap-y-1.5 sm:flex-nowrap">
+              <span className="pt-1.5 text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0 sm:w-14">{t('filter.domain')}</span>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                {DOMAINS.map(d => (
                   <FilterChip
-                    key={z.key}
-                    label={formatZoneNumber(z.key, locale)}
-                    active={filter.casZones.includes(z.key)}
+                    key={d.key}
+                    label={formatDomain(d.key, locale, true)}
+                    active={filter.domains.includes(d.key)}
                     onClick={() => {
-                      const casZones = filter.casZones.includes(z.key)
-                        ? filter.casZones.filter(x => x !== z.key)
-                        : [...filter.casZones, z.key]
-                      onFilterChange({ casZones, page: 1 })
-                    }}
-                  />
-                ))}
-                <span className="mx-1 text-muted-foreground/30">|</span>
-                <FilterChip
-                  label={t('filter.casTop')}
-                  active={filter.topOnly}
-                  onClick={() => onFilterChange({ topOnly: !filter.topOnly, page: 1 })}
-                />
-              </div>
-            )}
-
-            {isJournal && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{filter.advanced.subject ? t('filter.jcrSubject') : t('filter.jcrBest')}</span>
-                {ZONES.map(z => (
-                  <FilterChip
-                    key={z.key}
-                    label={formatZoneNumber(z.key, locale)}
-                    active={filter.wosZones.includes(z.key)}
-                    onClick={() => {
-                      const wosZones = filter.wosZones.includes(z.key)
-                        ? filter.wosZones.filter(x => x !== z.key)
-                        : [...filter.wosZones, z.key]
-                      onFilterChange({ wosZones, page: 1 })
+                      const domains = filter.domains.includes(d.key)
+                        ? filter.domains.filter(x => x !== d.key)
+                        : [...filter.domains, d.key]
+                      onFilterChange({ domains, page: 1 })
                     }}
                   />
                 ))}
               </div>
-            )}
+            </div>}
+
+            {/* Row 2: Tier, CAS + TOP, and JCR grouped with vertical dividers */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {showCCFFilters && <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0 sm:w-14">{t('filter.level')}</span>
+                {LEVELS.map(l => (
+                  <FilterChip
+                    key={l.key}
+                    label={l.label}
+                    grade={l.key}
+                    active={filter.levels.includes(l.key)}
+                    onClick={() => {
+                      const levels = filter.levels.includes(l.key)
+                        ? filter.levels.filter(x => x !== l.key)
+                        : [...filter.levels, l.key]
+                      onFilterChange({ levels, page: 1 })
+                    }}
+                  />
+                ))}
+              </div>}
+
+              {showCCFFilters && isJournal && <span className="hidden h-4 w-px bg-border lg:block" aria-hidden="true" />}
+
+              {isJournal && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{t('filter.cas')}</span>
+                  {ZONES.map(z => (
+                    <FilterChip
+                      key={z.key}
+                      label={formatZoneNumber(z.key, locale)}
+                      active={filter.casZones.includes(z.key)}
+                      onClick={() => {
+                        const casZones = filter.casZones.includes(z.key)
+                          ? filter.casZones.filter(x => x !== z.key)
+                          : [...filter.casZones, z.key]
+                        onFilterChange({ casZones, page: 1 })
+                      }}
+                    />
+                  ))}
+                  <span className="mx-0.5 text-muted-foreground/30" aria-hidden="true">|</span>
+                  <FilterChip
+                    label={t('filter.casTop')}
+                    active={filter.topOnly}
+                    onClick={() => onFilterChange({ topOnly: !filter.topOnly, page: 1 })}
+                  />
+                </div>
+              )}
+
+              {isJournal && <span className="hidden h-4 w-px bg-border lg:block" aria-hidden="true" />}
+
+              {isJournal && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">{filter.advanced.subject ? t('filter.jcrSubject') : t('filter.jcrBest')}</span>
+                  {ZONES.map(z => (
+                    <FilterChip
+                      key={z.key}
+                      label={formatZoneNumber(z.key, locale)}
+                      active={filter.wosZones.includes(z.key)}
+                      onClick={() => {
+                        const wosZones = filter.wosZones.includes(z.key)
+                          ? filter.wosZones.filter(x => x !== z.key)
+                          : [...filter.wosZones, z.key]
+                        onFilterChange({ wosZones, page: 1 })
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -289,7 +296,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
         {/* Tag filter - only in favOnly mode */}
         {filter.favOnly && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {isJournal && <select aria-label={t('filter.statusAria')} className="mr-2 min-h-11 rounded-md border bg-background px-2 text-xs sm:min-h-9"
+            {isJournal && <select aria-label={t('filter.statusAria')} className="ui-select mr-2 min-h-11 px-2.5 text-xs sm:min-h-9"
               value={filter.status} onChange={e => onFilterChange({ status: e.target.value, page: 1 })}>
               <option value="">{t('filter.statusAll')}</option>
               {SUBMISSION_STATUSES.map(status => <option key={status} value={status}>{formatSubmissionStatus(status, locale)}</option>)}

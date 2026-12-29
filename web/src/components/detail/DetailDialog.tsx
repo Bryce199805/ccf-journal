@@ -9,6 +9,8 @@ import { LevelBadge, ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { ShareLink } from './ShareLink'
 import { ActionButtons } from './ActionButtons'
+import { CompareButton } from '@/components/entries/Comparison'
+import { FavoriteStar } from '@/components/entries/FavoriteStar'
 import { BookOpen, CalendarDays, ChevronDown, Info, X } from 'lucide-react'
 import { useEntryDetail } from '@/hooks/use-entries'
 import { fmt, formatDataDate } from '@/lib/utils'
@@ -52,10 +54,17 @@ export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange
         showCloseButton={false}
         aria-describedby={undefined}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-1 sm:px-6">
-          <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><BookOpen className="h-4 w-4 text-primary" />{entry?.type === 'conference' ? t('detail.conferenceTitle') : t('detail.journalTitle')}</span>
-          {entry?.type === 'journal' && <ShareLink key={entry.id} entryId={entry.id} />}
-          <DialogClose asChild><Button variant="ghost" size="icon" className="size-11 sm:size-9 rounded-full" aria-label={t('detail.closeAria')}><X className="h-4 w-4" /></Button></DialogClose>
+        <div className="flex shrink-0 items-center justify-between gap-1.5 border-b px-3 py-1 sm:gap-2 sm:px-6">
+          <span className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground">
+            <BookOpen className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <span className="truncate">{entry?.type === 'conference' ? t('detail.conferenceTitle') : t('detail.journalTitle')}</span>
+          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+            {entry && !isError && entry.type === 'journal' && <ShareLink key={entry.id} entryId={entry.id} />}
+            {entry && !isError && entry.type === 'journal' && <CompareButton entry={entry} compact />}
+            {entry && !isError && <FavoriteStar entry={entry} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />}
+            <DialogClose asChild><Button variant="ghost" size="icon" className="size-11 sm:size-9 rounded-full" aria-label={t('detail.closeAria')}><X className="h-4 w-4" /></Button></DialogClose>
+          </div>
         </div>
         <div ref={scrollArea} data-detail-scroll tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none">
           {isError ? <div className="p-5"><DialogTitle className="mb-3">{t('detail.loadErrorTitle')}</DialogTitle><RequestError message={t('detail.loadErrorMsg')} onRetry={() => void refetch()} pending={isFetching} /></div> : isLoading || !entry ? (
@@ -244,7 +253,14 @@ function RankingTable({ title, tone, headers, rows, wide }: { title: string; ton
     <h4 className="flex items-center gap-2 border-b bg-muted/50 px-3.5 py-2 text-sm font-semibold"><span className="detail-metric-dot" aria-hidden="true" />{t('detail.rankingTitle', { title })}<span className="ml-auto text-xs font-normal text-muted-foreground">{t('detail.subjectCount', { count: rows.length })}</span></h4>
     <table className="w-full table-fixed text-left text-xs">
       <thead className="text-muted-foreground"><tr><th scope="col" className="px-3.5 py-1.5 font-normal">{t('detail.subjectCol')}</th>{headers.map(header => <th key={header} scope="col" className={`${columnWidth} px-2 py-1.5 font-normal last:pr-3.5`}>{header}</th>)}</tr></thead>
-      <tbody className="divide-y divide-border/60">{rows.map((row, index) => <tr key={index} className="align-top"><th scope="row" className="px-3.5 py-1.5 text-sm font-medium leading-relaxed">{row.subject}</th>{row.values.map((value, i) => <td key={headers[i]} className="metric-value px-2 py-1.5 text-sm font-semibold tabular-nums last:pr-3.5 md:whitespace-nowrap">{value}</td>)}</tr>)}</tbody>
+      <tbody className="divide-y divide-border/60">{rows.map((row, index) => <tr key={index} className="align-top"><th scope="row" className="px-3.5 py-1.5 text-sm font-medium leading-relaxed">{row.subject}</th>{row.values.map((value, i) => {
+        const pctMatch = wide && i === 2 ? value.match(/^(\d+(?:\.\d+)?)%$/) : null
+        const pct = pctMatch ? Math.min(100, Math.max(0, Number(pctMatch[1]))) : null
+        const style = pct != null ? {
+          backgroundImage: `linear-gradient(90deg, color-mix(in srgb, var(--tone) 15%, transparent) ${pct}%, transparent ${pct}%)`,
+        } : undefined
+        return <td key={headers[i]} style={style} className="metric-value px-2 py-1.5 text-sm font-semibold tabular-nums last:pr-3.5 md:whitespace-nowrap">{value}</td>
+      })}</tr>)}</tbody>
     </table>
   </div>
 }

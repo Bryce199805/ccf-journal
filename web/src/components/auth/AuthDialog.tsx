@@ -6,7 +6,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useLocale } from '@/lib/locale-context'
-import { Loader2 } from 'lucide-react'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 interface AuthDialogProps {
   open: boolean
@@ -20,6 +20,7 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -37,6 +38,7 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
       }
       setUsername('')
       setPassword('')
+      setShowPassword(false)
       onOpenChange(false)
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) setError(t('auth.invalidCredentials'))
@@ -74,21 +76,38 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
           </button>
         </div>
         <form className="space-y-3" onSubmit={handleSubmit}>
-          <Input
-            aria-label={t('auth.username')}
-            placeholder={t('auth.username')}
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            autoComplete="username"
-          />
-          <Input
-            type="password"
-            aria-label={t('auth.password')}
-            placeholder={t('auth.password')}
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
-          />
+          <div className="space-y-1.5">
+            <label htmlFor="auth-username" className="block text-xs font-medium text-muted-foreground">{t('auth.username')}</label>
+            <Input
+              id="auth-username"
+              placeholder={t('auth.username')}
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              autoComplete="username"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="auth-password" className="block text-xs font-medium text-muted-foreground">{t('auth.password')}</label>
+            <div className="relative">
+              <Input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder={t('auth.password')}
+                className="pr-10"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                onClick={() => setShowPassword(v => !v)}
+                className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+          </div>
           {error && <div role="alert" className="text-xs text-destructive">{error}</div>}
           <Button className="w-full" type="submit" disabled={loading || !username || !password}>
             {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}

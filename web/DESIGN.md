@@ -13,19 +13,25 @@ text visible: color supports a classification, but never replaces its label.
   the theme before the app loads; keep it consistent with `theme-provider.tsx`.
 - Native controls and browser chrome use the active color scheme/theme color.
 
+## Bilingual support (`zh` / `en`)
+
+- First visit follows browser language (`navigator.languages` / `navigator.language`: `zh*` → Chinese, all others → English), with optional `?lang=zh|en` URL override.
+- Explicit choices persist under `ccf_lang`, synchronize across tabs via `storage` events, and update `<html lang>` and `document.title` before React mounts (`index.html`) and on every switch (`locale-provider.tsx`).
+- Filter query parameters and stored database keys remain canonical so switching languages never loses active filters, saved presets, or submission statuses. Structured academic labels (CCF domains, CAS zones & categories, CiteScore labels, submission statuses, common review-speed & acceptance-rate patterns) and Excel exports (`?lang=en`) localize automatically.
+
 ## Semantic colors
 
 | Information | Color treatment |
 | --- | --- |
-| CCF A / B / C | Crimson / amber / blue, always labeled |
-| CAS zones 1–4 | Crimson / burnt orange / amber / green |
-| Xinrui | Same zone hues, soft fill and a left border |
-| JCR | Purple, explicit `JCR Qn` text |
+| CCF A / B / C | Tier-1 solid micro-gradient authority badge (crimson / amber / blue), always labeled |
+| CAS zones 1–4 | Tier-2 opaque soft-tinted surface + 1px semantic border (crimson / burnt orange / amber / green), ≥ 6.5:1 contrast |
+| Xinrui | Tier-2 soft-tinted surface with 1px outer border and 3px left accent stripe |
+| JCR | Tier-2 soft-tinted purple surface + 1px semantic border, explicit `JCR Qn` text |
 | TOP | Gold outlined badge, independent of CCF grade |
-| IF / CiteScore / H-index / articles | Blue / teal / violet / orange |
+| IF / CiteScore / H-index / articles | Unified neutral card/detail metric surface with semantic tone dot + value (blue / emerald / violet / orange) |
 | 5-year IF / realtime IF / JCI / LetPub | Indigo / cyan / rose / amber |
-| Missing detail metrics | Neutral value; one empty state when all metrics are unavailable |
-| Favorites | Amber icon plus pressed state |
+| Missing metrics | Neutral muted value and dot on both cards and details; one empty state when all detail metrics are unavailable |
+| Favorites | Amber icon plus smooth scale micro-interaction and pressed state |
 
 `index.css` owns surface tokens, badge colors, and `[data-tone]` metric tokens.
 Cards, details, and tables use the same metric hues. Changing an accent should

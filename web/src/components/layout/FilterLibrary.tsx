@@ -63,7 +63,7 @@ export default function FilterLibrary({ historyKey, filter, restore, search, vie
         </div>)}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-        <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!data.paused}
+        <label className="flex items-center gap-2 text-xs"><input type="checkbox" className="ui-checkbox" checked={!data.paused}
           onChange={event => save({ paused: !event.target.checked })} />{t('library.recordToggle')}</label>
         <Button variant="ghost" size="sm" onClick={() => save({ searches: [], viewed: [] })}>{t('library.clearHistory')}</Button>
       </div>

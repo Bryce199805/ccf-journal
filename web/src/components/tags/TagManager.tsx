@@ -10,7 +10,7 @@ import { useTags, useCreateTag, useDeleteTag } from '@/hooks/use-tags'
 import { TagBadge } from './TagBadge'
 import { TAG_COLORS } from '@/lib/tag-colors'
 import { useLocale } from '@/lib/locale-context'
-import { Plus, Trash2, Loader2 } from 'lucide-react'
+import { Check, Plus, Trash2, Loader2 } from 'lucide-react'
 
 interface TagManagerProps {
   onLogin?: () => void
@@ -100,15 +100,21 @@ export function TagManager({ open, onOpenChange, deviceId, onLogin }: TagManager
               </Button>
             </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
-              {TAG_COLORS.map((c) => (
-                <button
-                  key={c.key}
-                  aria-label={t('tag.colorAria', { color: c.key })}
-                  aria-pressed={newColor === c.key}
-                  className={`w-8 h-8 rounded-full ${c.bg} border-2 ${newColor === c.key ? 'border-primary' : 'border-transparent'}`}
-                  onClick={() => setNewColor(c.key)}
-                />
-              ))}
+              {TAG_COLORS.map((c) => {
+                const selected = newColor === c.key
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-label={t('tag.colorAria', { color: c.key })}
+                    aria-pressed={selected}
+                    className={`inline-flex w-8 h-8 items-center justify-center rounded-full ${c.bg} ${c.text} border-2 transition-transform hover:scale-105 ${selected ? 'border-primary' : 'border-transparent'}`}
+                    onClick={() => setNewColor(selected ? '' : c.key)}
+                  >
+                    {selected && <Check className="size-3.5" aria-hidden="true" />}
+                  </button>
+                )
+              })}
             </div>
           </div>
         </div>}

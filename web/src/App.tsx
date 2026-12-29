@@ -126,9 +126,9 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         deviceId={deviceId}
       />
       <OpenTagManager value={openTagManager}>
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-          <NoteScope value={historyKey}>
-            <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
+        <NoteScope value={historyKey}>
+          <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
+            <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
               <EntryList
                 entries={data?.data ?? []}
                 total={data?.total ?? 0}
@@ -144,34 +144,39 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
                 onSelect={openEntry}
                 onPageChange={p => updateFilter({ page: p })}
+                onSortChange={field => updateFilter({
+                  sort: field,
+                  order: filter.sort === field && filter.order === 'desc' ? 'asc' : 'desc',
+                  page: 1,
+                })}
               />
-            </Comparison>
-          </NoteScope>
-        </main>
+            </main>
+            <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">{t('app.loading')}</p>}>
+              {libraryOpen && <FilterLibrary historyKey={historyKey} filter={filter} restore={updateFilter} search={handleSearchChange}
+                view={openEntry} close={() => setLibraryOpen(false)} />}
+              {entryId !== null && <DetailDialog
+                historyKey={historyKey}
+                entryId={entryId}
+                deviceId={deviceId}
+                open
+                onOpenChange={open => { if (!open) closeEntry() }}
+              />}
+              {authOpen && <AuthDialog
+                open
+                onOpenChange={setAuthOpen}
+                onLogin={handleLogin}
+                onRegister={(username, password) => register(username, password, deviceId)}
+              />}
+              {tagManagerOpen && <TagManager
+                open
+                onLogin={isAuthenticated ? undefined : () => { setTagManagerOpen(false); setAuthOpen(true) }}
+                onOpenChange={setTagManagerOpen}
+                deviceId={deviceId}
+              />}
+            </Suspense>
+          </Comparison>
+        </NoteScope>
       </OpenTagManager>
-      <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">{t('app.loading')}</p>}>
-        {libraryOpen && <FilterLibrary historyKey={historyKey} filter={filter} restore={updateFilter} search={handleSearchChange}
-          view={openEntry} close={() => setLibraryOpen(false)} />}
-        {entryId !== null && <DetailDialog
-          historyKey={historyKey}
-          entryId={entryId}
-          deviceId={deviceId}
-          open
-          onOpenChange={open => { if (!open) closeEntry() }}
-        />}
-        {authOpen && <AuthDialog
-          open
-          onOpenChange={setAuthOpen}
-          onLogin={handleLogin}
-          onRegister={(username, password) => register(username, password, deviceId)}
-        />}
-        {tagManagerOpen && <TagManager
-          open
-          onLogin={isAuthenticated ? undefined : () => { setTagManagerOpen(false); setAuthOpen(true) }}
-          onOpenChange={setTagManagerOpen}
-          deviceId={deviceId}
-        />}
-      </Suspense>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PencilLine } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, PencilLine } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { NoteEditor } from './NoteEditor'
 import { TagPicker } from './TagPicker'
@@ -34,6 +34,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
   const [editing, setEditing] = useState(false)
   return (
     <div className="flex items-center justify-center text-muted-foreground" onClick={e => e.stopPropagation()}>
+      <CompareButton entry={entry} compact />
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogTrigger asChild>
           <button className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label={t('card.note')} title={entry.note || t('card.addNote')}>
@@ -55,14 +56,51 @@ interface JournalTableProps {
   entries: EntryListItem[]
   deviceId: string
   onSelect: (id: number) => void
+  sort?: string
+  order?: 'asc' | 'desc'
+  onSortChange?: (field: string) => void
 }
 
-export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps) {
+function SortableHead({
+  label,
+  field,
+  sort,
+  order,
+  onSortChange,
+}: {
+  label: string
+  field: string
+  sort?: string
+  order?: 'asc' | 'desc'
+  onSortChange?: (field: string) => void
+}) {
+  const { t } = useLocale()
+  const active = sort === field
+  const ariaSort = active ? (order === 'asc' ? 'ascending' : 'descending') : 'none'
+  const Icon = active ? (order === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
+  return (
+    <TableHead aria-sort={ariaSort} className="text-right">
+      {onSortChange ? (
+        <button
+          type="button"
+          onClick={() => onSortChange(field)}
+          aria-label={t('table.sortBy', { label })}
+          className={`inline-flex items-center justify-end gap-1 rounded px-1 py-0.5 text-xs font-medium transition-colors hover:text-foreground ${active ? 'text-primary' : 'text-muted-foreground'}`}
+        >
+          <span>{label}</span>
+          <Icon className={`size-3 ${active ? 'opacity-100' : 'opacity-45'}`} aria-hidden="true" />
+        </button>
+      ) : label}
+    </TableHead>
+  )
+}
+
+export function JournalTable({ entries, deviceId, onSelect, sort, order, onSortChange }: JournalTableProps) {
   const { locale, t } = useLocale()
   return (
     <div className="min-w-0 rounded-xl border bg-card">
       <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">{t('table.scrollHint')}</p>
-      <Table className="data-table min-w-[68rem] table-fixed">
+      <Table className="data-table min-w-[70rem] table-fixed">
         <colgroup>
           <col className="w-24" />
           <col className="w-28" />
@@ -72,10 +110,10 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
           <col className="w-16" />
           <col className="w-14" />
           <col className="w-28" />
-          <col className="w-14" />
-          <col className="w-14" />
-          <col className="w-14" />
-          <col className="w-40 sm:w-32" />
+          <col className="w-16" />
+          <col className="w-16" />
+          <col className="w-16" />
+          <col className="w-44 sm:w-40" />
         </colgroup>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -87,9 +125,9 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
             <TableHead className="text-center">{t('table.xinrui')}</TableHead>
             <TableHead className="text-center">{t('table.top')}</TableHead>
             <TableHead className="text-center">{t('table.jcr')}</TableHead>
-            <TableHead className="text-center">IF</TableHead>
-            <TableHead className="text-center">CS</TableHead>
-            <TableHead className="text-center">H</TableHead>
+            <SortableHead label="IF" field="impact_factor" sort={sort} order={order} onSortChange={onSortChange} />
+            <SortableHead label="CS" field="cite_score" sort={sort} order={order} onSortChange={onSortChange} />
+            <SortableHead label="H" field="h_index" sort={sort} order={order} onSortChange={onSortChange} />
             <TableHead className="text-center">{t('table.actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -114,7 +152,6 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                     <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e, e.ambiguous_abbr, locale)} aria-label={t('card.viewDetailAria', { name: journalLabel(e, e.ambiguous_abbr, locale) })} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
                   </div>
                   {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}
-                  <CompareButton entry={e} />
                 </TableCell>
                 <TableCell className="text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={displayFullName}>{displayFullName}</TableCell>
                 <TableCell className="text-muted-foreground text-xs whitespace-normal"><CCFRelations entry={e} /></TableCell>
@@ -125,9 +162,9 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                   {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">{formatZoneBadgeLabel(e.subject_quartile, 'subject_jcr', locale)}</div>}
                   {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status, locale) || '-'}
                 </TableCell>
-                <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
-                <TableCell data-tone="emerald" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>
-                <TableCell data-tone="violet" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
+                <TableCell data-tone="blue" className="metric-value text-right font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
+                <TableCell data-tone="emerald" className="metric-value text-right font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>
+                <TableCell data-tone="violet" className="metric-value text-right font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
                 <TableCell className="text-center">
                   <TableActions entry={e} deviceId={deviceId} />
                   {(e.is_favorite || e.submission_status) && <SubmissionStatus entry={e} deviceId={deviceId} />}

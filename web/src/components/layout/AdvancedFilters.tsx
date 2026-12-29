@@ -10,7 +10,7 @@ export function AdvancedFilters({ value, apply }: { value: Advanced; apply: (nex
   const { data } = useStats()
   const { locale, t } = useLocale()
   const [error, setError] = useState('')
-  const selectClass = 'block h-11 w-full min-w-0 truncate rounded-md border border-input bg-background px-2 text-sm sm:h-9'
+  const selectClass = 'ui-select block h-11 w-full min-w-0 truncate px-2.5 text-sm sm:h-9'
   const subjects = data?.subjects || []
   return <form id="advanced" className="space-y-3 rounded-lg border bg-card p-3 text-xs" onSubmit={event => {
     event.preventDefault()

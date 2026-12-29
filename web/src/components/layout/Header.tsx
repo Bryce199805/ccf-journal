@@ -26,22 +26,22 @@ export function Header({ filter, favCount, isAuthenticated, username, onToggleFa
 
   return (
     <header className="site-header relative sm:sticky sm:top-0 z-40 border-b bg-card/95 backdrop-blur-xl supports-[backdrop-filter]:bg-card/85">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap sm:py-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-14 flex flex-wrap items-center justify-between gap-3 py-2.5 sm:flex-nowrap sm:py-2">
         <div className="flex min-w-0 items-center gap-3 pr-12 sm:pr-0">
           <div className="min-w-0">
             <h1 className="text-lg font-semibold leading-tight tracking-tight"><span className="font-bold text-primary">CCF</span> {t('header.brandSuffix')}</h1>
-            <span className="text-xs text-muted-foreground">
-              {stats ? t('header.statsCounts', { journals: stats.total_journals, conferences: stats.total_conferences }) : ''}
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+              {stats && <span>{t('header.statsCounts', { journals: stats.total_journals, conferences: stats.total_conferences })}</span>}
               {dataUpdatedDate && (
-                <span className="hidden md:inline" title={t('header.dataUpdatedTitle', { raw: stats?.data_updated_at || '' })}> · {t('header.dataUpdated', { date: dataUpdatedDate })}</span>
+                <span className="hidden md:inline" title={t('header.dataUpdatedTitle', { raw: stats?.data_updated_at || '' })}>· {t('header.dataUpdated', { date: dataUpdatedDate })}</span>
               )}
-            </span>
-            {isJournal && stats?.journal_catalog && (
-              <a href={stats.journal_catalog.officialAnnouncement} target="_blank" rel="noopener noreferrer"
-                className="hidden sm:block text-xs text-muted-foreground hover:underline">
-                {t('header.catalogInfo', { edition: stats.journal_catalog.edition, publishedAt: stats.journal_catalog.publishedAt, count: stats.ccf_journals })}
-              </a>
-            )}
+              {isJournal && stats?.journal_catalog && (
+                <a href={stats.journal_catalog.officialAnnouncement} target="_blank" rel="noopener noreferrer"
+                  className="hidden sm:inline hover:text-foreground hover:underline">
+                  · {t('header.catalogInfo', { edition: stats.journal_catalog.edition, publishedAt: stats.journal_catalog.publishedAt, count: stats.ccf_journals })}
+                </a>
+              )}
+            </div>
           </div>
         </div>
         <div className="flex w-full flex-wrap items-center justify-between gap-1 sm:w-auto sm:justify-end sm:gap-2">
