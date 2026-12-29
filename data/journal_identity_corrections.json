@@ -570,6 +570,7 @@
     {
       "kind": "verified_eissn",
       "title": "JOURNAL OF THE FRANKLIN INSTITUTE-ENGINEERING AND APPLIED MATHEMATICS",
+      "annualTitle": "Journal of the Franklin Institute",
       "journalid": "5294",
       "issn": "0016-0032",
       "changes": {
@@ -579,7 +580,8 @@
         }
       },
       "sources": [
-        "https://dblp.uni-trier.de/db/journals/jfi/index.html",
+        "https://www.sciencedirect.com/journal/journal-of-the-franklin-institute",
+        "https://dblp.org/db/journals/jfi/index.html",
         "https://openalex.org/S183498172"
       ]
     },
@@ -604,7 +606,7 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-29T13:27:38.611Z",
+  "updatedAt": "2026-12-29T18:35:27.919Z",
   "retiredJournalIdentities": [
     {
       "kind": "same_title_mismatch",

@@ -22,6 +22,16 @@ function sameTitle(row, name) {
   return key && [row.name, row.ccfFull].some(title => normalizeName(title) === key);
 }
 
+// An annual table can omit the subtitle present on a metrics page. Only
+// accept a reviewed title for this exact journal and pair of serials.
+function matchesAnnualTitle(row, annual, corrections) {
+  if (sameTitle(row, annual?.title)) return true;
+  if (!annual?.title || annual.serial !== row.eissn || !validISSN(row.issn)) return false;
+  return corrections.some(item => item.kind === 'verified_eissn' && item.journalid === row.journalid &&
+    item.issn === row.issn && item.changes.eissn.after === row.eissn &&
+    item.title === (row.ccfFull || row.name) && item.annualTitle === annual.title);
+}
+
 function verifySerial(row, serial, link) {
   if (!validISSN(serial)) return false;
   if ([row.issn, row.eissn].includes(serial)) return !link;
@@ -81,7 +91,7 @@ function initialMetrics(row, page, ranking) {
 
 function reviewedJournal(row, record, corrections) {
   const { page, annual, checkedAt, serialLink, ranking } = record;
-  if (!verifyPage(row, page, checkedAt, corrections) || !sameTitle(row, annual?.title) ||
+  if (!verifyPage(row, page, checkedAt, corrections) || !matchesAnnualTitle(row, annual, corrections) ||
       !verifySerial(row, annual.serial, serialLink) || !publicUrl(annual.sourceUrl) ||
       !Number.isInteger(annual.edition) || annual.edition < 2000 || annual.edition > new Date(checkedAt).getUTCFullYear() ||
       !positive(annual.impactFactor) || !positive(page.impactFactor) || Number(page.impactFactor) !== Number(annual.impactFactor) ||

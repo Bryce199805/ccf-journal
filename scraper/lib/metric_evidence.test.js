@@ -50,6 +50,24 @@ test('rejects competing identities, unsupported values, stale evidence and unver
   assert.throws(() => review(record, { ...row, wosStatus: 'not_indexed' }), /Unverified/);
 });
 
+test('a reviewed annual title is tied to the publication name, ID and both serials', () => {
+  const full = 'Journal One - Applications';
+  const local = { ...row, name: full };
+  const item = { ...record, page: { ...record.page, name: full, eissn: '' } };
+  const rule = { kind: 'verified_eissn', journalid: row.journalid, title: full,
+    annualTitle: row.name, issn: row.issn, changes: { eissn: { after: row.eissn } } };
+  const apply = (rules, value = item) =>
+    applyMetricReview([local], makeMetricReview(snapshot, [value]), snapshot, rules)[0];
+  assert.equal(apply([rule]).impactFactorReview.edition, 2026);
+  assert.throws(() => apply([]), /Unverified/);
+  for (const change of [{ title: 'Other' }, { journalid: '18' }, { annualTitle: 'Journal' },
+    { issn: '0016-0032' }, { changes: { eissn: { after: '1879-2693' } } }]) {
+    assert.throws(() => apply([{ ...rule, ...change }]), /Unverified/);
+  }
+  assert.throws(() => apply([rule], { ...item, annual: { ...item.annual, serial: row.issn } }), /Unverified/);
+  assert.throws(() => apply([rule], record), /Unverified/);
+});
+
 test('review manifest is tied to the input snapshot, ordered records and unique journal IDs', () => {
   const proof = makeMetricReview(snapshot, [record]);
   assert.throws(() => applyMetricReview([row], proof, 'other'), /snapshot/);
