@@ -50,3 +50,11 @@ func TestFavoritesWorkbook(t *testing.T) {
 		}
 	}
 }
+
+func TestExportLatestPartition(t *testing.T) {
+	old, latest, year, xin := `{"bigZone":"1区","isTop":true}`, `{"bigZone":"3区","isTop":false}`, "2027", `{"year":"2028","bigZone":"4区"}`
+	fields := exportFields(model.EntryListItem{CAS2025: &old, LatestCAS: &latest, LatestCASYear: &year, Xinrui: &xin})
+	if fields[8] != "3区" || fields[9] != "" || fields[10] != "4区" || fields[22] != "2027" || fields[23] != "2028" {
+		t.Fatalf("inconsistent edition: %v", fields)
+	}
+}

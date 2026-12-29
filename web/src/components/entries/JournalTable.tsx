@@ -14,18 +14,8 @@ import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
-import { journalLabel } from '@/lib/journal'
+import { journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
-
-function extractZone(json: string | null): string {
-  if (!json) return ''
-  try { return JSON.parse(json).bigZone || '' } catch { return '' }
-}
-
-function isTop(json: string | null): boolean {
-  if (!json) return false
-  try { return !!JSON.parse(json).isTop } catch { return false }
-}
 
 function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
   const [editing, setEditing] = useState(false)
@@ -91,9 +81,10 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
         </TableHeader>
         <TableBody>
           {entries.map(e => {
-            const cas = extractZone(e.cas2025)
-            const xin = extractZone(e.xinrui)
-            const top = isTop(e.cas2025)
+            const partition = latestCAS(e)
+            const cas = partition?.bigZone
+            const xin = parseCAS(e.xinrui)?.bigZone
+            const top = partition?.isTop
             const displayName = e.journal_abbr || e.ccf_abbr || e.name || '未命名期刊'
             const displayFullName = e.ccf_full || e.name || ''
             return (

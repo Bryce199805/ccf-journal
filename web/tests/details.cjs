@@ -14,6 +14,10 @@ async function main() {
       ccf_full: 'International Journal of Computer Science and Distributed Systems',
       publisher: 'Publisher'.repeat(20), impact_factor: 0, cite_score: 5.2, h_index: 234, article_count: 12345,
       realtime_if: 6.5, five_year_if: 5.8, jci_value: 1.5, letpub_score: 8.3, sjr: 1.25, snip: 2.34,
+      journal_abbr: 'TEST', journal_abbr_source: 'official', journal_abbr_source_url: 'https://example.org/title',
+      latest_cas_year: '2027', latest_cas: JSON.stringify({ bigZone: '2区', bigCategory: '跨年测试', isTop: false }),
+      cas_partitions: JSON.stringify({ 2024: { bigZone: '3区', bigCategory: '另一年度' } }),
+      partition_checked_at: '2026-12-29T00:00:00Z',
       journalid: '1', cas2025: JSON.stringify({ bigZone: '1区', bigCategory: '计算机科学', smallZone: '2区', smallCategory: 'VeryLongSubject'.repeat(10), isTop: true }),
       cas2023: JSON.stringify({ bigZone: '3区', bigCategory: '历史计算机科学', smallZone: '3区', smallCategory: '历史人工智能    历史视觉' }),
       xinrui: null, country: 'United States', issn: '1234-5678', eissn: '9876-5432',
@@ -73,6 +77,8 @@ async function main() {
     assert.equal(await page.locator('details').evaluate(e => e.open), false)
     await page.locator('summary').filter({ hasText: '期刊信息' }).click()
     for (const text of ['50%', '20%（Elsevier官网）', '非 OA', '历史视觉']) await page.getByText(text, { exact: true }).waitFor()
+    assert.equal(await page.getByRole('link', { name: '简称来源 · 官方用法' }).getAttribute('href'), 'https://example.org/title')
+    for (const text of ['跨年测试', '2027', '另一年度', '2024 · 历史', '2025 · 历史', '中科院小类分区核对于 29/12/2026']) await page.getByText(text, { exact: true }).waitFor()
     assert.equal(await page.getByText('待核对', { exact: true }).count(), 2)
     assert.equal(await page.getByText('partition_present').count(), 0)
     assert.equal(await page.getByRole('link', { name: /DBLP/ }).count(), 1)

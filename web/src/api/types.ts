@@ -1,4 +1,5 @@
 export interface CASPartition {
+  year?: string
   bigZone: string
   bigCategory: string
   smallCategories?: { category: string; zone: string }[]
@@ -45,6 +46,9 @@ export interface EntryListItem {
   cite_score: number | null
   h_index: number | null
   cas2025: string | null
+  latest_cas_year?: string
+  latest_cas?: string
+  partition_checked_at?: string
   xinrui: string | null
   subject_quartile?: string
   wos_zone: string | null
@@ -65,6 +69,9 @@ export interface EntryListItem {
 }
 
 export interface Entry extends EntryListItem {
+  journal_abbr_source?: 'ccf' | 'official' | 'community' | 'generated'
+  journal_abbr_source_url?: string
+  cas_partitions?: string
   country: string | null
   language: string | null
   periodicity: string | null

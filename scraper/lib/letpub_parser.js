@@ -4,6 +4,8 @@ const { normalizeISSN } = require('./identity');
 // Bump this when partition extraction changes in a way that requires retrying
 // entries previously rejected because no CAS partition was found.
 const PARTITION_PARSER_VERSION = 2;
+// Optional year labels are backward compatible. Changing this value would
+// invalidate authenticated evidence and force all successful pages to refetch.
 const DETAIL_PARSER_VERSION = 5;
 
 class LetPubRateLimitError extends Error {
@@ -249,12 +251,14 @@ function partitionTableFromContainer(container) {
 function classifyPartition(label, partition, result) {
   const context = strip(label);
   if (!partition || !context) return false;
+  const year = [...context.matchAll(/(20\d{2})\s*年?/g)].at(-1)?.[1];
   if (/新锐/.test(context)) {
-    result.xinrui = partition;
+    if (year && result.xinrui?.year && result.xinrui.year > year) return true;
+    if (!year && result.xinrui?.year) return true;
+    result.xinrui = year ? { ...partition, year } : partition;
     return true;
   }
   if (/WOS|JCR|趋势|相关期刊|预警/i.test(context)) return false;
-  const year = [...context.matchAll(/(20\d{2})\s*年?/g)].at(-1)?.[1];
   const isCAS = /中科院|CAS|基础版|升级版|期刊分区表/i.test(context);
   if (!isCAS || !year) return false;
   result.casPartitions[year] = partition;

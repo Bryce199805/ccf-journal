@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadCatalog } = require('./import_data');
+const { availableCASPartitions } = require('./lib/catalog_policy');
 const { validateDataset } = require('./validate_data');
 const { snapshotDigest } = require('./lib/snapshot_digest');
 
@@ -14,7 +15,7 @@ const FIELDS = `ccfDomain ccfLevel ccfAbbr ccfFull ccfPublisher ccfUrl ccfRelati
   impactFactor realtimeIF fiveYearIF jciValue hIndex citeScore sjr snip selfCitationRate
   reviewSpeed acceptanceRate articleCount letpubScore xinrui cas2025 cas2023 casPartitions
   latestCAS latestCASYear wosZone wosStatus wosReason jif jci citeScoreRankings isCCF
-  catalogSource inclusionReason lastScrapedAt fetchedAt publicCheckedAt`.split(/\s+/);
+  catalogSource inclusionReason lastScrapedAt fetchedAt partitionCheckedAt`.split(/\s+/);
 
 function pick(row, fields) {
   return Object.fromEntries(fields.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]));
@@ -41,7 +42,7 @@ function buildBundle(data, now = new Date()) {
     journalCatalog: data.journalCatalog,
     retiredJournalIdentities: data.retiredJournalIdentities,
     rejectedNonCCF: rejected,
-    journals: data.journals.map(row => pick(row, FIELDS)),
+    journals: data.journals.map(row => ({ ...pick(row, FIELDS), casPartitions: availableCASPartitions(row) })),
     conferences: data.conferences.map(row => pick(row, ['domain', 'level', 'abbr', 'full', 'publisher', 'url'])),
   };
   const ccf = payload.journals.filter(row => row.isCCF).length;

@@ -133,6 +133,13 @@ type JournalImport struct {
 	InclusionReason   string      `json:"inclusionReason"`
 	LastScrapedAt     string      `json:"lastScrapedAt"`
 	FetchedAt         string      `json:"fetchedAt"`
+
+	JournalAbbrSource    string         `json:"journalAbbrSource"`
+	JournalAbbrSourceURL string         `json:"journalAbbrSourceUrl"`
+	CASPartitions        map[string]any `json:"casPartitions"`
+	LatestCASYear        string         `json:"latestCASYear"`
+	LatestCAS            any            `json:"latestCAS"`
+	PartitionCheckedAt   string         `json:"partitionCheckedAt"`
 }
 
 type ConferenceImport struct {
@@ -207,6 +214,37 @@ var entryImportColumns = []string{
 	"self_citation_rate", "review_speed", "acceptance_rate", "article_count", "letpub_score",
 	"xinrui", "cas2025", "cas2023", "wos_zone", "wos_status", "wos_reason", "jif", "jci_json", "citescore_rankings",
 	"is_ccf", "catalog_source", "inclusion_reason", "last_scraped_at", "last_scrape_error",
+	"journal_abbr_source", "journal_abbr_source_url", "cas_partitions", "latest_cas_year", "latest_cas", "partition_checked_at",
+}
+
+// Prefer the named annual partitions. Older snapshots may only have the
+// legacy year-specific fields, or a single latestCAS and its explicit year.
+func journalPartitions(j JournalImport) (map[string]any, string) {
+	annual := map[string]any{}
+	add := func(year string, data any) {
+		if len(year) != 4 || !strings.HasPrefix(year, "20") || strings.Trim(year, "0123456789") != "" || annual[year] != nil {
+			return
+		}
+		if obj, ok := data.(map[string]any); ok && len(obj) > 0 {
+			annual[year] = data
+		}
+	}
+	for year, data := range j.CASPartitions {
+		add(year, data)
+	}
+	add("2025", j.CAS2025)
+	add("2023", j.CAS2023)
+	add(j.LatestCASYear, j.LatestCAS)
+	var latest string
+	for year := range annual {
+		if year > latest {
+			latest = year
+		}
+	}
+	if latest == "" {
+		return nil, ""
+	}
+	return annual, latest
 }
 
 func journalImportArgs(j JournalImport) []interface{} {
@@ -226,6 +264,7 @@ func journalImportArgs(j JournalImport) []interface{} {
 	if lastScrapedAt == "" {
 		lastScrapedAt = j.FetchedAt
 	}
+	annual, year := journalPartitions(j)
 	return []interface{}{
 		"journal", j.CCFDomain, j.CCFLevel, j.CCFAbbr, j.CCFFull, j.CCFPublisher, j.CCFUrl,
 		toJSON(j.CCFRelations), strPtr(j.LetPubUrl), strPtr(j.JournalID), strPtr(j.Name), strPtr(j.JournalAbbr), strPtr(j.ISSN), strPtr(j.EISSN),
@@ -235,9 +274,10 @@ func journalImportArgs(j JournalImport) []interface{} {
 		toFloat64(j.FiveYearIF), toFloat64(j.JCIValue), toInt(j.HIndex), toFloat64(j.CiteScore),
 		toFloat64(j.SJR), toFloat64(j.SNIP), strPtr(j.SelfCitationRate), strPtr(j.ReviewSpeed),
 		strPtr(j.AcceptanceRate), toInt(j.ArticleCount), toFloat64(j.LetPubScore), toJSON(j.Xinrui),
-		toJSON(j.CAS2025), toJSON(j.CAS2023), strPtr(j.WoSZone), strPtr(j.WoSStatus), strPtr(j.WoSReason),
+		toJSON(annual["2025"]), toJSON(annual["2023"]), strPtr(j.WoSZone), strPtr(j.WoSStatus), strPtr(j.WoSReason),
 		toJSON(j.JIF), toJSON(j.JCI), toJSON(j.CiteScoreRankings), isCCF, catalogSource, inclusionReason,
 		strPtr(lastScrapedAt), nil,
+		strPtr(j.JournalAbbrSource), strPtr(j.JournalAbbrSourceURL), toJSON(annual), strPtr(year), toJSON(annual[year]), strPtr(j.PartitionCheckedAt),
 	}
 }
 

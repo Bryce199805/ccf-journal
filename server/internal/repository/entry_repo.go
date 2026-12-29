@@ -29,13 +29,14 @@ const entryColumns = `id, type, ccf_domain, ccf_level, ccf_abbr, ccf_full,
 	article_count, letpub_score,
 	xinrui, cas2025, cas2023, wos_zone, wos_status, wos_reason,
 	jif, jci_json, citescore_rankings,
-	is_ccf, catalog_source, inclusion_reason, last_scraped_at, last_scrape_error`
+	is_ccf, catalog_source, inclusion_reason, last_scraped_at, last_scrape_error,
+	journal_abbr_source,journal_abbr_source_url,cas_partitions,latest_cas_year,latest_cas,partition_checked_at`
 
 const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_full,
 	e.ccf_publisher, e.ccf_url, e.ccf_relations, e.letpub_url, e.journalid, e.name, e.journal_abbr, e.issn, e.eissn, e.publisher,
 	e.impact_factor, e.cite_score, e.h_index,
 	e.cas2025, e.xinrui, e.wos_zone, e.wos_status, e.wos_reason, e.sci_type, ` + journalIndexes + `, e.article_count, e.letpub_score,
-	e.is_ccf, e.catalog_source, e.inclusion_reason, e.last_scraped_at,
+	e.is_ccf, e.catalog_source, e.inclusion_reason, e.last_scraped_at, e.latest_cas_year, e.latest_cas, e.partition_checked_at,
 	e.type='journal' AND COALESCE(NULLIF(e.journal_abbr,''),e.ccf_abbr,'') COLLATE NOCASE IN (
 		SELECT COALESCE(NULLIF(journal_abbr,''),ccf_abbr) AS abbr FROM entries
 		WHERE type='journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')
@@ -238,7 +239,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.ImpactFactor, &item.CiteScore,
 			&item.HIndex, &item.CAS2025, &item.Xinrui, &item.WoSZone, &item.WoSStatus, &item.WoSReason,
 			&item.SCIType, &item.IndexTypes, &item.ArticleCount, &item.LetPubScore,
-			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.AmbiguousAbbr,
+			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.LatestCASYear, &item.LatestCAS, &item.PartitionCheckedAt, &item.AmbiguousAbbr,
 			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile,
 		)
 		if err != nil {
@@ -304,17 +305,10 @@ func (r *EntryRepo) GetStats() (*model.Stats, error) {
 		}
 	}
 
-	// By CAS zone
-	if err := r.readCounts(`SELECT
-			CASE
-				WHEN cas2025 LIKE '%"bigZone":"1区"%' THEN '1区'
-				WHEN cas2025 LIKE '%"bigZone":"2区"%' THEN '2区'
-				WHEN cas2025 LIKE '%"bigZone":"3区"%' THEN '3区'
-				WHEN cas2025 LIKE '%"bigZone":"4区"%' THEN '4区'
-				ELSE '未分区'
-			END as zone,
-			COUNT(*)
-			FROM entries WHERE type = 'journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf') GROUP BY zone ORDER BY zone`, stats.ByCASZone); err != nil {
+	// The list, TOP and statistics must use the same annual edition.
+	if err := r.readCounts(`SELECT COALESCE(NULLIF(json_extract(`+casJSON+`,'$.bigZone'),''),'未分区') AS zone,COUNT(*)
+		FROM entries e WHERE type='journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')
+		GROUP BY zone ORDER BY zone`, stats.ByCASZone); err != nil {
 		return nil, err
 	}
 	rows, err := r.db.Query(`SELECT DISTINCT json_extract(j.value,'$.subject') AS subject

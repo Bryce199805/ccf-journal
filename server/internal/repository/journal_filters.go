@@ -9,7 +9,7 @@ import (
 	"ccf-directory/internal/model"
 )
 
-const casJSON = "CASE WHEN json_valid(e.cas2025) THEN e.cas2025 END"
+const casJSON = "CASE WHEN json_valid(e.latest_cas) THEN e.latest_cas WHEN json_valid(e.cas2025) THEN e.cas2025 END"
 const jifJSON = "CASE WHEN json_valid(e.jif) THEN e.jif ELSE '[]' END"
 
 // Some JIF rows carry several subsets, e.g. "SCIE, SSCI". Surround

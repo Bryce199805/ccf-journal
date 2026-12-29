@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	dbpkg "ccf-directory/db"
 	"ccf-directory/internal/model"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -20,7 +21,7 @@ func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.Exec(string(schema)); err != nil {
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`INSERT INTO entries(type, ccf_domain, ccf_level, ccf_abbr, ccf_full, ccf_relations)
@@ -89,7 +90,7 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.Exec(string(schema)); err != nil {
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := database.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr)
@@ -119,7 +120,7 @@ func TestSearchRelevanceBeforePagination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(string(schema)); err != nil {
+	if err := dbpkg.Migrate(db, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,impact_factor,issn,eissn)
@@ -157,12 +158,16 @@ func TestJournalFilters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(string(schema)); err != nil {
+	if err := dbpkg.Migrate(db, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,publisher,jif,wos_zone,sci_type,is_oa,xinrui,impact_factor,article_count,self_citation_rate,review_speed)
  VALUES ('journal','AI','B','X','X','A%B','[{"subject":"AI, ML","quartile":"Q3","subset":"SCIE, SSCI"},{"subject":"CS","quartile":"Q1","subset":"AHCI, SSCI"}]','1区','SCIE','Yes (Hybrid)','{"bigZone": "2区"}',2.5,200,'0.0%','较慢,6-12周'),
  ('journal','AI','A','Y','Y','AB','["bad"]','2区','ESCI','No LetPub','bad',NULL,NULL,'?%','>12周')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE entries SET cas2025='{"bigZone":"1区","isTop":false}',latest_cas_year='2027',
+		latest_cas='{"bigZone": "4区","isTop":true}' WHERE id=1`); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewEntryRepo(db)
@@ -171,7 +176,7 @@ func TestJournalFilters(t *testing.T) {
 		t.Fatalf("detail indexes: %#v %v", detail, err)
 	}
 	stats, err := repo.GetStats()
-	if err != nil || len(stats.Subjects) != 2 {
+	if err != nil || len(stats.Subjects) != 2 || stats.ByCASZone["4区"] != 1 || stats.ByCASZone["1区"] != 0 {
 		t.Fatalf("subjects: %+v %v", stats, err)
 	}
 	zero, limit, weeks, count := 0.0, 2.5, 12.0, 200
@@ -179,6 +184,7 @@ func TestJournalFilters(t *testing.T) {
 		query model.ListQuery
 		want  int64
 	}{
+		{model.ListQuery{CASZone: "4区", Top: true}, 1}, {model.ListQuery{CASZone: "1区"}, 0},
 		{model.ListQuery{SCIType: "SSCI"}, 1}, {model.ListQuery{SCIType: "AHCI"}, 1},
 		{model.ListQuery{SCIType: "ESCI"}, 1}, {model.ListQuery{SCIType: "SCI"}, 0},
 		{model.ListQuery{WoSZone: "1区"}, 1},
@@ -221,7 +227,7 @@ func TestPublisherAliasesAndQualifiedSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(string(schema)); err != nil {
+	if err := dbpkg.Migrate(db, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,ccf_publisher,publisher) VALUES

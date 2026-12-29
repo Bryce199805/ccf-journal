@@ -5,17 +5,18 @@ import type { Entry } from '@/api/types'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { RequestError } from '@/components/shared/RequestError'
 import { ccfRelations } from '@/lib/ccf'
-import { acceptance, journalIndexes, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
+import { acceptance, casYear, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
 function metrics(entry: Entry, subject?: string) {
-  const cas = parseCAS(entry.cas2025)
+  const cas = latestCAS(entry)
+  const xinrui = parseCAS(entry.xinrui)
   const rates = acceptance(entry.acceptance_rate)
   return {
     '全称': entry.ccf_full || entry.name,
     'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
-    '中科院 2025': cas?.bigZone && cas.bigZone + (cas.isTop ? ' TOP' : ''),
-    '新锐 2026': parseCAS(entry.xinrui)?.bigZone,
+    '中科院': cas?.bigZone && [cas.bigZone, cas.isTop && 'TOP', casYear(entry)].filter(Boolean).join(' · '),
+    '新锐': xinrui?.bigZone && [xinrui.bigZone, xinrui.year].filter(Boolean).join(' · '),
     '所选学科 JCR': subjectQuartiles(entry, subject),
     '最高 JCR': entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : wosStatusLabel(entry.wos_status),
     '收录索引': journalIndexes(entry),

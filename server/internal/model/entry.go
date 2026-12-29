@@ -76,7 +76,14 @@ type Entry struct {
 	LastScrapedAt     *string  `json:"last_scraped_at"`
 	LastScrapeError   *string  `json:"last_scrape_error"`
 
-	IndexTypes JournalIndexes `json:"index_types,omitempty"`
+	JournalAbbrSource    *string `json:"journal_abbr_source,omitempty"`
+	JournalAbbrSourceURL *string `json:"journal_abbr_source_url,omitempty"`
+	CASPartitions        *string `json:"cas_partitions,omitempty"`
+
+	IndexTypes         JournalIndexes `json:"index_types,omitempty"`
+	LatestCASYear      *string        `json:"latest_cas_year,omitempty"`
+	LatestCAS          *string        `json:"latest_cas,omitempty"`
+	PartitionCheckedAt *string        `json:"partition_checked_at,omitempty"`
 }
 
 // EntryListItem is a lightweight version for list views
@@ -119,7 +126,10 @@ type EntryListItem struct {
 	Tags             []string `json:"tags"`
 	Note             string   `json:"note"`
 
-	IndexTypes JournalIndexes `json:"index_types,omitempty"`
+	IndexTypes         JournalIndexes `json:"index_types,omitempty"`
+	LatestCASYear      *string        `json:"latest_cas_year,omitempty"`
+	LatestCAS          *string        `json:"latest_cas,omitempty"`
+	PartitionCheckedAt *string        `json:"partition_checked_at,omitempty"`
 }
 
 // ScanEntry scans a full entry from a sql row
@@ -138,6 +148,7 @@ func ScanEntry(row *sql.Row) (*Entry, error) {
 		&e.Xinrui, &e.CAS2025, &e.CAS2023, &e.WoSZone, &e.WoSStatus, &e.WoSReason,
 		&e.JIF, &e.JCIJson, &e.CitescoreRankings,
 		&e.IsCCF, &e.CatalogSource, &e.InclusionReason, &e.LastScrapedAt, &e.LastScrapeError,
+		&e.JournalAbbrSource, &e.JournalAbbrSourceURL, &e.CASPartitions, &e.LatestCASYear, &e.LatestCAS, &e.PartitionCheckedAt,
 	)
 	if err != nil {
 		return nil, err

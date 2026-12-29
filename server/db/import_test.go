@@ -20,7 +20,7 @@ func TestRetiredProviderIdentityCannotReplaceItsSuccessorOrPersonalReferences(t 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.Exec(string(schema)); err != nil {
+	if err := Migrate(database, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	input := filepath.Join(t.TempDir(), "import.json")
@@ -104,7 +104,7 @@ func TestImportSupportsLegacyAndCurrentJournalData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.Exec(string(schema)); err != nil {
+	if err := Migrate(database, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -171,7 +171,7 @@ func TestCompleteCatalogPreservesEntryIDsAndRetiresRemovedMembership(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := database.Exec(string(schema)); err != nil {
+	if err := Migrate(database, string(schema)); err != nil {
 		t.Fatal(err)
 	}
 	input := filepath.Join(t.TempDir(), "import.json")
@@ -346,5 +346,40 @@ func TestRejectedNonCCFIsArchivedWithoutRemovingReferences(t *testing.T) {
 	var count int
 	if err := database.QueryRow(`SELECT COUNT(*) FROM entries e JOIN favorites f ON e.id=f.entry_id WHERE e.catalog_source='historical_non_ccf'`).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("archived favorite: %d, %v", count, err)
+	}
+}
+
+func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(t.TempDir(), "import.json")
+	data := `{"journals":[{"ccfFull":"Annual","cas2025":{"bigZone":"1区","isTop":true},
+	"casPartitions":{"2027":{"bigZone":"3区"},"2024":{"bigZone":"4区"},"other":{"bigZone":"1区"}},
+	"latestCASYear":"2025","latestCAS":{"bigZone":"1区"},
+	"journalAbbrSource":"community","journalAbbrSourceUrl":"https://example.com/ref",
+	"partitionCheckedAt":"2026-12-29T00:00:00Z"}]}`
+	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := ImportFromJSON(db, file); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	if err := db.QueryRow(`SELECT latest_cas_year='2027' AND json_extract(latest_cas,'$.bigZone')='3区'
+		AND json_extract(cas2025,'$.bigZone')='1区' AND json_extract(cas_partitions,'$."2024".bigZone')='4区'
+		AND json_extract(cas_partitions,'$.other') IS NULL AND journal_abbr_source='community'
+		AND journal_abbr_source_url='https://example.com/ref' AND partition_checked_at='2026-12-29T00:00:00Z'
+		FROM entries WHERE ccf_full='Annual'`).Scan(&ok); err != nil || !ok {
+		t.Fatalf("inconsistent partition data: %v %v", ok, err)
 	}
 }

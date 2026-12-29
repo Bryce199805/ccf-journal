@@ -12,18 +12,8 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
-import { journalIndexes, journalLabel } from '@/lib/journal'
+import { journalIndexes, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
-
-function extractZone(json: string | null): string {
-  if (!json) return ''
-  try { return JSON.parse(json)?.bigZone || '' } catch { return '' }
-}
-
-function isTop(json: string | null): boolean {
-  if (!json) return false
-  try { return !!JSON.parse(json)?.isTop } catch { return false }
-}
 
 interface JournalCardProps {
   entry: EntryListItem
@@ -32,9 +22,10 @@ interface JournalCardProps {
 }
 
 export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
-  const cas = extractZone(entry.cas2025)
-  const xin = extractZone(entry.xinrui)
-  const isTopJournal = isTop(entry.cas2025)
+  const partition = latestCAS(entry)
+  const cas = partition?.bigZone
+  const xin = parseCAS(entry.xinrui)?.bigZone
+  const isTopJournal = partition?.isTop
   const displayName = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
   const displayFullName = entry.ccf_full || entry.name || ''
   const displayPublisher = entry.ccf_publisher || entry.publisher || ''

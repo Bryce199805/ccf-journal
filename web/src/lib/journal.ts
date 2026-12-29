@@ -8,6 +8,32 @@ export function parseCAS(json: string | null): CASPartition | null {
   } catch { return null }
 }
 
+export function latestCAS(entry: EntryListItem) {
+  return parseCAS(entry.latest_cas || null) || parseCAS(entry.cas2025)
+}
+
+export function casYear(entry: EntryListItem) {
+  return entry.latest_cas_year || (parseCAS(entry.cas2025) ? '2025' : '')
+}
+
+export function historicalCAS(entry: Entry) {
+  const annual = new Map<string, CASPartition>()
+  for (const [year, raw] of [['2023', entry.cas2023], ['2025', entry.cas2025]] as const) {
+    const value = parseCAS(raw)
+    if (value) annual.set(year, value)
+  }
+  try {
+    const source = JSON.parse(entry.cas_partitions || '{}')
+    for (const [year, value] of Object.entries(source)) {
+      if (/^20\d{2}$/.test(year) && value && typeof value === 'object' && !Array.isArray(value)) {
+        annual.set(year, value as CASPartition)
+      }
+    }
+  } catch { /* The fixed-year fields still work on older installations. */ }
+  annual.delete(casYear(entry))
+  return [...annual].sort(([a], [b]) => b.localeCompare(a))
+}
+
 export function subcategories(data: CASPartition) {
   if (Array.isArray(data.smallCategories) && data.smallCategories.length) return data.smallCategories
   const names = data.smallCategory?.trim().split(/\s{3,}/).filter(Boolean) ?? []

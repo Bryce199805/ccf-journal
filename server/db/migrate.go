@@ -22,13 +22,13 @@ func Migrate(db *sql.DB, baseline string) error {
 		return err
 	}
 	switch version {
-	case 4:
+	case 5:
 		return nil
 	case 0:
 		if err := migrateLegacy(tx, baseline); err != nil {
 			return err
 		}
-	case 1, 2, 3:
+	case 1, 2, 3, 4:
 	default:
 		return fmt.Errorf("unsupported database version %d", version)
 	}
@@ -42,8 +42,13 @@ func Migrate(db *sql.DB, baseline string) error {
 			return fmt.Errorf("migrate favorite submission status: %w", err)
 		}
 	}
-	if _, err := tx.Exec(submissionsMigration); err != nil {
-		return fmt.Errorf("separate submission records: %w", err)
+	if version < 4 {
+		if _, err := tx.Exec(submissionsMigration); err != nil {
+			return fmt.Errorf("separate submission records: %w", err)
+		}
+	}
+	if _, err := tx.Exec(journalEvidenceMigration); err != nil {
+		return fmt.Errorf("migrate journal evidence: %w", err)
 	}
 	return tx.Commit()
 }
@@ -56,6 +61,9 @@ var submissionMigration string
 
 //go:embed migrations/004_submissions.sql
 var submissionsMigration string
+
+//go:embed migrations/005_journal_evidence.sql
+var journalEvidenceMigration string
 
 func migrateLegacy(tx *sql.Tx, baseline string) error {
 	if _, err := tx.Exec(baseline); err != nil {

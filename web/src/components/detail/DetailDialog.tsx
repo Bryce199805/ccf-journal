@@ -8,13 +8,13 @@ import { LevelBadge, ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { ShareLink } from './ShareLink'
 import { ActionButtons } from './ActionButtons'
-import { BookOpen, CalendarDays, ChevronDown, Info, Loader2, X } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronDown, ExternalLink, Info, Loader2, X } from 'lucide-react'
 import { useEntryDetail } from '@/hooks/use-entries'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-import { acceptance, journalIndexes, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
+import { acceptance, casYear, historicalCAS, journalIndexes, latestCAS, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
 
 function formatDataDate(value: string | null): string | null {
   if (!value) return null
@@ -78,6 +78,19 @@ export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange
   )
 }
 
+function AbbreviationSource({ entry }: { entry: Entry }) {
+  const source = entry.journal_abbr_source
+  if (!source) return null
+  const label = { ccf: 'CCF 目录', official: '官方用法', community: '社区惯用', generated: '实词首字母生成' }[source]
+  if (!label) return null
+  const url = entry.journal_abbr_source_url
+  return source !== 'generated' && url && /^https?:\/\//i.test(url)
+    ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 text-xs text-primary underline-offset-4 hover:underline">
+      简称来源 · {label}<ExternalLink aria-hidden="true" className="size-3" />
+    </a>
+    : <span className="text-xs text-muted-foreground">简称来源 · {label}</span>
+}
+
 function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
   const title = entry.ccf_full || entry.name || entry.ccf_abbr || '未命名条目'
   const abbreviation = entry.journal_abbr || entry.ccf_abbr
@@ -87,9 +100,10 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
       <div className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {entry.type === 'conference' ? <LevelBadge level={entry.ccf_level} label={`CCF ${entry.ccf_level}`} /> : entry.is_ccf ? <CCFGrade entry={entry} /> : <Badge variant="outline" className="text-xs">{entry.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>}
-        {entry.type === 'journal' && parseCAS(entry.cas2025)?.isTop && <TopBadge />}
+        {entry.type === 'journal' && latestCAS(entry)?.isTop && <TopBadge />}
         {journalIndexes(entry) && <Badge variant="secondary" className="text-xs">{journalIndexes(entry)}</Badge>}
         {abbreviation && abbreviation !== title && <span className="min-w-0 text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">{abbreviation}</span>}
+        {entry.journal_abbr && <AbbreviationSource entry={entry} />}
       </div>
       <DialogTitle className="max-w-4xl text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{title}</DialogTitle>
       {publisher && entry.type === 'conference' && <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{publisher}</p>}
@@ -106,8 +120,9 @@ function ConferenceDetail({ entry }: { entry: Entry }) {
 }
 
 function JournalDetail({ entry }: { entry: Entry }) {
-  const cas2025 = parseCAS(entry.cas2025)
-  const cas2023 = parseCAS(entry.cas2023)
+  const cas = latestCAS(entry)
+  const history = historicalCAS(entry)
+  const checked = formatDataDate(entry.partition_checked_at || null)
   const xinrui = parseCAS(entry.xinrui)
   const jif = parseRows<JIFRanking>(entry.jif)
   const jci = parseRows<JIFRanking>(entry.jci_json)
@@ -116,7 +131,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
   const rates = acceptance(entry.acceptance_rate)
   const reason = wosExplanation(entry)
   const gaps = [
-    entry.impact_factor == null && '影响因子', !cas2025?.bigZone && '中科院分区',
+    entry.impact_factor == null && '影响因子', !cas?.bigZone && '中科院分区',
     !xinrui?.bigZone && '新锐分区', !entry.wos_zone && 'JCR 分区', !entry.submission_url && '投稿链接',
   ].filter(Boolean)
   const hasBasics = [entry.issn, entry.eissn, entry.publisher, entry.ccf_publisher, entry.country, entry.language, entry.periodicity, entry.is_oa, entry.gold_oa_ratio, entry.self_citation_rate].some(Boolean)
@@ -125,7 +140,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
     <div className="detail-body min-w-0 space-y-3 border-t px-4 py-3 sm:px-7 sm:py-3.5">
       {gaps.length > 0 && <p className="text-xs leading-relaxed text-muted-foreground">暂缺{gaps.join('、')}</p>}
       <details className="detail-disclosure" aria-label="期刊资料">
-        <summary><span className="flex items-center gap-2"><Info aria-hidden="true" className="!h-4 !w-4 text-primary" /><span>期刊信息</span><span className="text-xs font-normal text-muted-foreground">ISSN、出版商、投稿参考、研究方向</span></span><span className="flex items-center gap-3">{updated && <span className="hidden items-center gap-1.5 text-xs font-normal text-muted-foreground sm:flex"><CalendarDays className="h-3.5 w-3.5 shrink-0" />数据更新于 {updated}</span>}<ChevronDown aria-hidden="true" /></span></summary>
+        <summary><span className="flex items-center gap-2"><Info aria-hidden="true" className="!h-4 !w-4 text-primary" /><span>期刊信息</span><span className="text-xs font-normal text-muted-foreground">ISSN、出版商、投稿参考、研究方向</span></span><span className="flex items-center gap-3">{updated && <span className="hidden items-center gap-1.5 text-xs font-normal text-muted-foreground sm:flex"><CalendarDays className="h-3.5 w-3.5 shrink-0" />指标采集于 {updated}</span>}<ChevronDown aria-hidden="true" /></span></summary>
         <div className="border-t px-3.5 pb-3 pt-1">
           <dl className="detail-info grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <InfoField label="ISSN" value={entry.issn} />
@@ -148,10 +163,11 @@ function JournalDetail({ entry }: { entry: Entry }) {
       </details>
       <section aria-label="分区对比" className="min-w-0 space-y-2">
         <SectionHeading>分区对比</SectionHeading>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Partition label="中科院" year="2025" data={cas2025} variant="cas" />
-          <Partition label="新锐" year="2026" data={xinrui} variant="xinrui" />
-          <Partition label="中科院" year="2023" data={cas2023} variant="cas" historical />
+        {checked && <p className="text-xs text-muted-foreground">中科院小类分区核对于 {checked}</p>}
+        <div className={`grid gap-3 ${history.length ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+          <Partition label="中科院" year={casYear(entry)} data={cas} variant="cas" />
+          <Partition label="新锐" year={xinrui?.year || ''} data={xinrui} variant="xinrui" />
+          {history.map(([year, data]) => <Partition key={year} label="中科院" year={year} data={data} variant="cas" historical />)}
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card px-3.5 py-2 text-sm">
           <span className="font-semibold">JCR 分区</span>

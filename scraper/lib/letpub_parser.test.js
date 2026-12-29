@@ -94,6 +94,7 @@ test('parses current LetPub nested partition rows and ignores Xinrui/JCR section
   assert.equal(detail.casPartitions['2023'].bigCategory, '地球科学');
   assert.equal(detail.casPartitions['2023'].bigZone, '2区');
   assert.equal(detail.xinrui.bigZone, '1区');
+  assert.equal(detail.xinrui.year, '2026');
   assert.equal(Object.hasOwn(detail.casPartitions, '2026'), false);
 });
 
