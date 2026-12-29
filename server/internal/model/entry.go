@@ -6,6 +6,21 @@ import (
 	"strings"
 )
 
+// The primary source field stays available separately from the union
+// of all indexes reported for a journal and its JIF subjects.
+type JournalIndexes []string
+
+func (types *JournalIndexes) Scan(value any) error {
+	text, _ := value.(string)
+	*types = nil
+	for _, name := range []string{"SCIE", "SSCI", "AHCI", "ESCI"} {
+		if strings.Contains(text, ","+name+",") {
+			*types = append(*types, name)
+		}
+	}
+	return nil
+}
+
 // Entry represents a journal or conference entry
 type Entry struct {
 	ID                int      `json:"id"`
@@ -60,6 +75,8 @@ type Entry struct {
 	InclusionReason   string   `json:"inclusion_reason"`
 	LastScrapedAt     *string  `json:"last_scraped_at"`
 	LastScrapeError   *string  `json:"last_scrape_error"`
+
+	IndexTypes JournalIndexes `json:"index_types,omitempty"`
 }
 
 // EntryListItem is a lightweight version for list views
@@ -101,6 +118,8 @@ type EntryListItem struct {
 	IsFavorite       bool     `json:"is_favorite"`
 	Tags             []string `json:"tags"`
 	Note             string   `json:"note"`
+
+	IndexTypes JournalIndexes `json:"index_types,omitempty"`
 }
 
 // ScanEntry scans a full entry from a sql row
@@ -111,7 +130,7 @@ func ScanEntry(row *sql.Row) (*Entry, error) {
 		&e.CCFPublisher, &e.CCFUrl, &e.CCFRelations, &e.LetPubUrl, &e.JournalID, &e.Name, &e.JournalAbbr,
 		&e.ISSN, &e.EISSN, &e.Publisher, &e.Country, &e.Language,
 		&e.Periodicity, &e.ResearchArea, &e.IsOA, &e.GoldOARatio,
-		&e.OfficialUrl, &e.SubmissionUrl, &e.SCIType,
+		&e.OfficialUrl, &e.SubmissionUrl, &e.SCIType, &e.IndexTypes,
 		&e.ImpactFactor, &e.RealtimeIF, &e.FiveYearIF, &e.JCIValue,
 		&e.HIndex, &e.CiteScore, &e.SJR, &e.SNIP,
 		&e.SelfCitationRate, &e.ReviewSpeed, &e.AcceptanceRate,
@@ -153,7 +172,7 @@ type UpdateFavoriteTagsRequest struct {
 // ListQuery represents query parameters for listing entries
 type ListQuery struct {
 	Status         string   `form:"status" binding:"omitempty,oneof=待投稿 已投稿 审稿中 返修 录用 拒稿"`
-	SCIType        string   `form:"sci_type" binding:"omitempty,oneof=SCIE ESCI"`
+	SCIType        string   `form:"sci_type" binding:"omitempty,oneof=SCIE SSCI AHCI ESCI"`
 	OA             string   `form:"oa" binding:"omitempty,oneof=Yes No Hybrid"`
 	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`
 	Subject        string   `form:"subject" binding:"max=200"`

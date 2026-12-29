@@ -14,7 +14,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-import { acceptance, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
+import { acceptance, journalIndexes, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
 
 function formatDataDate(value: string | null): string | null {
   if (!value) return null
@@ -88,7 +88,7 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {entry.type === 'conference' ? <LevelBadge level={entry.ccf_level} label={`CCF ${entry.ccf_level}`} /> : entry.is_ccf ? <CCFGrade entry={entry} /> : <Badge variant="outline" className="text-xs">{entry.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>}
         {entry.type === 'journal' && parseCAS(entry.cas2025)?.isTop && <TopBadge />}
-        {entry.sci_type && <Badge variant="secondary" className="text-xs">{entry.sci_type}</Badge>}
+        {journalIndexes(entry) && <Badge variant="secondary" className="text-xs">{journalIndexes(entry)}</Badge>}
         {abbreviation && abbreviation !== title && <span className="min-w-0 text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">{abbreviation}</span>}
       </div>
       <DialogTitle className="max-w-4xl text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{title}</DialogTitle>
@@ -164,7 +164,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
         {hasRankings ? <div className="min-w-0 space-y-3">
           {citeScore.length > 0 && <RankingTable wide title="CiteScore" tone="emerald" headers={['分区', '排名', '百分位']} rows={citeScore.map(r => ({ subject: r.category || r.subject || '未标注学科', values: [r.zone || '—', r.rank || '—', r.percentile || '—'] }))} />}
           {(jif.length > 0 || jci.length > 0) && <div className={`grid min-w-0 items-start gap-3 ${jif.length > 0 && jci.length > 0 ? 'md:grid-cols-2' : ''}`}>
-            {jif.length > 0 && <RankingTable title="JIF" tone="blue" headers={['分区', '排名']} rows={jif.map(r => ({ subject: r.subject || '未标注学科', values: [r.quartile || '—', r.rank || '—'] }))} />}
+            {jif.length > 0 && <RankingTable title="JIF" tone="blue" headers={['分区', '排名']} rows={jif.map(r => ({ subject: [r.subject || '未标注学科', r.subset].filter(Boolean).join(' · '), values: [r.quartile || '—', r.rank || '—'] }))} />}
             {jci.length > 0 && <RankingTable title="JCI" tone="pink" headers={['分区', '排名']} rows={jci.map(r => ({ subject: r.subject || '未标注学科', values: [r.quartile || '—', r.rank || '—'] }))} />}
           </div>}
         </div> : <p className="rounded-xl border border-dashed bg-card px-4 py-5 text-sm text-muted-foreground">暂无学科排名数据。</p>}

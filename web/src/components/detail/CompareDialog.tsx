@@ -5,7 +5,7 @@ import type { Entry } from '@/api/types'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { RequestError } from '@/components/shared/RequestError'
 import { ccfRelations } from '@/lib/ccf'
-import { acceptance, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
+import { acceptance, journalIndexes, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
 function metrics(entry: Entry, subject?: string) {
@@ -18,7 +18,7 @@ function metrics(entry: Entry, subject?: string) {
     '新锐 2026': parseCAS(entry.xinrui)?.bigZone,
     '所选学科 JCR': subjectQuartiles(entry, subject),
     '最高 JCR': entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : wosStatusLabel(entry.wos_status),
-    '收录索引': entry.sci_type,
+    '收录索引': journalIndexes(entry),
     '影响因子': entry.impact_factor,
     '5 年影响因子': entry.five_year_if,
     'CiteScore': entry.cite_score,

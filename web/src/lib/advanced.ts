@@ -7,7 +7,7 @@ export const ranges = [
 ] as const
 
 export const options = {
-  sci_type: { SCIE: 'SCIE', ESCI: 'ESCI' },
+  sci_type: { SCIE: 'SCIE', SSCI: 'SSCI', AHCI: 'AHCI', ESCI: 'ESCI' },
   oa: { Yes: 'OA', No: '非 OA', Hybrid: 'Hybrid' },
   xinrui_zone: { '1区': '1区', '2区': '2区', '3区': '3区', '4区': '4区' },
 }

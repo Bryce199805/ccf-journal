@@ -22,7 +22,7 @@ const entryColumns = `id, type, ccf_domain, ccf_level, ccf_abbr, ccf_full,
 	ccf_publisher, ccf_url, ccf_relations, letpub_url, journalid, name,
 	journal_abbr, issn, eissn, publisher, country, language,
 	periodicity, research_area, is_oa, gold_oa_ratio,
-	official_url, submission_url, sci_type,
+	official_url, submission_url, sci_type, ` + journalIndexes + `,
 	impact_factor, realtime_if, five_year_if, jci_value,
 	h_index, cite_score, sjr, snip,
 	self_citation_rate, review_speed, acceptance_rate,
@@ -34,7 +34,7 @@ const entryColumns = `id, type, ccf_domain, ccf_level, ccf_abbr, ccf_full,
 const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_full,
 	e.ccf_publisher, e.ccf_url, e.ccf_relations, e.letpub_url, e.journalid, e.name, e.journal_abbr, e.issn, e.eissn, e.publisher,
 	e.impact_factor, e.cite_score, e.h_index,
-	e.cas2025, e.xinrui, e.wos_zone, e.wos_status, e.wos_reason, e.sci_type, e.article_count, e.letpub_score,
+	e.cas2025, e.xinrui, e.wos_zone, e.wos_status, e.wos_reason, e.sci_type, ` + journalIndexes + `, e.article_count, e.letpub_score,
 	e.is_ccf, e.catalog_source, e.inclusion_reason, e.last_scraped_at,
 	e.type='journal' AND COALESCE(NULLIF(e.journal_abbr,''),e.ccf_abbr,'') COLLATE NOCASE IN (
 		SELECT COALESCE(NULLIF(journal_abbr,''),ccf_abbr) AS abbr FROM entries
@@ -44,7 +44,7 @@ const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_
 	)`
 
 func (r *EntryRepo) GetByID(id int) (*model.Entry, error) {
-	query := fmt.Sprintf("SELECT %s FROM entries WHERE id = ?", entryColumns)
+	query := fmt.Sprintf("SELECT %s FROM entries e WHERE id = ?", entryColumns)
 	row := r.db.QueryRow(query, id)
 	return model.ScanEntry(row)
 }
@@ -237,7 +237,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.LetPubUrl, &item.JournalID, &item.Name, &item.JournalAbbr, &item.ISSN, &item.EISSN, &item.Publisher,
 			&item.ImpactFactor, &item.CiteScore,
 			&item.HIndex, &item.CAS2025, &item.Xinrui, &item.WoSZone, &item.WoSStatus, &item.WoSReason,
-			&item.SCIType, &item.ArticleCount, &item.LetPubScore,
+			&item.SCIType, &item.IndexTypes, &item.ArticleCount, &item.LetPubScore,
 			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.AmbiguousAbbr,
 			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile,
 		)

@@ -85,7 +85,7 @@ func exportFields(e model.EntryListItem) []any {
 		jcr = "Q" + strings.TrimSuffix(zone, "区")
 	}
 	return []any{kind, firstText(textValue(e.JournalAbbr), e.CCFAbbr), firstText(e.CCFFull, textValue(e.Name)),
-		strings.Join(domains, "、"), textValue(e.ISSN), textValue(e.EISSN), firstText(textValue(e.Publisher), e.CCFPublisher), textValue(e.SCIType),
+		strings.Join(domains, "、"), textValue(e.ISSN), textValue(e.EISSN), firstText(textValue(e.Publisher), e.CCFPublisher), firstText(strings.Join(e.IndexTypes, "、"), textValue(e.SCIType)),
 		cas.BigZone, top, xin.BigZone, jcr, e.ImpactFactor, e.CiteScore, e.HIndex, e.ArticleCount, e.LetPubScore,
 		e.SubmissionStatus, strings.Join(e.Tags, "、"), e.Note, textValue(e.LetPubUrl), textValue(e.LastScrapedAt)}
 }

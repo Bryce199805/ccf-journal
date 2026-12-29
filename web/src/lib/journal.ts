@@ -56,3 +56,7 @@ export function journalLabel(entry: EntryListItem, disambiguate = entry.ambiguou
   const identifier = entry.issn || entry.eissn || entry.ccf_full || entry.name || '#' + entry.id
   return disambiguate && name !== identifier ? name + ' · ' + identifier : name
 }
+
+export function journalIndexes(entry: EntryListItem) {
+  return entry.index_types?.join(' · ') || entry.sci_type || ''
+}

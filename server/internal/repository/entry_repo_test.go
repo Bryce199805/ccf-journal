@@ -3,6 +3,7 @@ package repository
 import (
 	"database/sql"
 	"os"
+	"strings"
 	"testing"
 
 	"ccf-directory/internal/model"
@@ -160,11 +161,15 @@ func TestJournalFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,publisher,jif,wos_zone,sci_type,is_oa,xinrui,impact_factor,article_count,self_citation_rate,review_speed)
- VALUES ('journal','AI','B','X','X','A%B','[{"subject":"AI, ML","quartile":"Q3"},{"subject":"CS","quartile":"Q1"}]','1区','SCIE','Yes (Hybrid)','{"bigZone": "2区"}',2.5,200,'0.0%','较慢,6-12周'),
+ VALUES ('journal','AI','B','X','X','A%B','[{"subject":"AI, ML","quartile":"Q3","subset":"SCIE, SSCI"},{"subject":"CS","quartile":"Q1","subset":"AHCI, SSCI"}]','1区','SCIE','Yes (Hybrid)','{"bigZone": "2区"}',2.5,200,'0.0%','较慢,6-12周'),
  ('journal','AI','A','Y','Y','AB','["bad"]','2区','ESCI','No LetPub','bad',NULL,NULL,'?%','>12周')`); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewEntryRepo(db)
+	detail, err := repo.GetByID(1)
+	if err != nil || strings.Join(detail.IndexTypes, ",") != "SCIE,SSCI,AHCI" || *detail.SCIType != "SCIE" {
+		t.Fatalf("detail indexes: %#v %v", detail, err)
+	}
 	stats, err := repo.GetStats()
 	if err != nil || len(stats.Subjects) != 2 {
 		t.Fatalf("subjects: %+v %v", stats, err)
@@ -174,6 +179,8 @@ func TestJournalFilters(t *testing.T) {
 		query model.ListQuery
 		want  int64
 	}{
+		{model.ListQuery{SCIType: "SSCI"}, 1}, {model.ListQuery{SCIType: "AHCI"}, 1},
+		{model.ListQuery{SCIType: "ESCI"}, 1}, {model.ListQuery{SCIType: "SCI"}, 0},
 		{model.ListQuery{WoSZone: "1区"}, 1},
 		{model.ListQuery{Subject: "AI, ML", WoSZone: "1区"}, 0},
 		{model.ListQuery{Subject: "AI, ML", WoSZone: "2区,3区", SCIType: "SCIE", OA: "Hybrid", Publisher: "%", XinruiZone: "2区", MinIF: &limit, MaxIF: &limit, MinArticles: &count, MaxArticles: &count, MaxSelf: &zero, MaxReviewWeeks: &weeks}, 1},
@@ -185,6 +192,9 @@ func TestJournalFilters(t *testing.T) {
 		items, total, err := repo.List(&q)
 		if err != nil || total != tc.want || int64(len(items)) != tc.want {
 			t.Fatalf("%+v: %d %v", q, total, err)
+		}
+		if q.SCIType == "SSCI" && strings.Join(items[0].IndexTypes, ",") != "SCIE,SSCI,AHCI" {
+			t.Fatal("list indexes differ from detail")
 		}
 		if q.Subject != "" && len(items) > 0 && (items[0].SubjectQuartile == nil || *items[0].SubjectQuartile != "Q3" || *items[0].WoSZone != "1区") {
 			t.Fatal("subject quartile must be independent from the best quartile")

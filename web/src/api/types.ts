@@ -51,6 +51,7 @@ export interface EntryListItem {
   wos_status: 'available' | 'not_indexed' | 'partition_unavailable' | 'source_missing' | 'auth_required' | 'detail_not_found' | null
   wos_reason: string | null
   sci_type: string | null
+  index_types?: string[]
   article_count: number | null
   letpub_score: number | null
   is_ccf: boolean

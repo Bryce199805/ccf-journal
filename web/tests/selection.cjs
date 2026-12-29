@@ -12,7 +12,7 @@ async function main() {
     let stale = false
     const entries = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
-      ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
+      index_types: ['SCIE', 'SSCI'], ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
       is_favorite: true, tags: [], note: '', is_oa: 'Yes', acceptance_rate: i ? '较难' : '约25%',
     }))
     await page.route(origin + '/api/**', async route => {
@@ -36,6 +36,7 @@ async function main() {
     await page.goto(origin)
     await button('高级筛选').click()
     await page.locator('[name=subject]').selectOption('CS, ML')
+    await page.locator('[name=sci_type]').selectOption('SSCI')
     await page.locator('[name=oa]').selectOption('Hybrid')
     await page.locator('[name=min_if]').fill('3')
     await page.locator('[name=max_if]').fill('0')
@@ -49,6 +50,9 @@ async function main() {
     await page.getByText('所选学科 Q3').first().waitFor()
     await page.getByText('最高 JCR Q1').first().waitFor()
     await page.reload()
+    await page.getByText('SCIE · SSCI', { exact: true }).first().waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('sci_type'), 'SSCI')
+    await button('移除SSCI').click()
     await button('移除Hybrid').click()
     assert.ok(!new URL(page.url()).searchParams.has('oa'))
     await button('会议').click()

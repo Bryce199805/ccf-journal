@@ -12,6 +12,13 @@ import (
 const casJSON = "CASE WHEN json_valid(e.cas2025) THEN e.cas2025 END"
 const jifJSON = "CASE WHEN json_valid(e.jif) THEN e.jif ELSE '[]' END"
 
+// Some JIF rows carry several subsets, e.g. "SCIE, SSCI". Surround
+// normalized names with commas so the list and filter use whole tokens.
+const journalIndexes = `',' || upper(replace(COALESCE(e.sci_type,'') || ',' || COALESCE((
+	SELECT group_concat(CASE WHEN j.type='object' THEN json_extract(j.value,'$.subset') END)
+	FROM json_each(` + jifJSON + `) j
+),'') ,' ','')) || ','`
+
 // The projection and filter use the same JIF subject, including names with commas.
 const subjectRows = " FROM json_each(" + jifJSON + ") j WHERE CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') = ? COLLATE NOCASE ELSE 0 END"
 
@@ -53,7 +60,7 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
 		add(z)
 	}
 	if q.SCIType != "" {
-		add("e.sci_type = ?", q.SCIType)
+		add("instr("+journalIndexes+", ?) > 0", ","+q.SCIType+",")
 	}
 	if q.OA != "" {
 		add(`CASE WHEN e.is_oa LIKE '%Hybrid%' THEN 'Hybrid'

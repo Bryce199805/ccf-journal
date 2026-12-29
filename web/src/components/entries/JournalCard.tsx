@@ -12,7 +12,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
-import { journalLabel } from '@/lib/journal'
+import { journalIndexes, journalLabel } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -63,7 +63,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
               <Badge variant="outline" className="max-w-full rounded-sm whitespace-normal text-xs" title={wosExplanation(entry)}>JCR {wosStatusLabel(entry.wos_status)}</Badge>
             )}
             {isTopJournal && <TopBadge className="rounded-sm" />}
-            {entry.sci_type && <Badge variant="secondary" className="rounded-sm px-1.5 text-xs font-medium">{entry.sci_type}</Badge>}
+            {journalIndexes(entry) && <Badge variant="secondary" className="rounded-sm px-1.5 text-xs font-medium">{journalIndexes(entry)}</Badge>}
           </div>
           {displayFullName !== displayName && (
             <p className="text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{displayFullName}</p>
