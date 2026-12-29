@@ -1,3 +1,4 @@
+import { entryRef, type EntryRef } from '@/lib/entry-ref'
 import { useState } from 'react'
 import { PencilLine } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -41,7 +42,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
 interface JournalTableProps {
   entries: EntryListItem[]
   deviceId: string
-  onSelect: (id: number) => void
+  onSelect: (id: EntryRef) => void
 }
 
 export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps) {
@@ -91,14 +92,14 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
               <TableRow
                 key={e.id}
                 className="cursor-pointer transition-colors hover:bg-primary/5"
-                onClick={() => onSelect(e.id)}
+                onClick={() => onSelect(entryRef(e))}
               >
                 <TableCell className="text-center">
                   {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{e.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">
-                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
+                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(entryRef(e)) }}>{displayName}</button>
                   </div>
                   {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}
                   <CompareButton entry={e} />

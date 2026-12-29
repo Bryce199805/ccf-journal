@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"ccf-directory/internal/model"
@@ -48,6 +50,38 @@ func (r *EntryRepo) GetByID(id int) (*model.Entry, error) {
 	query := fmt.Sprintf("SELECT %s FROM entries e WHERE id = ?", entryColumns)
 	row := r.db.QueryRow(query, id)
 	return model.ScanEntry(row)
+}
+
+var (
+	ErrInvalidEntryRef   = errors.New("invalid entry reference")
+	ErrAmbiguousEntryRef = errors.New("multiple journals match this serial")
+	serialRef            = regexp.MustCompile(`^issn-([0-9]{4}-[0-9]{3}[0-9Xx])$`)
+)
+
+// Numeric links remain valid for an existing database. A serial link must
+// identify exactly one journal, including archived entries with saved notes.
+func (r *EntryRepo) GetByRef(ref string) (*model.Entry, error) {
+	match := serialRef.FindStringSubmatch(ref)
+	if match == nil {
+		id, err := strconv.Atoi(ref)
+		if err != nil || id <= 0 || strconv.Itoa(id) != ref {
+			return nil, ErrInvalidEntryRef
+		}
+		return r.GetByID(id)
+	}
+	var id, count int
+	err := r.db.QueryRow(`SELECT COALESCE(MIN(id),0), COUNT(*) FROM entries
+		WHERE type='journal' AND (issn = ?1 COLLATE NOCASE OR eissn = ?1 COLLATE NOCASE)`, match[1]).Scan(&id, &count)
+	if err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, sql.ErrNoRows
+	}
+	if count > 1 {
+		return nil, ErrAmbiguousEntryRef
+	}
+	return r.GetByID(id)
 }
 
 // escapeLike escapes LIKE wildcard characters in user input

@@ -11,6 +11,49 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+func TestEntryReferences(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = database.Exec(`INSERT INTO entries (id,type,ccf_domain,ccf_level,ccf_abbr,ccf_full,issn,eissn,catalog_source) VALUES
+		(1,'conference','','','C','Conference','1234-567X',NULL,'ccf'),
+		(8,'journal','','','J','Journal','1234-567X','3210-1111','ccf'),
+		(9,'journal','','','H','Archived','0123-2222','3210-1111','historical_ccf')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(database)
+	for ref, id := range map[string]int{"1": 1, "issn-1234-567x": 8, "issn-0123-2222": 9} {
+		item, err := repo.GetByRef(ref)
+		if err != nil || item.ID != id {
+			t.Fatalf("ref %q got %v, err %v", ref, item, err)
+		}
+	}
+	for ref, want := range map[string]error{
+		"issn-3210-1111": ErrAmbiguousEntryRef, "issn-0000-1000": sql.ErrNoRows, "100": sql.ErrNoRows,
+		"issn-%": ErrInvalidEntryRef, "issn-1234-567X/fake": ErrInvalidEntryRef, "0": ErrInvalidEntryRef, "+1": ErrInvalidEntryRef,
+	} {
+		if _, err := repo.GetByRef(ref); err != want {
+			t.Fatalf("ref %q got %v want %v", ref, err, want)
+		}
+	}
+	if _, err = database.Exec("UPDATE entries SET issn=NULL, eissn='1234-567X' WHERE id=8"); err != nil {
+		t.Fatal(err)
+	}
+	if item, err := repo.GetByRef("issn-1234-567X"); err != nil || item.ID != 8 {
+		t.Fatalf("eISSN failed %v, %v", item, err)
+	}
+}
+
 func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {
 	database, err := sql.Open("sqlite3", ":memory:")
 	if err != nil {

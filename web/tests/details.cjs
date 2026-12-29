@@ -8,6 +8,9 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async text => { window.copied = text } },
+    }))
     let empty = false
     const entry = {
       id: 1, type: 'journal', is_ccf: true, ccf_level: 'A', ccf_abbr: 'TEST', ccf_domain: '人工智能',
@@ -39,6 +42,7 @@ async function main() {
       await page.goto(origin)
       await page.getByRole('button', { name: '查看 TEST 详情', exact: true }).click()
       await page.getByText('期刊信息', { exact: true }).waitFor()
+      assert.equal(new URL(page.url()).searchParams.get('entry'), 'issn-' + (entry.issn || entry.eissn))
     }
     for (const width of [320, 390, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 740 })
@@ -88,6 +92,18 @@ async function main() {
     assert.ok(await page.getByRole('dialog').evaluate(e => e.scrollWidth <= e.clientWidth + 1))
     console.log('PASS zero metric, secondary metrics, historical partitions and rankings visible; journal info collapsed by default')
     await page.getByRole('button', { name: '关闭详情' }).click()
+    await page.goto(origin + '/?entry=1&query=private&favOnly=true')
+    await page.getByRole('button', { name: '复制链接' }).click()
+    assert.equal(await page.evaluate(() => window.copied), origin + '/?entry=issn-1234-5678')
+    await page.getByRole('button', { name: '关闭详情' }).click()
+    assert.equal(new URL(page.url()).searchParams.get('query'), 'private')
+    entry.issn = null
+    await open()
+    await page.getByRole('button', { name: '关闭详情' }).click()
+    await page.goto(origin + '/?entry=issn-1234-5678%2Fother')
+    await page.getByRole('button', { name: '查看 TEST 详情', exact: true }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0)
+    console.log('PASS ISSN links, legacy numeric copy without filters, eISSN fallback and invalid link rejection')
     empty = true
     await open()
     await page.getByText('暂无期刊指标，待数据补充后展示。', { exact: true }).waitFor()

@@ -1,3 +1,4 @@
+import { entryRef, isEntryRef, type EntryRef } from '@/lib/entry-ref'
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react'
 import { GitCompareArrows, X } from 'lucide-react'
 import { journalLabel } from '@/lib/journal'
@@ -5,14 +6,14 @@ import type { EntryListItem } from '@/api/types'
 import { Button } from '@/components/ui/button'
 
 const CompareDialog = lazy(() => import('../detail/CompareDialog'))
-type Choice = { id: number; name: string; title: string }
+type Choice = { id: EntryRef; name: string; title: string }
 
 function restoreChoices(key: string): Choice[] {
   try {
     const choices = JSON.parse(sessionStorage.getItem(key) || '[]')
-    const seen = new Set<number>()
+    const seen = new Set<EntryRef>()
     return choices.filter((item: Choice) => {
-      if (!Number.isSafeInteger(item?.id) || item.id < 1 || seen.has(item.id) ||
+      if (!isEntryRef(item?.id) || seen.has(item.id) ||
           typeof item.name !== 'string' || typeof item.title !== 'string') return false
       seen.add(item.id)
       return true
@@ -26,12 +27,13 @@ export function CompareButton({ entry }: { entry: EntryListItem }) {
   const context = useContext(ComparisonContext)
   if (!context) return null
   const name = journalLabel(entry)
-  const active = context.selected.some(item => item.id === entry.id)
+  const id = entryRef(entry)
+  const active = context.selected.find(item => item.id === id || item.id === entry.id)
   const full = !active && context.selected.length >= 4
-  return <button aria-pressed={active} disabled={full} aria-label={`${active ? '移出' : '加入'}对比 ${name}`}
+  return <button aria-pressed={!!active} disabled={full} aria-label={`${active ? '移出' : '加入'}对比 ${name}`}
     title={full ? '最多对比 4 本期刊' : active ? '移出对比' : '加入对比'}
     className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:text-primary disabled:opacity-50 sm:min-h-9"
-    onClick={event => { event.stopPropagation(); context.toggle({ id: entry.id, name, title: entry.ccf_full || entry.name || name }) }}>
+    onClick={event => { event.stopPropagation(); context.toggle(active ?? { id, name, title: entry.ccf_full || entry.name || name }) }}>
     <GitCompareArrows className="size-4" />{active ? '已选' : '对比'}
   </button>
 }

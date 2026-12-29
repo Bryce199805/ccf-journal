@@ -1,9 +1,10 @@
+import { isEntryRef, type EntryRef } from '@/lib/entry-ref'
 import { useEffect, useState } from 'react'
 
 function readEntryId() {
   const raw = new URLSearchParams(location.search).get('entry')
-  const id = Number(raw)
-  return raw && /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(id) ? id : null
+  const ref = raw && /^[1-9]\d*$/.test(raw) ? Number(raw) : raw
+  return isEntryRef(ref) ? ref : null
 }
 
 export function useDetailNavigation() {
@@ -14,7 +15,7 @@ export function useDetailNavigation() {
     return () => window.removeEventListener('popstate', restore)
   }, [])
 
-  function openEntry(id: number) {
+  function openEntry(id: EntryRef) {
     const url = new URL(location.href)
     url.searchParams.set('entry', String(id))
     history.pushState({ fromCatalog: true }, '', url)

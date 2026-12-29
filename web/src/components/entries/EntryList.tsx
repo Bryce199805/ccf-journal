@@ -1,3 +1,4 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { JournalCardGrid } from './JournalCardGrid'
 import { JournalTable } from './JournalTable'
 import { ConferenceList } from './ConferenceList'
@@ -20,7 +21,7 @@ interface EntryListProps {
   onRetry: () => void
   onReset: () => void
   onBrowse: () => void
-  onSelect: (id: number) => void
+  onSelect: (id: EntryRef) => void
   onPageChange: (p: number) => void
 }
 

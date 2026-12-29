@@ -1,8 +1,9 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { useState } from 'react'
 import { Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-export function ShareLink({ entryId }: { entryId: number }) {
+export function ShareLink({ entryId }: { entryId: EntryRef }) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle')
   const url = new URL(window.location.pathname, window.location.origin)
   url.searchParams.set('entry', String(entryId))

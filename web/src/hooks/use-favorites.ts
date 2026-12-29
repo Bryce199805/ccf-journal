@@ -1,5 +1,5 @@
 import { ApiError } from '@/api/client'
-import type { FavoritesResponse } from '@/api/types'
+import type { EntryDetailResponse, FavoritesResponse } from '@/api/types'
 import { useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { fetchFavorites, addFavorite, removeFavorite, updateFavoriteTags } from '@/api/favorites'
@@ -36,7 +36,8 @@ export function useToggleFavorite(deviceId: string) {
         }
         await Promise.all([
           qc.invalidateQueries({ queryKey: ['entries'] }),
-          qc.invalidateQueries({ queryKey: ['entry', entryId, deviceId] }),
+          qc.invalidateQueries({ queryKey: ['entry'], predicate: q => q.queryKey[2] === deviceId &&
+            (q.queryKey[1] === entryId || (q.state.data as EntryDetailResponse | undefined)?.entry?.id === entryId) }),
           qc.invalidateQueries({ queryKey: ['tags', deviceId] }),
         ])
       } finally { pending.current = false }

@@ -1,3 +1,4 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -12,7 +13,7 @@ interface Props {
   filter: FilterState
   restore: (value: FilterState) => void
   search: (value: string) => void
-  view: (id: number) => void
+  view: (id: EntryRef) => void
   close: () => void
 }
 

@@ -1,3 +1,4 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { useQuery } from '@tanstack/react-query'
 import { entryParams, fetchEntries, fetchEntryDetail } from '@/api/entries'
 import type { FilterState, PaginatedResponse } from '@/api/types'
@@ -14,7 +15,7 @@ export function useEntries(f: FilterState, deviceId: string) {
   })
 }
 
-export function useEntryDetail(id: number | null, deviceId: string) {
+export function useEntryDetail(id: EntryRef | null, deviceId: string) {
   return useQuery({
     queryKey: ['entry', id, deviceId],
     queryFn: ({ signal }) => fetchEntryDetail(id!, deviceId, signal),

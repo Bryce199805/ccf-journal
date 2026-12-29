@@ -1,3 +1,4 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { apiGet } from './client'
 import type { PaginatedResponse, EntryDetailResponse, FilterState } from './types'
 
@@ -27,6 +28,6 @@ export function fetchEntries(params: ReturnType<typeof entryParams>, signal?: Ab
   return apiGet<PaginatedResponse>('/entries', params, signal)
 }
 
-export function fetchEntryDetail(id: number, deviceId: string, signal?: AbortSignal) {
+export function fetchEntryDetail(id: EntryRef, deviceId: string, signal?: AbortSignal) {
   return apiGet<EntryDetailResponse>(`/entries/${id}`, { device_id: deviceId }, signal)
 }

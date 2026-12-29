@@ -27,7 +27,10 @@ async function main() {
         data: entries.map(e => url.searchParams.get('subject') ? { ...e, subject_quartile: 'Q3', wos_zone: '1区' } : e),
         total: 5, page: 1, total_pages: 1,
       }
-      if (url.pathname.startsWith('/api/entries/')) json = { entry: entries[Number(url.pathname.split('/').pop()) - 1] }
+      if (url.pathname.startsWith('/api/entries/')) {
+        const ref = url.pathname.split('/').pop()
+        json = { entry: entries.find(e => String(e.id) === ref || 'issn-' + e.issn === ref) }
+      }
       if (url.pathname === '/api/tags') json = { tags: [] }
       if (url.pathname === '/api/favorites') json = { entry_ids: entries.map(e => e.id) }
       await route.fulfill({ json })

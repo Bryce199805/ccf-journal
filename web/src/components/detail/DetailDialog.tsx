@@ -1,3 +1,5 @@
+import { entryRef, type EntryRef } from '@/lib/entry-ref'
+import { ApiError } from '@/api/client'
 import { recordJournal } from '@/lib/catalog-history'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
@@ -27,7 +29,7 @@ function formatDataDate(value: string | null): string | null {
 
 interface DetailDialogProps {
   historyKey: string
-  entryId: number | null
+  entryId: EntryRef | null
   deviceId: string
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -36,8 +38,9 @@ interface DetailDialogProps {
 export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange }: DetailDialogProps) {
   const previousFocus = useRef<HTMLElement | null>(null)
   const scrollArea = useRef<HTMLDivElement>(null)
-  const { data, isLoading, isError, isFetching, refetch } = useEntryDetail(entryId, deviceId)
+  const { data, isLoading, isError, error, isFetching, refetch } = useEntryDetail(entryId, deviceId)
   const entry = data?.entry
+  const missing = error instanceof ApiError && error.status === 404
   useEffect(() => {
     if (entry && !isError) recordJournal(historyKey, entry)
   }, [entry, historyKey, isError])
@@ -59,11 +62,11 @@ export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-1 sm:px-6">
           <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><BookOpen className="h-4 w-4 text-primary" />{entry?.type === 'conference' ? '会议详情' : '期刊详情'}</span>
-          {entry?.type === 'journal' && <ShareLink key={entry.id} entryId={entry.id} />}
+          {entry?.type === 'journal' && <ShareLink key={entry.id} entryId={entryRef(entry)} />}
           <DialogClose asChild><Button variant="ghost" size="icon" className="size-11 sm:size-9 rounded-full" aria-label="关闭详情"><X className="h-4 w-4" /></Button></DialogClose>
         </div>
         <div ref={scrollArea} data-detail-scroll tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none">
-          {isError ? <div className="p-5"><DialogTitle className="mb-3">详情暂时无法加载</DialogTitle><RequestError message="详情加载失败，请重试。" onRetry={() => void refetch()} pending={isFetching} /></div> : isLoading || !entry ? (
+          {isError ? <div className="p-5"><DialogTitle className="mb-3">{missing ? '未找到该条目' : '详情暂时无法加载'}</DialogTitle><RequestError message={missing ? '请核对链接，或关闭详情后按刊名或 ISSN 搜索。' : '详情加载失败，请重试。'} onRetry={() => void refetch()} pending={isFetching} /></div> : isLoading || !entry ? (
             <div className="px-5 py-16 text-center"><DialogTitle className="sr-only">正在加载详情</DialogTitle><p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />正在加载详情…</p></div>
           ) : (
             <div key={entry.id} className="min-w-0 [overflow-wrap:anywhere]">

@@ -1,9 +1,10 @@
+import { entryRef, isEntryRef, type EntryRef } from '@/lib/entry-ref'
 import type { EntryListItem } from '@/api/types'
 
 export interface CatalogHistory {
   presets: { name: string; search: string }[]
   searches: string[]
-  viewed: { id: number; title: string }[]
+  viewed: { id: EntryRef; title: string }[]
   paused: boolean
 }
 
@@ -14,7 +15,7 @@ export function readHistory(key: string): CatalogHistory {
     return {
       presets: value.presets?.filter((row: CatalogHistory['presets'][number]) => typeof row?.name === 'string' && typeof row?.search === 'string') || [],
       searches: value.searches?.filter((s: unknown) => typeof s === 'string') || [],
-      viewed: value.viewed?.filter((row: CatalogHistory['viewed'][number]) => Number.isSafeInteger(row?.id) && typeof row?.title === 'string') || [],
+      viewed: value.viewed?.filter((row: CatalogHistory['viewed'][number]) => isEntryRef(row?.id) && typeof row?.title === 'string') || [],
       paused: value.paused === true,
     }
   } catch { return empty }
@@ -38,6 +39,7 @@ export function recordJournal(key: string, entry: EntryListItem) {
   const data = readHistory(key)
   if (data.paused || entry.type !== 'journal') return
   const title = [entry.journal_abbr || entry.ccf_abbr, entry.ccf_full || entry.name].filter(Boolean).join(' · ')
-  data.viewed = [{ id: entry.id, title }, ...data.viewed.filter(row => row.id !== entry.id)].slice(0, 10)
+  const id = entryRef(entry)
+  data.viewed = [{ id, title }, ...data.viewed.filter(row => row.id !== id && row.id !== entry.id)].slice(0, 10)
   writeHistory(key, data)
 }

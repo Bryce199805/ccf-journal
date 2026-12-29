@@ -3,7 +3,6 @@ package handler
 import (
 	"database/sql"
 	"net/http"
-	"strconv"
 
 	"ccf-directory/internal/middleware"
 	"ccf-directory/internal/model"
@@ -90,21 +89,20 @@ func (h *Handler) ListEntries(c *gin.Context) {
 	})
 }
 
-// GetEntry returns a single entry by ID
+// GetEntry accepts stable journal serials and legacy numeric links.
 func (h *Handler) GetEntry(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
+	entry, err := h.entryRepo.GetByRef(c.Param("id"))
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
-		return
-	}
-
-	entry, err := h.entryRepo.GetByID(id)
-	if err != nil {
-		if err == sql.ErrNoRows {
+		switch err {
+		case repository.ErrInvalidEntryRef:
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		case repository.ErrAmbiguousEntryRef:
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
+		case sql.ErrNoRows:
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})
-			return
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -113,7 +111,7 @@ func (h *Handler) GetEntry(c *gin.Context) {
 	deviceID := c.Query("device_id")
 	userID := middleware.GetUserID(c)
 	if deviceID != "" || userID != nil {
-		isFav, _ = h.favoriteRepo.IsFavorite(deviceID, userID, id)
+		isFav, _ = h.favoriteRepo.IsFavorite(deviceID, userID, entry.ID)
 	}
 
 	c.JSON(http.StatusOK, gin.H{

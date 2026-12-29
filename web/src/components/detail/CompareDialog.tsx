@@ -1,3 +1,4 @@
+import { type EntryRef } from '@/lib/entry-ref'
 import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 import { fetchEntryDetail } from '@/api/entries'
@@ -37,7 +38,7 @@ function metrics(entry: Entry, subject?: string) {
   }
 }
 
-export default function CompareDialog({ ids, deviceId, subject, onClose }: { ids: number[]; subject?: string; deviceId: string; onClose: () => void }) {
+export default function CompareDialog({ ids, deviceId, subject, onClose }: { ids: EntryRef[]; subject?: string; deviceId: string; onClose: () => void }) {
   const [onlyDifferences, setOnlyDifferences] = useState(false)
   const queries = useQueries({ queries: ids.map(id => ({
     queryKey: ['entry', id, deviceId],
