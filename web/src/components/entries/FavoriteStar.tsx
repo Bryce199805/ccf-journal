@@ -30,7 +30,7 @@ export function FavoriteStar({ entry, deviceId, className }: FavoriteStarProps) 
           else toggle(entry.id, isFavorite, [])
         }}
         className={cn(
-          'disabled:opacity-50 disabled:cursor-wait cursor-pointer transition-colors hover:scale-110 inline-flex items-center justify-center p-2 -m-2 rounded-md hover:bg-muted/60 active:scale-95',
+          'disabled:opacity-50 disabled:cursor-wait cursor-pointer transition-[color,background-color,transform] duration-150 ease-out hover:scale-110 inline-flex items-center justify-center p-2 -m-2 rounded-md hover:bg-muted/60 active:scale-95',
           isFavorite ? 'text-amber-600 dark:text-amber-300' : 'text-muted-foreground hover:text-foreground',
           className
         )}

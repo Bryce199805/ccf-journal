@@ -4,16 +4,8 @@ import { ThemePicker } from './ThemePicker'
 import { LanguageSwitch } from './LanguageSwitch'
 import { useStats } from '@/hooks/use-stats'
 import { useLocale } from '@/lib/locale-context'
+import { formatDataDate } from '@/lib/utils'
 import type { FilterState } from '@/api/types'
-
-function formatDataDate(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return new Intl.DateTimeFormat('en-GB', {
-    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
-  }).format(date)
-}
 
 interface HeaderProps {
   filter: FilterState

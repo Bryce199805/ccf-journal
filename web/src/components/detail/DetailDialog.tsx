@@ -10,22 +10,13 @@ import { ShareLink } from './ShareLink'
 import { ActionButtons } from './ActionButtons'
 import { BookOpen, CalendarDays, ChevronDown, Info, Loader2, X } from 'lucide-react'
 import { useEntryDetail } from '@/hooks/use-entries'
-import { fmt } from '@/lib/utils'
+import { fmt, formatDataDate } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { useLocale } from '@/lib/locale-context'
 import { formatCASCategory, formatCiteScoreCategory, formatDomain, formatResearchArea, formatReviewSpeed } from '@/lib/i18n-data'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
 import { acceptance, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
-
-function formatDataDate(value: string | null): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('en-GB', {
-    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
-  }).format(date)
-}
 
 interface DetailDialogProps {
   historyKey: string
