@@ -12,6 +12,7 @@ deploy/*.tar.gz
 data/*
 !data/letpub_full.json
 !data/letpub_full.json.retirements.json
+!data/letpub_full.json.partitions.json
 !data/all_conferences_correct.json
 !data/all_journals_correct.json
 !data/ccf_catalog_meta.json

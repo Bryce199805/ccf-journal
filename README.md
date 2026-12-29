@@ -329,6 +329,21 @@ FORCE_REFRESH=1 npm run scrape
 
 正式发布会同时生成 `data/letpub_full.json.retirements.json`。迁移原始快照时请同时复制此文件，以便旧库归档明确拒收的非 CCF 期刊。单文件部署的包已包含匹配的退出名单。
 
+### 单独复核公开分区
+
+普通详情页可核对小类分区，但可能缺失登录后可见的指标。下列命令只处理已有来源 ID 的期刊。默认命令只读本地证据，带 `--collect` 才会访问公开页，带 `--apply` 才写入补充文件。
+
+```bash
+npm --prefix scraper run audit:partitions -- --collect
+npm --prefix scraper run audit:partitions
+npm --prefix scraper run audit:partitions -- --apply
+npm --prefix scraper run bundle:data
+```
+
+请求不发送登录凭据，间隔至少 30 秒。出现限流或访问限制时会停止，已获取的详情保存在 `scraper/output/public-partitions/`。先检查 `scraper/output/partition-audit.json` 的未匹配原因和各年份数量。只有来源 ID、刊名、串号、大类、TOP 标记和小类逐行匹配的分区才会采用，多个小类不得共享旧快照的单个区号。
+
+本地补充文件 `data/letpub_full.json.partitions.json` 绑定正式快照摘要。导入和打包只合并与当前快照一致的补充信息，保留原始影响因子、JCR、采集日期及其他指标。正式快照更新后应重新核对。服务器仍然只需单文件包。
+
 ### 新增期刊数据校对
 
 校对记录和已发布的补全见 [数据校对进度](docs/data-audit-progress.md)，逐字段来源保存在

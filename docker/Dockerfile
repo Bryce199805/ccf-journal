@@ -14,7 +14,7 @@ WORKDIR /catalog
 COPY scraper/import_data.js scraper/journal_abbr_overrides.json /catalog/scraper/
 COPY scraper/ccf_title_aliases.json /catalog/scraper/ccf_title_aliases.json
 COPY scraper/ccf_identity_hints.json /catalog/scraper/ccf_identity_hints.json
-COPY scraper/lib/journal_fields.js scraper/lib/journal_abbreviations.js scraper/lib/catalog_merge.js scraper/lib/identity.js scraper/lib/snapshot_digest.js /catalog/scraper/lib/
+COPY scraper/lib/journal_fields.js scraper/lib/journal_abbreviations.js scraper/lib/catalog_merge.js scraper/lib/identity.js scraper/lib/snapshot_digest.js scraper/lib/catalog_policy.js scraper/lib/partition_evidence.js /catalog/scraper/lib/
 # .dockerignore limits this directory to catalog sources. A clean clone
 # can run entirely from the read-only release mount without raw snapshots.
 COPY data/ /catalog/data/
