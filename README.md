@@ -165,7 +165,9 @@ docker compose down
 sh docker/apply-catalog.sh
 ```
 
-脚本会保留上一份生效的包、原子替换文件、重启应用并核对实际版本。只更新数据无需重新构建镜像。程序升级仍运行 `docker compose up -d --build`。
+脚本先在内存中试导入，用只读方式读取当前目录及版本信息，不复制个人数据。若遇到同名刊身份冲突、退出名单不全或包损坏，脚本会在替换文件、备份和重启之前停止。通过后才保留上一份生效的包、原子替换文件、重启应用并核对实际版本。只更新数据无需重新构建镜像。程序升级仍运行 `docker compose up -d --build`。
+
+如需单独检查，可运行 `docker compose exec -T app /app/ccf-server verify-catalog /app/releases/catalog.json.next --against-current`。旧版本的错误期刊身份与现有记录冲突时，回退同样会被阻止。请用已校正期刊身份的快照重新打包，保留当前数据库。
 
 服务会核对数据包摘要、条目数、官方期刊关系和退出名单。校验失败时事务回滚，有旧目录的服务继续响应 `/ready`，页面提示更新失败，`/api/catalog/status` 返回 HTTP 503 和 `stale`。空库无法导入时启动失败。此时可重新上传正确包，或在有上一版本备份时执行以下命令。
 

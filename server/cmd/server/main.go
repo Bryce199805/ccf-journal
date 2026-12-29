@@ -17,20 +17,31 @@ import (
 )
 
 func main() {
+	dbPath := os.Getenv("DB_PATH")
+	if dbPath == "" {
+		dbPath = "./data/ccf.db"
+	}
+	schemaPath := os.Getenv("SCHEMA_PATH")
+	if schemaPath == "" {
+		schemaPath = "./db/schema.sql"
+	}
 	if len(os.Args) > 1 && os.Args[1] == "verify-catalog" {
-		if len(os.Args) != 3 {
-			log.Fatal("usage: ccf-server verify-catalog FILE")
+		var digest string
+		var err error
+		switch {
+		case len(os.Args) == 3:
+			digest, err = dbpkg.CheckRelease(os.Args[2])
+		case len(os.Args) == 4 && os.Args[3] == "--against-current":
+			log.Print("Testing catalog import on an in-memory copy")
+			digest, err = dbpkg.CheckReleaseAgainst(os.Args[2], dbPath, schemaPath)
+		default:
+			log.Fatal("usage: ccf-server verify-catalog FILE [--against-current]")
 		}
-		digest, err := dbpkg.CheckRelease(os.Args[2])
 		if err != nil {
 			log.Fatalf("Invalid catalog: %v", err)
 		}
 		fmt.Println(digest)
 		return
-	}
-	dbPath := os.Getenv("DB_PATH")
-	if dbPath == "" {
-		dbPath = "./data/ccf.db"
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -39,10 +50,6 @@ func main() {
 	frontendDir := os.Getenv("FRONTEND_DIR")
 	if frontendDir == "" {
 		frontendDir = "./frontend"
-	}
-	schemaPath := os.Getenv("SCHEMA_PATH")
-	if schemaPath == "" {
-		schemaPath = "./db/schema.sql"
 	}
 
 	// Ensure data directory exists

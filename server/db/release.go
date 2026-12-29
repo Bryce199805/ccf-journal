@@ -6,8 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -95,6 +98,10 @@ func decodeRelease(raw []byte) (ImportData, *ReleaseInfo, error) {
 // CheckRelease checks an uploaded file without opening the application DB.
 // Import repeats these checks and validates against the installed catalog.
 func CheckRelease(path string) (string, error) {
+	return checkRelease(path, nil)
+}
+
+func checkRelease(path string, preview *sql.DB) (string, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
@@ -106,7 +113,49 @@ func CheckRelease(path string) (string, error) {
 	if err := validateMembership(data, nil); err != nil {
 		return "", err
 	}
+	if preview != nil {
+		if err := importCatalog(preview, data, release); err != nil {
+			return "", fmt.Errorf("catalog incompatible with installed data: %w", err)
+		}
+	}
 	return release.SHA256, nil
+}
+
+// CheckReleaseAgainst runs the real import on a snapshot of the public tables.
+// Read the two tables in one transaction, including any uncheckpointed WAL data.
+// Detach the read-only source before testing changes. No personal rows are copied.
+func CheckReleaseAgainst(path, databasePath, schemaPath string) (string, error) {
+	schema, err := os.ReadFile(schemaPath)
+	if err != nil {
+		return "", err
+	}
+	absolute, err := filepath.Abs(databasePath)
+	if err != nil {
+		return "", err
+	}
+	source := url.URL{Scheme: "file", Path: filepath.ToSlash(absolute), RawQuery: "mode=ro"}
+	preview, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
+	if err != nil {
+		return "", err
+	}
+	defer preview.Close()
+	preview.SetMaxOpenConns(1)
+	if err := Migrate(preview, string(schema)); err != nil {
+		return "", err
+	}
+	if _, err := preview.Exec("ATTACH DATABASE ? AS installed", source.String()); err != nil {
+		return "", fmt.Errorf("open installed catalog read-only: %w", err)
+	}
+	// Explicit column names also support databases upgraded from older layouts.
+	columns := "id," + strings.Join(entryImportColumns, ",")
+	if _, err := preview.Exec(`BEGIN;
+		INSERT INTO main.entries (` + columns + `) SELECT ` + columns + ` FROM installed.entries;
+		INSERT INTO main.catalog_metadata(key, value) SELECT key, value FROM installed.catalog_metadata;
+		COMMIT;
+		DETACH DATABASE installed;`); err != nil {
+		return "", fmt.Errorf("copy installed catalog: %w", err)
+	}
+	return checkRelease(path, preview)
 }
 
 // SyncCatalog prefers a mounted bundle. Once a bundle has been installed,

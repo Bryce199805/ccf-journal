@@ -59,6 +59,84 @@ func TestCatalogPacketValidation(t *testing.T) {
 	}
 }
 
+func TestPreviewUsesCommittedWALStateWithoutTouchingTheInstallation(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "catalog.json")
+	database := filepath.Join(dir, "live catalog #1.db")
+	write := func(packet []byte) {
+		t.Helper()
+		if err := os.WriteFile(file, packet, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(testRelease(t, []string{"2"}, []string{}, "1"))
+	if _, err := CheckReleaseAgainst(file, database, "schema.sql"); err == nil {
+		t.Fatal("preflight accepted a missing installation")
+	}
+	if _, err := os.Stat(database); !os.IsNotExist(err) {
+		t.Fatalf("preflight created an application database: %v", err)
+	}
+	live, err := sql.Open("sqlite3", database+"?_journal_mode=WAL&_foreign_keys=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer live.Close()
+	live.SetMaxOpenConns(1)
+	schema, err := os.ReadFile("schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(live, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	current, err := SyncCatalog(live, "", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := live.Exec(`INSERT INTO notes(device_id,entry_id,content) SELECT 'device',id,'keep' FROM entries WHERE journalid='2'`); err != nil {
+		t.Fatal(err)
+	}
+
+	// An incomplete retirement cannot be detected by the standalone decoder.
+	write(testRelease(t, nil, []string{}, "2"))
+	if _, err := CheckRelease(file); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CheckReleaseAgainst(file, database, "schema.sql"); err == nil || !strings.Contains(err.Error(), "retirements") {
+		t.Fatalf("expected current catalog conflict: %v", err)
+	}
+	write(testRelease(t, []string{"3"}, []string{"2"}, "3"))
+	expected, err := CheckRelease(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A separate personal write can remain open throughout the preview.
+	tx, err := live.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec("UPDATE notes SET content='pending'"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := CheckReleaseAgainst(file, database, "schema.sql")
+	if err != nil || got != expected {
+		t.Fatalf("preview %q, want %q: %v", got, expected, err)
+	}
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	var ok bool
+	err = live.QueryRow(`SELECT (SELECT count(*) FROM entries)=2
+		AND (SELECT impact_factor FROM entries WHERE journalid='1')=1
+		AND (SELECT content FROM notes JOIN entries ON entry_id=entries.id WHERE journalid='2')='keep'
+		AND (SELECT json_extract(value,'$.sha256') FROM catalog_metadata WHERE key='active_release')=?`,
+		current.Active.SHA256).Scan(&ok)
+	if err != nil || !ok {
+		t.Fatalf("preview changed live data: %v", err)
+	}
+}
+
 func TestCatalogUpgradeRemovalAndRollback(t *testing.T) {
 	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
 	if err != nil {

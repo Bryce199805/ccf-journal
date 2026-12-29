@@ -15,12 +15,14 @@ mkdir "$dir/.installing" || { echo '已有目录更新正在执行，请检查�
 trap 'rmdir "$dir/.installing"' EXIT
 trap 'exit 1' HUP INT TERM
 
-# Use the same decoder as startup before changing files or restarting.
+# Test the import against a read-only copy of the installed catalog first.
 verify() {
-    docker compose exec -T app /app/ccf-server verify-catalog "/app/releases/$1"
+    file=$1
+    shift
+    docker compose exec -T app /app/ccf-server verify-catalog "/app/releases/$file" "$@"
 }
-digest=$(verify catalog.json.next) || {
-    echo '数据包校验失败，请检查上传内容和容器版本。' >&2
+digest=$(verify catalog.json.next --against-current) || {
+    echo '数据包预检失败，未替换文件或重启应用。请检查上传内容、目录冲突和容器版本。' >&2
     exit 1
 }
 
@@ -42,7 +44,8 @@ i=0
 while [ "$i" -lt 30 ]; do
     if docker compose exec -T app wget -qO /dev/null http://127.0.0.1:8080/ready 2>/dev/null; then
         live=$(status || true)
-        if printf '%s' "$live" | grep -Fq "\"sha256\":\"$digest\""; then
+        if printf '%s' "$live" | grep -q '"state":"current"' &&
+            printf '%s' "$live" | grep -Fq "\"sha256\":\"$digest\""; then
             echo "$live"
             exit 0
         fi
