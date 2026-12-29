@@ -4,6 +4,8 @@ import { NoteEditor } from './NoteEditor'
 import { FavoriteStar } from './FavoriteStar'
 import { ExternalLink } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { useLocale } from '@/lib/locale-context'
+import { formatDomain } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 interface ConferenceListProps {
@@ -12,18 +14,20 @@ interface ConferenceListProps {
 }
 
 function ConferenceNote({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+  const { t } = useLocale()
   const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   return <div>
     {entry.note && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note}</p>}
     <button ref={trigger} type="button" hidden={editing} className="min-h-11 text-xs text-primary"
-      onClick={() => setEditing(true)}>{entry.note ? '编辑备注' : '添加备注'}</button>
+      onClick={() => setEditing(true)}>{entry.note ? t('card.editNoteTitle') : t('card.addNote')}</button>
     {editing && <NoteEditor entry={entry} deviceId={deviceId}
       onDone={() => { setEditing(false); requestAnimationFrame(() => trigger.current?.focus()) }} />}
   </div>
 }
 
 export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
+  const { locale, t } = useLocale()
   return (
     <>
       <div className="grid gap-3 md:hidden">
@@ -38,9 +42,9 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               {e.ccf_full !== e.ccf_abbr && <p className="text-sm leading-relaxed text-muted-foreground">{e.ccf_full}</p>}
             </div>
             <dl className="space-y-2 border-t pt-3 text-sm leading-relaxed">
-              {([['领域', e.ccf_domain], ['出版社', e.ccf_publisher]] as const).map(([label, value]) => value && (
+              {([[t('table.domain'), formatDomain(e.ccf_domain, locale)], [t('table.publisher'), e.ccf_publisher]] as const).map(([label, value]) => value && (
                 <div key={label} className="flex gap-3">
-                  <dt className="w-12 shrink-0 text-muted-foreground">{label}</dt>
+                  <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
                 </div>
               ))}
@@ -54,13 +58,13 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
       <table className="data-table w-full text-sm">
         <thead>
           <tr className="border-b text-left">
-            <th className="py-2 px-3 w-14 text-center font-medium text-muted-foreground text-xs">等级</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">简称</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs">全称</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">领域</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap hidden md:table-cell">出版社</th>
-            <th className="py-2 px-2 w-16 font-medium text-muted-foreground text-xs">链接</th>
-            <th className="py-2 px-2 min-w-[80px] font-medium text-muted-foreground text-xs">备注</th>
+            <th className="py-2 px-3 w-14 text-center font-medium text-muted-foreground text-xs">{t('table.level')}</th>
+            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">{t('table.abbr')}</th>
+            <th className="py-2 px-2 font-medium text-muted-foreground text-xs">{t('table.fullTitle')}</th>
+            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">{t('table.domain')}</th>
+            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap hidden md:table-cell">{t('table.publisher')}</th>
+            <th className="py-2 px-2 w-16 font-medium text-muted-foreground text-xs">{t('table.link')}</th>
+            <th className="py-2 px-2 min-w-[80px] font-medium text-muted-foreground text-xs">{t('card.note')}</th>
             <th className="py-2 px-2 w-12 text-center font-medium text-muted-foreground text-xs">★</th>
           </tr>
         </thead>
@@ -70,7 +74,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               <td className="py-2 px-3 text-center"><LevelBadge level={e.ccf_level} /></td>
               <td className="py-2 px-2"><span className="font-semibold text-xs whitespace-nowrap">{e.ccf_abbr}</span></td>
               <td className="py-2 px-2 text-xs text-muted-foreground truncate max-w-[400px]">{e.ccf_full}</td>
-              <td className="py-2 px-2 text-xs text-muted-foreground whitespace-nowrap">{e.ccf_domain}</td>
+              <td className="py-2 px-2 text-xs text-muted-foreground whitespace-nowrap">{formatDomain(e.ccf_domain, locale, locale === 'en')}</td>
               <td className="py-2 px-2 text-xs text-muted-foreground whitespace-nowrap hidden md:table-cell">{e.ccf_publisher || '-'}</td>
               <td className="py-2 px-2">
                 {e.ccf_url && (

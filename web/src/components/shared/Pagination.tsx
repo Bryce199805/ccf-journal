@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useLocale } from '@/lib/locale-context'
 
 interface PaginationProps {
   page: number
@@ -10,8 +11,9 @@ interface PaginationProps {
 }
 
 export function Pagination({ page, totalPages, total, onPageChange, pending }: PaginationProps) {
+  const { t } = useLocale()
   if (totalPages <= 1) {
-    return <div className="text-center text-xs text-muted-foreground py-3">共 {total} 条</div>
+    return <div className="text-center text-xs text-muted-foreground py-3">{t('pagination.total', { total })}</div>
   }
 
   const pages: (number | '...')[] = [1]
@@ -36,7 +38,7 @@ export function Pagination({ page, totalPages, total, onPageChange, pending }: P
         size="icon"
         className="h-11 min-w-11 w-auto px-2 sm:h-8 sm:min-w-8"
         disabled={pending || page <= 1}
-        aria-label="上一页"
+        aria-label={t('pagination.prev')}
         onClick={() => onPageChange(page - 1)}
       >
         <ChevronLeft className="h-3.5 w-3.5" />
@@ -52,7 +54,7 @@ export function Pagination({ page, totalPages, total, onPageChange, pending }: P
             size="icon"
             className="hidden h-8 min-w-8 w-auto px-2 text-xs sm:inline-flex"
             disabled={pending}
-            aria-label={`第 ${p} 页`}
+            aria-label={t('pagination.pageAria', { page: p })}
             aria-current={p === page ? 'page' : undefined}
             onClick={() => onPageChange(p as number)}
           >
@@ -65,7 +67,7 @@ export function Pagination({ page, totalPages, total, onPageChange, pending }: P
         size="icon"
         className="h-11 min-w-11 w-auto px-2 sm:h-8 sm:min-w-8"
         disabled={pending || page >= totalPages}
-        aria-label="下一页"
+        aria-label={t('pagination.next')}
         onClick={() => onPageChange(page + 1)}
       >
         <ChevronRight className="h-3.5 w-3.5" />
@@ -76,11 +78,11 @@ export function Pagination({ page, totalPages, total, onPageChange, pending }: P
         const value = Number(new FormData(event.currentTarget).get('page'))
         if (Number.isSafeInteger(value) && value >= 1 && value <= totalPages && value !== page) onPageChange(value)
       }}>
-        <label htmlFor="page-jump" className="text-muted-foreground">跳至</label>
+        <label htmlFor="page-jump" className="text-muted-foreground">{t('pagination.jumpLabel')}</label>
         <input id="page-jump" name="page" type="number" inputMode="numeric" min={1} max={totalPages} required defaultValue={page} disabled={pending} className="h-11 w-16 rounded-md border bg-background px-2 text-base tabular-nums sm:h-8 sm:text-sm" />
-        <Button type="submit" variant="outline" size="sm" disabled={pending} className="h-11 sm:h-8">跳转</Button>
+        <Button type="submit" variant="outline" size="sm" disabled={pending} className="h-11 sm:h-8">{t('pagination.jumpAction')}</Button>
       </form>
-      <span className="w-full text-center text-xs text-muted-foreground sm:ml-1 sm:w-auto">共 {total} 条</span>
+      <span className="w-full text-center text-xs text-muted-foreground sm:ml-1 sm:w-auto">{t('pagination.total', { total })}</span>
     </div>
   )
 }

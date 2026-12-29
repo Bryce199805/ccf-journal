@@ -15,6 +15,8 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { journalLabel } from '@/lib/journal'
+import { useLocale } from '@/lib/locale-context'
+import { formatZoneBadgeLabel } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -28,17 +30,18 @@ function isTop(json: string | null): boolean {
 }
 
 function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+  const { locale, t } = useLocale()
   const [editing, setEditing] = useState(false)
   return (
     <div className="flex items-center justify-center text-muted-foreground" onClick={e => e.stopPropagation()}>
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogTrigger asChild>
-          <button className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label="备注" title={entry.note || '添加备注'}>
+          <button className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label={t('card.note')} title={entry.note || t('card.addNote')}>
             <PencilLine className={entry.note ? 'size-4 text-primary' : 'size-4'} />
           </button>
         </DialogTrigger>
         <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
-          <DialogTitle className="pr-8">{journalLabel(entry)} 备注</DialogTitle>
+          <DialogTitle className="pr-8">{t('table.noteTitle', { name: journalLabel(entry, entry.ambiguous_abbr, locale) })}</DialogTitle>
           <NoteEditor entry={entry} deviceId={deviceId} onDone={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
@@ -55,9 +58,10 @@ interface JournalTableProps {
 }
 
 export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps) {
+  const { locale, t } = useLocale()
   return (
     <div className="min-w-0 rounded-xl border bg-card">
-      <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">左右滑动查看完整表格，点击条目查看详情。</p>
+      <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">{t('table.scrollHint')}</p>
       <Table className="data-table min-w-[68rem] table-fixed">
         <colgroup>
           <col className="w-24" />
@@ -75,18 +79,18 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
         </colgroup>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead className="text-center">目录等级</TableHead>
-            <TableHead>简称</TableHead>
-            <TableHead>全称</TableHead>
-            <TableHead>领域</TableHead>
-            <TableHead className="text-center">中科院</TableHead>
-            <TableHead className="text-center">新锐</TableHead>
-            <TableHead className="text-center">TOP</TableHead>
-            <TableHead className="text-center">JCR</TableHead>
+            <TableHead className="text-center">{t('table.catalogTier')}</TableHead>
+            <TableHead>{t('table.abbr')}</TableHead>
+            <TableHead>{t('table.fullTitle')}</TableHead>
+            <TableHead>{t('table.domain')}</TableHead>
+            <TableHead className="text-center">{t('table.cas')}</TableHead>
+            <TableHead className="text-center">{t('table.xinrui')}</TableHead>
+            <TableHead className="text-center">{t('table.top')}</TableHead>
+            <TableHead className="text-center">{t('table.jcr')}</TableHead>
             <TableHead className="text-center">IF</TableHead>
             <TableHead className="text-center">CS</TableHead>
             <TableHead className="text-center">H</TableHead>
-            <TableHead className="text-center">个人操作</TableHead>
+            <TableHead className="text-center">{t('table.actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -94,7 +98,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
             const cas = extractZone(e.cas2025)
             const xin = extractZone(e.xinrui)
             const top = isTop(e.cas2025)
-            const displayName = e.journal_abbr || e.ccf_abbr || e.name || '未命名期刊'
+            const displayName = e.journal_abbr || e.ccf_abbr || e.name || t('common.unnamedJournal')
             const displayFullName = e.ccf_full || e.name || ''
             return (
               <TableRow
@@ -103,11 +107,11 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 onClick={() => onSelect(e.id)}
               >
                 <TableCell className="text-center">
-                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{e.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>}
+                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{e.catalog_source === 'historical_ccf' ? t('common.historicalCCF') : t('common.nonCCF')}</Badge>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">
-                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
+                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e, e.ambiguous_abbr, locale)} aria-label={t('card.viewDetailAria', { name: journalLabel(e, e.ambiguous_abbr, locale) })} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
                   </div>
                   {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}
                   <CompareButton entry={e} />
@@ -117,9 +121,9 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell className="text-center">{cas ? <ZoneBadge zone={cas} variant="cas" /> : '-'}</TableCell>
                 <TableCell className="text-center">{xin ? <ZoneBadge zone={xin} variant="xinrui" /> : '-'}</TableCell>
                 <TableCell className="text-center">{top ? <TopBadge /> : '-'}</TableCell>
-                <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e)}>
-                  {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">所选学科 {e.subject_quartile}</div>}
-                  {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status) || '-'}
+                <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e, locale)}>
+                  {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">{formatZoneBadgeLabel(e.subject_quartile, 'subject_jcr', locale)}</div>}
+                  {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status, locale) || '-'}
                 </TableCell>
                 <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
                 <TableCell data-tone="emerald" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>

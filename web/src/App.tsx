@@ -2,6 +2,8 @@ import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { ApiError, SESSION_EXPIRED } from '@/api/client'
 import { ThemeProvider } from '@/lib/theme-provider'
+import { LocaleProvider } from '@/lib/locale-provider'
+import { useLocale } from '@/lib/locale-context'
 import { useDeviceId } from '@/hooks/use-device-id'
 import { useDebounce } from '@/hooks/use-debounce'
 import { useEntries } from '@/hooks/use-entries'
@@ -29,6 +31,7 @@ const TagManager = lazy(() => import('@/components/tags/TagManager').then(module
 
 function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
   const deviceId = useDeviceId()
+  const { t } = useLocale()
   const queryClient = useQueryClient()
   const { user, isAuthenticated, login, register, logout } = auth
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -104,8 +107,8 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
       />
       {auth.expired && (
         <div role="alert" className="border-b bg-muted px-4 py-3 text-center text-sm">
-          登录已过期。{user ? '请重新登录原账号，再重试未完成的操作。' : '当前为游客模式。'}
-          <button className="ml-2 font-medium text-primary underline" onClick={() => setAuthOpen(true)}>重新登录</button>
+          {t('app.sessionExpired')}{user ? t('app.sessionExpiredUser') : t('app.sessionExpiredGuest')}
+          <button className="ml-2 font-medium text-primary underline" onClick={() => setAuthOpen(true)}>{t('app.relogin')}</button>
         </div>
       )}
       <FilterBar
@@ -145,7 +148,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
           </NoteScope>
         </main>
       </OpenTagManager>
-      <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">正在加载…</p>}>
+      <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">{t('app.loading')}</p>}>
         {libraryOpen && <FilterLibrary historyKey={historyKey} filter={filter} restore={updateFilter} search={handleSearchChange}
           view={openEntry} close={() => setLibraryOpen(false)} />}
         {entryId !== null && <DetailDialog
@@ -184,14 +187,29 @@ function SessionCatalog({ auth }: { auth: ReturnType<typeof useAuth> }) {
   return <QueryClientProvider client={queryClient}><AppContent auth={auth} /></QueryClientProvider>
 }
 
+function AppShell({ auth }: { auth: ReturnType<typeof useAuth> }) {
+  const { t } = useLocale()
+  if (auth.verificationFailed) {
+    return (
+      <div role="alert" className="p-4">
+        {t('app.authVerifyFailed')}<button className="ml-2 text-primary underline" onClick={() => window.location.reload()}>{t('common.retry')}</button>
+      </div>
+    )
+  }
+  if (auth.isLoading) {
+    return <p role="status" className="p-4">{t('app.checkingAuth')}</p>
+  }
+  return <SessionCatalog key={auth.session} auth={auth} />
+}
+
 function App() {
   const auth = useAuth()
   return (
-    <ThemeProvider>
-      {auth.verificationFailed ? <div role="alert" className="p-4">
-        暂时无法确认登录状态。<button className="text-primary" onClick={() => window.location.reload()}>重试</button>
-      </div> : auth.isLoading ? <p role="status" className="p-4">正在确认登录状态…</p> : <SessionCatalog key={auth.session} auth={auth} />}
-    </ThemeProvider>
+    <LocaleProvider>
+      <ThemeProvider>
+        <AppShell auth={auth} />
+      </ThemeProvider>
+    </LocaleProvider>
   )
 }
 

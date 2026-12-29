@@ -15,6 +15,23 @@
         document.documentElement.classList.toggle('dark', dark);
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         document.querySelector('meta[name="theme-color"]').content = dark ? '#0f1218' : '#f3f6fb';
+        let lang = '';
+        try {
+          const param = new URLSearchParams(location.search).get('lang');
+          if (param === 'zh' || param === 'en') lang = param;
+        } catch {}
+        if (!lang) {
+          try {
+            const saved = localStorage.getItem('ccf_lang');
+            if (saved === 'zh' || saved === 'en') lang = saved;
+          } catch {}
+        }
+        if (!lang) {
+          const nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          lang = /^zh\b/i.test(nav) ? 'zh' : 'en';
+        }
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.title = lang === 'en' ? 'CCF Recommended Directory' : 'CCF 推荐期刊会议目录';
       })();
     </script>
     <title>CCF 推荐期刊会议目录</title>

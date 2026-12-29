@@ -40,16 +40,17 @@ async function request<T>(url: URL, method: string, body?: unknown, signal?: Abo
   return res.json()
 }
 
-export async function downloadFavorites(deviceId: string) {
+export async function downloadFavorites(deviceId: string, locale: 'zh' | 'en' = 'zh') {
   const url = new URL('/api/favorites/export', window.location.origin)
   url.searchParams.set('device_id', deviceId)
+  if (locale === 'en') url.searchParams.set('lang', 'en')
   const token = sessionToken
   const response = await requestResponse(url, 'GET')
   const file = await response.blob()
   if (token !== sessionToken || token !== localStorage.getItem('ccf_token')) throw new ApiError(409)
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
-  link.download = 'ccf-favorites.xlsx'
+  link.download = locale === 'en' ? 'ccf-favorites-en.xlsx' : 'ccf-favorites.xlsx'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
 }

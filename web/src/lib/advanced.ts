@@ -1,15 +1,23 @@
 import type { Advanced } from '@/api/types'
+import { translate, type Locale } from './i18n'
+import { formatZoneNumber } from './i18n-data'
 
 export const ranges = [
-  { name: '影响因子', min: 'min_if', max: 'max_if', limit: 10000, step: 'any' },
-  { name: '年发文量', min: 'min_articles', max: 'max_articles', limit: 100000000, step: 1 },
-  { name: '自引率 (%)', min: 'min_self', max: 'max_self', limit: 100, step: 'any' },
+  { name: '影响因子', labelKey: 'advanced.if', min: 'min_if', max: 'max_if', limit: 10000, step: 'any' },
+  { name: '年发文量', labelKey: 'advanced.articles', min: 'min_articles', max: 'max_articles', limit: 100000000, step: 1 },
+  { name: '自引率 (%)', labelKey: 'advanced.selfCite', min: 'min_self', max: 'max_self', limit: 100, step: 'any' },
 ] as const
 
 export const options = {
   sci_type: { SCIE: 'SCIE', ESCI: 'ESCI' },
   oa: { Yes: 'OA', No: '非 OA', Hybrid: 'Hybrid' },
   xinrui_zone: { '1区': '1区', '2区': '2区', '3区': '3区', '4区': '4区' },
+}
+
+export function advancedOptionLabel(key: keyof typeof options, value: string, locale: Locale = 'zh'): string {
+  if (key === 'oa' && value === 'No') return locale === 'en' ? 'Non-OA' : '非 OA'
+  if (key === 'xinrui_zone') return formatZoneNumber(value, locale)
+  return options[key][value as keyof (typeof options)[typeof key]] || value
 }
 
 export const advancedKeys = [
@@ -41,17 +49,17 @@ export function readAdvanced(params: URLSearchParams | FormData): Advanced {
   return result
 }
 
-export function advancedLabels(f: Advanced) {
+export function advancedLabels(f: Advanced, locale: Locale = 'zh') {
   const labels: { label: string; keys: (keyof Advanced)[] }[] = []
   if (f.sci_type) labels.push({ label: f.sci_type, keys: ['sci_type'] })
-  if (f.oa) labels.push({ label: options.oa[f.oa as keyof typeof options.oa], keys: ['oa'] })
-  if (f.xinrui_zone) labels.push({ label: '新锐 ' + f.xinrui_zone, keys: ['xinrui_zone'] })
-  if (f.publisher) labels.push({ label: '出版商 ' + f.publisher, keys: ['publisher'] })
-  if (f.subject) labels.push({ label: 'JIF ' + f.subject, keys: ['subject'] })
-  if (f.max_weeks) labels.push({ label: '审稿 ≤ ' + f.max_weeks + ' 周', keys: ['max_weeks'] })
-  for (const { name, min, max } of ranges) {
+  if (f.oa) labels.push({ label: advancedOptionLabel('oa', f.oa, locale), keys: ['oa'] })
+  if (f.xinrui_zone) labels.push({ label: translate(locale, 'advanced.labelXinrui', { value: formatZoneNumber(f.xinrui_zone, locale) }), keys: ['xinrui_zone'] })
+  if (f.publisher) labels.push({ label: translate(locale, 'advanced.labelPublisher', { value: f.publisher }), keys: ['publisher'] })
+  if (f.subject) labels.push({ label: translate(locale, 'advanced.labelSubject', { value: f.subject }), keys: ['subject'] })
+  if (f.max_weeks) labels.push({ label: translate(locale, 'advanced.labelMaxWeeks', { value: f.max_weeks }), keys: ['max_weeks'] })
+  for (const { labelKey, min, max } of ranges) {
     const a = f[min], b = f[max]
-    if (a || b) labels.push({ label: name + ' ' + (a && b ? a + '–' + b : a ? '≥ ' + a : '≤ ' + b), keys: [min, max] })
+    if (a || b) labels.push({ label: translate(locale, labelKey) + ' ' + (a && b ? a + '–' + b : a ? '≥ ' + a : '≤ ' + b), keys: [min, max] })
   }
   return labels
 }
