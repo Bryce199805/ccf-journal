@@ -42,7 +42,12 @@ function buildBundle(data, now = new Date()) {
     journalCatalog: data.journalCatalog,
     retiredJournalIdentities: data.retiredJournalIdentities,
     rejectedNonCCF: rejected,
-    journals: data.journals.map(row => ({ ...pick(row, FIELDS), casPartitions: availableCASPartitions(row) })),
+    journals: data.journals.map(row => ({
+      ...pick(row, FIELDS), casPartitions: availableCASPartitions(row),
+      ...(row.impactFactorReview && {
+        impactFactorReview: pick(row.impactFactorReview, ['edition', 'checkedAt', 'sourceUrl', 'previous']),
+      }),
+    })),
     conferences: data.conferences.map(row => pick(row, ['domain', 'level', 'abbr', 'full', 'publisher', 'url'])),
   };
   const ccf = payload.journals.filter(row => row.isCCF).length;

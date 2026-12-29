@@ -9,7 +9,8 @@ const { buildBundle, writeBundle } = require('./bundle_catalog');
 const data = {
   journalCatalogComplete: true, journalCatalog: { pdfAudit: { uniqueJournalTitles: 1 } },
   journals: [
-    { isCCF: true, journalid: '1', journalAbbr: 'Q', metricsAudit: { internal: true }, cookie: 'excluded' },
+    { isCCF: true, journalid: '1', journalAbbr: 'Q', metricsAudit: { internal: true }, cookie: 'excluded',
+      impactFactorReview: { edition: 2026, previous: 1.2, notes: 'excluded' } },
     { isCCF: false, journalid: '2', name: 'A & B', lastScrapeError: 'excluded' },
   ],
   conferences: [{ full: 'Conference', internal: 'excluded' }],
@@ -26,6 +27,7 @@ test('single-file bundle contains only catalog fields, counts and a verifiable p
   assert.equal(sha256, createHash('sha256').update(JSON.stringify(payload)).digest('hex'));
   assert.deepEqual(counts, { journals: 2, ccf: 1, nonCCF: 1, conferences: 1, retirements: 1 });
   assert.deepEqual(payload.rejectedNonCCF, ['3']);
+  assert.deepEqual(payload.journals[0].impactFactorReview, { edition: 2026, previous: 1.2 });
   assert.doesNotMatch(text, /excluded|metricsAudit/);
   assert.deepEqual(fs.readdirSync(dir), ['catalog.json']);
 });

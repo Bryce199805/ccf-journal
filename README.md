@@ -354,6 +354,20 @@ npm --prefix scraper run bundle:data
 
 本地补充文件 `data/letpub_full.json.partitions.json` 绑定正式快照摘要。导入和打包只合并与当前快照一致的补充信息，保留原始影响因子、JCR、采集日期及其他指标。正式快照更新后应重新核对。服务器仍然只需单文件包。
 
+### 单独复核年度影响因子
+
+`npm --prefix scraper run audit:metrics` 离线检查本地的 `data/letpub_full.json.metrics.json`。与分区补充文件一样，它仅适用于同一份原始快照。打包时会核对刊名、刊号、来源、时间和两个来源的数值。已有登录核对结果与公开页冲突时停止合并。只有本地原值与上版对照值一致时才展示上版 IF。补充 IF 不改变整条记录的采集日期。
+
+新一轮核对时，在本地准备含 `snapshot` 和 `records` 的 JSON，字段示例见 [核对测试](scraper/lib/metric_evidence.test.js)。每项包括公开详情 `page`、另一来源的年度数据 `annual` 和核对时间 `checkedAt`。缺失的电子刊号需额外提供 OpenAlex 双刊号证据。仅在已纠正身份且没有旧指标时允许补入首次详情和两处来源一致的 JIF 排名。
+
+```bash
+npm --prefix scraper run audit:metrics -- --from=/path/to/review.json
+npm --prefix scraper run audit:metrics -- --from=/path/to/review.json --apply
+npm --prefix scraper run bundle:data
+```
+
+第一条只检查候选文件，第二条替换本地补充文件。快照、原始证据、差异报告和补充文件均留在本地。远端使用生成的 `data/releases/catalog.json`。
+
 ### 新增期刊数据校对
 
 校对记录和已发布的补全见 [数据校对进度](docs/data-audit-progress.md)，逐字段来源保存在

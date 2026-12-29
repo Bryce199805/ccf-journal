@@ -3,6 +3,7 @@
 const { createHash } = require('node:crypto');
 const { snapshotDigest } = require('./lib/snapshot_digest');
 const { applyEvidence } = require('./lib/partition_evidence');
+const { applyMetricReview } = require('./lib/metric_evidence');
 const fs = require('fs');
 const path = require('path');
 const { journalFields } = require('./lib/journal_fields');
@@ -20,6 +21,8 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
         retiredJournalIdentities: identityCorrections.retiredJournalIdentities || [],
         journals: (journalCatalog ? mergeJournalCatalog(snapshots, journalCatalog) : snapshots).map(j => ({
             ...j,
+            // Review metadata must come from a verified supplement for this snapshot.
+            impactFactorReview: undefined,
             ...journalAbbreviation(j),
             ...journalFields(j, identityCorrections.records),
             // Existing datasets predate source metadata and contain CCF journals.
@@ -53,13 +56,21 @@ function loadCatalog(metricsFile, conferencesFile) {
     const identityCorrections = fs.existsSync(correctionsFile)
         ? JSON.parse(fs.readFileSync(correctionsFile, 'utf8')) : {};
     let journals = letpubData;
+    const snapshot = snapshotDigest(letpubData);
     const evidenceFile = metricsFile + '.partitions.json';
     if (fs.existsSync(evidenceFile)) {
         const overlay = JSON.parse(fs.readFileSync(evidenceFile, 'utf8'));
-        if (overlay.snapshot === snapshotDigest(letpubData)) journals = applyEvidence(letpubData, overlay);
+        if (overlay.snapshot === snapshot) journals = applyEvidence(letpubData, overlay);
         else console.warn('Ignoring partition supplement for an older metrics snapshot');
     }
     const importData = buildImportData(journals, conferencesData, journalCatalog, identityCorrections);
+    const reviewFile = metricsFile + '.metrics.json';
+    if (fs.existsSync(reviewFile)) {
+        const review = JSON.parse(fs.readFileSync(reviewFile, 'utf8'));
+        if (review.snapshot === snapshot) {
+            importData.journals = applyMetricReview(importData.journals, review, snapshot, identityCorrections.records);
+        } else console.warn('Ignoring metric review for an older metrics snapshot');
+    }
     const metadataFile = process.env.CCF_METADATA_FILE || path.join(__dirname, '..', 'data', 'ccf_catalog_meta.json');
     const metadata = JSON.parse(fs.readFileSync(metadataFile, 'utf8'));
     verifyCatalog(importData.journals, metadata.pdfAudit);
@@ -71,7 +82,7 @@ function loadCatalog(metricsFile, conferencesFile) {
     const retirementsFile = metricsFile + '.retirements.json';
     if (fs.existsSync(retirementsFile)) {
         const manifest = JSON.parse(fs.readFileSync(retirementsFile, 'utf8'));
-        const ids = manifest[snapshotDigest(letpubData)];
+        const ids = manifest[snapshot];
         if (!Array.isArray(ids)) throw new Error('Retirements and metrics are from different publications');
         importData.rejectedNonCCF = ids;
     }
