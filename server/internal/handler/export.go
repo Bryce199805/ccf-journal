@@ -190,10 +190,10 @@ func favoritesWorkbook(items []model.EntryListItem, langs ...string) ([]byte, er
 		fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, col.idx, col.idx, col.width)
 	}
 	sheet.WriteString("</cols><sheetData>")
-	headers := []any{"类型", "简称", "全称", "CCF 领域与等级", "ISSN", "eISSN", "出版商", "收录索引", "中科院 2025", "中科院 TOP", "新锐 2026", "最高 JCR", "影响因子", "CiteScore", "H-index", "年发文量", "LetPub 评分", "投稿状态", "标签", "备注", "LetPub 链接", "数据更新时间"}
+	headers := []any{"类型", "简称", "全称", "CCF 领域与等级", "ISSN", "eISSN", "出版商", "收录索引", "中科院 2025", "中科院 TOP", "新锐 2026", "JCR 分区", "影响因子", "CiteScore", "H-index", "年发文量", "LetPub 评分", "投稿状态", "标签", "备注", "LetPub 链接", "数据更新时间"}
 	sheetName := "收藏"
 	if english {
-		headers = []any{"Type", "Abbr", "Full Title", "CCF Domain & Tier", "ISSN", "eISSN", "Publisher", "Index", "CAS 2025", "CAS TOP", "Xinrui 2026", "Best JCR", "Impact Factor", "CiteScore", "H-index", "Annual Articles", "LetPub Score", "Submission Status", "Tags", "Notes", "LetPub URL", "Data Updated"}
+		headers = []any{"Type", "Abbr", "Full Title", "CCF Domain & Tier", "ISSN", "eISSN", "Publisher", "Index", "CAS 2025", "CAS TOP", "Xinrui 2026", "JCR Quartile", "Impact Factor", "CiteScore", "H-index", "Annual Articles", "LetPub Score", "Submission Status", "Tags", "Notes", "LetPub URL", "Data Updated"}
 		sheetName = "Favorites"
 	}
 	sheetRow(&sheet, 1, headers)

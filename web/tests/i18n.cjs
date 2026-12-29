@@ -92,7 +92,7 @@ async function main() {
     await page.getByText('Zhejiang University Press').waitFor()
     await page.getByText('CAS Zone 1').first().waitFor()
     await page.getByText('Xinrui Zone 1').first().waitFor()
-    await page.getByText('Best JCR Q1').first().waitFor()
+    await page.getByText('JCR Q1').first().waitFor()
     await page.getByText('Updated 2026-12-27').waitFor()
     assert.equal(await page.evaluate(() => /[\u4e00-\u9fff]/.test(document.body.innerText)), false, 'visible EN page must contain zero CJK text')
     assert.equal(await page.locator('[aria-label="TPAMI submission status"] option[value="审稿中"]').textContent(), 'Under Review')

@@ -180,7 +180,7 @@ export function formatZoneBadgeLabel(
   if (variant === 'jcr') {
     if (!n) return zone
     if (short) return `JCR Q${n}`
-    return locale === 'en' ? `Best JCR Q${n}` : `最高 JCR Q${n}`
+    return `JCR Q${n}`
   }
   if (variant === 'subject_jcr') {
     const q = n ? `Q${n}` : zone
