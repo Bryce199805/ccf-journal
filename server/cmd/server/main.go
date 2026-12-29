@@ -17,6 +17,17 @@ import (
 )
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "verify-catalog" {
+		if len(os.Args) != 3 {
+			log.Fatal("usage: ccf-server verify-catalog FILE")
+		}
+		digest, err := dbpkg.CheckRelease(os.Args[2])
+		if err != nil {
+			log.Fatalf("Invalid catalog: %v", err)
+		}
+		fmt.Println(digest)
+		return
+	}
 	dbPath := os.Getenv("DB_PATH")
 	if dbPath == "" {
 		dbPath = "./data/ccf.db"
@@ -65,12 +76,15 @@ func main() {
 	if importPath == "" {
 		importPath = "./db/import_data.json"
 	}
-	if err := dbpkg.ImportFromJSON(db, importPath); err != nil {
+	catalog, syncErr := dbpkg.SyncCatalog(db, importPath, os.Getenv("CATALOG_RELEASE_PATH"))
+	if syncErr != nil {
 		var available bool
 		if queryErr := db.QueryRow("SELECT EXISTS(SELECT 1 FROM entries WHERE type='journal' AND is_ccf=1)").Scan(&available); queryErr != nil || !available {
-			log.Fatalf("Cannot initialize catalog: %v", err)
+			log.Fatalf("Cannot initialize catalog: %v", syncErr)
 		}
-		log.Printf("Catalog update failed; serving previous catalog: %v", err)
+		log.Printf("Catalog update failed; serving previous catalog: %v", syncErr)
+	} else if catalog.Active != nil {
+		log.Printf("Active catalog %s (%d journals)", catalog.Active.SHA256, catalog.Active.Counts.Journals)
 	}
 
 	// Setup Gin
@@ -94,6 +108,15 @@ func main() {
 
 	// API routes
 	h := handler.New(db)
+	h.CatalogStale = syncErr != nil
+	r.GET("/api/catalog/status", func(c *gin.Context) {
+		c.Header("Cache-Control", "no-store")
+		status := 200
+		if syncErr != nil {
+			status = 503
+		}
+		c.JSON(status, catalog)
+	})
 	api := r.Group("/api")
 	api.Use(middleware.AuthMiddleware())
 	h.RegisterRoutes(api)

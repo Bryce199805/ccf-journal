@@ -223,6 +223,7 @@ func splitMulti(s string) []string {
 
 // Stats represents database statistics
 type Stats struct {
+	CatalogStale     bool            `json:"catalog_stale,omitempty"`
 	Subjects         []string        `json:"subjects"`
 	JournalCatalog   json.RawMessage `json:"journal_catalog,omitempty"`
 	TotalJournals    int             `json:"total_journals"`

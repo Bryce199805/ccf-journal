@@ -15,15 +15,14 @@ COPY scraper/import_data.js scraper/journal_abbr_overrides.json /catalog/scraper
 COPY scraper/ccf_title_aliases.json /catalog/scraper/ccf_title_aliases.json
 COPY scraper/ccf_identity_hints.json /catalog/scraper/ccf_identity_hints.json
 COPY scraper/lib/journal_fields.js scraper/lib/journal_abbreviations.js scraper/lib/catalog_merge.js scraper/lib/identity.js scraper/lib/snapshot_digest.js /catalog/scraper/lib/
-COPY data/all_journals_correct.json /catalog/data/all_journals_correct.json
-COPY data/ccf_catalog_meta.json /catalog/data/ccf_catalog_meta.json
-COPY data/journal_identity_corrections.json /catalog/data/journal_identity_corrections.json
-COPY data/letpub_full.json* /catalog/data/
-COPY data/all_conferences_correct.json /catalog/data/all_conferences_correct.json
-RUN node /catalog/scraper/import_data.js \
-    /catalog/data/letpub_full.json \
-    /catalog/data/all_conferences_correct.json \
-    /catalog/import_data.json
+# .dockerignore limits this directory to catalog sources. A clean clone
+# can run entirely from the read-only release mount without raw snapshots.
+COPY data/ /catalog/data/
+RUN mkdir -p /catalog/db && \
+    if [ -f /catalog/data/letpub_full.json ] && [ -f /catalog/data/all_conferences_correct.json ]; then \
+        node /catalog/scraper/import_data.js /catalog/data/letpub_full.json \
+            /catalog/data/all_conferences_correct.json /catalog/db/import_data.json; \
+    fi
 
 # Stage 3: Build Go server
 FROM golang:1.22-alpine AS go-builder
@@ -50,7 +49,7 @@ COPY --from=go-builder /ccf-server /app/ccf-server
 
 # Copy database files
 COPY server/db/schema.sql /app/db/schema.sql
-COPY --from=catalog-builder /catalog/import_data.json /app/db/import_data.json
+COPY --from=catalog-builder /catalog/db/ /app/db/
 
 # Copy React build output as the frontend
 COPY --from=frontend-builder /web/dist/ /app/frontend/

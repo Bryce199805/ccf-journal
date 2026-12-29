@@ -41,19 +41,9 @@ function verifyCatalog(journals, audit) {
         digest !== audit.relationsSha256) throw new Error('Official catalog differs from the audited relations');
 }
 
-function main() {
-    console.log('Importing data...');
-    console.log('LetPub file:', LETPUB_FILE);
-    console.log('Conferences file:', CONFERENCES_FILE);
-
-    // Load data
-    const letpubData = JSON.parse(fs.readFileSync(LETPUB_FILE, 'utf8'));
-    const conferencesData = JSON.parse(fs.readFileSync(CONFERENCES_FILE, 'utf8'));
-
-    console.log(`LetPub entries: ${letpubData.length}`);
-    const confEntries = Object.entries(conferencesData).flatMap(([domain, entries]) => entries);
-    console.log(`Conference entries: ${confEntries.length}`);
-
+function loadCatalog(metricsFile, conferencesFile) {
+    const letpubData = JSON.parse(fs.readFileSync(metricsFile, 'utf8'));
+    const conferencesData = JSON.parse(fs.readFileSync(conferencesFile, 'utf8'));
     // Generate a JSON file that the Go server can import directly
     const catalogFile = process.env.CCF_SOURCE_FILE || path.join(__dirname, '..', 'data', 'all_journals_correct.json');
     const journalCatalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
@@ -69,13 +59,18 @@ function main() {
     }
     importData.journalCatalog = metadata;
     importData.journalCatalogComplete = true;
-    const retirementsFile = LETPUB_FILE + '.retirements.json';
+    const retirementsFile = metricsFile + '.retirements.json';
     if (fs.existsSync(retirementsFile)) {
         const manifest = JSON.parse(fs.readFileSync(retirementsFile, 'utf8'));
         const ids = manifest[snapshotDigest(letpubData)];
         if (!Array.isArray(ids)) throw new Error('Retirements and metrics are from different publications');
         importData.rejectedNonCCF = ids;
     }
+    return { importData, journalCatalog };
+}
+
+function main() {
+    const { importData } = loadCatalog(LETPUB_FILE, CONFERENCES_FILE);
     fs.mkdirSync(path.dirname(OUTPUT_FILE), { recursive: true });
     fs.writeFileSync(OUTPUT_FILE, JSON.stringify(importData, null, 2));
     console.log(`Generated import JSON: ${OUTPUT_FILE}`);
@@ -84,4 +79,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { buildImportData, verifyCatalog };
+module.exports = { buildImportData, loadCatalog, verifyCatalog };

@@ -13,6 +13,7 @@ import (
 )
 
 type Handler struct {
+	CatalogStale bool
 	entryRepo    *repository.EntryRepo
 	favoriteRepo *repository.FavoriteRepo
 	noteRepo     *repository.NoteRepo
@@ -128,6 +129,7 @@ func (h *Handler) GetStats(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	stats.CatalogStale = h.CatalogStale
 	c.JSON(http.StatusOK, stats)
 }
 

@@ -31,6 +31,9 @@ export function Header({ filter, favCount, isAuthenticated, username, onToggleFa
 
   return (
     <header className="site-header relative sm:sticky sm:top-0 z-40 border-b bg-card/95 backdrop-blur-xl supports-[backdrop-filter]:bg-card/85">
+      {stats?.catalog_stale && <p role="alert" className="border-b bg-muted px-4 py-2 text-center text-xs">
+        本次目录更新失败，正在使用上一次成功导入的数据。
+      </p>}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap sm:py-2">
         <div className="flex min-w-0 items-center gap-3 pr-12 sm:pr-0">
           <div className="min-w-0">

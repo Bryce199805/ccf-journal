@@ -372,6 +372,10 @@ func ImportFromJSON(db *sql.DB, path string) error {
 		return fmt.Errorf("failed to parse import file: %w", err)
 	}
 
+	return importCatalog(db, importData, nil)
+}
+
+func importCatalog(db *sql.DB, importData ImportData, release *ReleaseInfo) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -539,6 +543,11 @@ func ImportFromJSON(db *sql.DB, path string) error {
 
 	if len(importData.JournalCatalog) > 0 && string(importData.JournalCatalog) != "null" {
 		if _, err := tx.Exec("INSERT INTO catalog_metadata(key, value) VALUES ('journal_catalog', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value WHERE value IS NOT excluded.value", string(importData.JournalCatalog)); err != nil {
+			return err
+		}
+	}
+	if release != nil {
+		if err := saveRelease(tx, release, seenJournals); err != nil {
 			return err
 		}
 	}

@@ -95,6 +95,7 @@ export interface PaginatedResponse {
 }
 
 export interface StatsResponse {
+  catalog_stale?: boolean
   subjects?: string[]
   journal_catalog?: { edition: string; publishedAt: string; officialAnnouncement: string }
   total_journals: number

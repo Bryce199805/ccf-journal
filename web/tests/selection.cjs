@@ -9,6 +9,7 @@ async function main() {
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
+    let stale = false
     const entries = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
       ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
@@ -21,7 +22,7 @@ async function main() {
         const body = req.postDataJSON()
         entries[body.entry_id - 1].submission_status = body.status
       }
-      if (url.pathname === '/api/stats') json = { subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
+      if (url.pathname === '/api/stats') json = { catalog_stale: stale, subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
       if (url.pathname === '/api/entries') json = {
         data: entries.map(e => url.searchParams.get('subject') ? { ...e, subject_quartile: 'Q3', wos_zone: '1区' } : e),
         total: 5, page: 1, total_pages: 1,
@@ -137,6 +138,10 @@ async function main() {
     await button('保存当前筛选').waitFor()
     assert.equal(await button('备选').count(), 0)
     console.log('PASS saved filters, search and reading history, clear and per-device storage')
+    stale = true
+    await page.reload()
+    await page.getByRole('alert').filter({ hasText: '本次目录更新失败' }).waitFor()
+    console.log('PASS visible stale catalog warning')
     assert.deepEqual(errors, [])
   } finally { await browser.close() }
 }

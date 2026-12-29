@@ -12,12 +12,14 @@ services:
       - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-8080}:8080"
     volumes:
       - ./docker/data:/app/data
+      - ./data/releases:/app/releases:ro
     environment:
       DB_PATH: /app/data/ccf.db
       PORT: "8080"
       FRONTEND_DIR: /app/frontend
       SCHEMA_PATH: /app/db/schema.sql
       IMPORT_PATH: /app/db/import_data.json
+      CATALOG_RELEASE_PATH: /app/releases/catalog.json
       JWT_SECRET_FILE: /app/data/jwt_secret
       GIN_MODE: release
       TZ: "${TZ:-Asia/Shanghai}"

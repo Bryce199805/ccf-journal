@@ -102,21 +102,28 @@ npm run dev
 
 ## Docker 部署
 
-服务器只需安装 Docker 和 Docker Compose，并在仓库根目录准备以下数据文件：
+### 本地生成数据包
 
-- `data/all_journals_correct.json`：完整官方 CCF 期刊目录
-- `data/ccf_catalog_meta.json`：目录版本与来源
-- `data/letpub_full.json`：LetPub 指标与 Non-CCF 期刊
-- `data/all_conferences_correct.json`：现有会议目录
+在有正式快照的本机仓库根目录执行以下命令。打包只读取本地文件，不会采集数据或修改正式快照。
 
-随后从仓库根目录执行：
+```bash
+npm --prefix scraper run bundle:data
+```
+
+命令读取 `data/letpub_full.json`、与快照匹配的退出名单（若已发布）、官方期刊目录和现有会议目录，校验后原子生成 **`data/releases/catalog.json`**，并输出内容摘要和条目数。只需将此文件传到服务器仓库的 **`data/releases/`** 目录。该目录已从 Git 和镜像构建上下文中排除，上传时请保持文件字节不变。
+
+### 首次部署或首次切换到单文件更新
+
+服务器安装 Docker 和 Docker Compose，更新代码后在仓库根目录执行 `mkdir -p data/releases`，上传本地包为 `data/releases/catalog.json`，然后执行以下命令。已有部署建议先备份用户数据库和密钥，首次启动会自动迁移投稿记录。
 
 ```bash
 docker compose up -d --build
+docker compose exec -T app wget -qO - http://127.0.0.1:8080/api/catalog/status
 ```
 
-Compose 会自动构建前端和后端、把数据转换为服务端导入格式，并在首次启动时自动生成 JWT
-签名密钥。SQLite 数据库和密钥都持久化在 `docker/data/`，更新镜像或重启容器不会丢失。
+状态为 `current` 且 `active.sha256` 与本地打包输出一致时，说明新包已生效。首次启动会生成 JWT 密钥。SQLite 数据库和密钥均持久化在 `docker/data/`，更新目录时不要复制或替换该目录。
+未切换过的旧部署可继续使用构建时提供的 `data/letpub_full.json` 和 `data/all_conferences_correct.json`，对应状态为 `legacy`。启用单文件包后若挂载丢失，服务保留已导入版本。
+
 默认监听所有网卡的 8080 端口，可直接通过 `http://服务器IP:8080` 访问。
 
 端口、监听地址和时区均为可选配置；默认值已经可以直接使用。如需修改，复制
@@ -136,9 +143,24 @@ docker compose restart
 docker compose down
 ```
 
-更新程序时只需拉取代码并重新执行 `docker compose up -d --build`。更新期刊数据时，替换上述
-JSON 文件后执行同一命令即可。用户、收藏和笔记位于 `docker/data/ccf.db`，不会由代码或
-期刊数据自动同步；迁移服务器时可按需手动复制整个 `docker/data/` 目录。
+### 后续仅更新数据
+
+在本地重新打包，将生成的单个文件**上传为**服务器仓库下的 `data/releases/catalog.json.next`。上传完成后在服务器仓库根目录运行以下命令。
+
+```bash
+sh docker/apply-catalog.sh
+```
+
+脚本会保留上一份生效的包、原子替换文件、重启应用并核对实际版本。只更新数据无需重新构建镜像。程序升级仍运行 `docker compose up -d --build`。
+
+服务会核对数据包摘要、条目数、官方期刊关系和退出名单。校验失败时事务回滚，有旧目录的服务继续响应 `/ready`，页面提示更新失败，`/api/catalog/status` 返回 HTTP 503 和 `stale`。空库无法导入时启动失败。此时可重新上传正确包，或在有上一版本备份时执行以下命令。
+
+```bash
+cp -p data/releases/catalog.previous.json data/releases/catalog.json.next
+sh docker/apply-catalog.sh
+```
+
+回退仅更新目录。已退出的期刊转为历史条目，已有收藏、标签、投稿状态和备注仍与原条目关联。摘要用于检查内容完整性，请通过可信渠道传输数据包。
 
 若需要域名和 HTTPS，可让宿主机 Nginx 反向代理 `127.0.0.1:8080`。
 
@@ -301,7 +323,7 @@ FORCE_REFRESH=1 npm run scrape
 校验、不能发布。旧 journalid/ISSN 仅作为查找提示，详情名称和 ISSN/EISSN 校验不一致时会
 进入冲突报告。无法匹配 LetPub 的 CCF 仍以 CCF 全名保留，`journalid` 留空。
 
-正式发布会同时生成 `data/letpub_full.json.retirements.json`。复制指标快照或部署到另一台机器时，请同时复制此文件，以便旧库归档明确拒收的非 CCF 期刊并保留个人记录。
+正式发布会同时生成 `data/letpub_full.json.retirements.json`。迁移原始快照时请同时复制此文件，以便旧库归档明确拒收的非 CCF 期刊。单文件部署的包已包含匹配的退出名单。
 
 ### 新增期刊数据校对
 
