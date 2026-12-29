@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "verifiedAt": "2026-10-27T04:44:29.943508+00:00",
-  "scope": "Six blank CCF placeholders, 21 same-series eISSN completions, and an independently verified JSEP predecessor/current-serial separation; predecessor metrics are not copied to the current serial.",
+  "scope": "Verified CCF catalog identity corrections and serial completions. Retired and unrelated records keep independent metrics and personal references.",
   "records": [
     {
       "title": "ACM Transactions in Quantum Computing",
@@ -502,9 +502,57 @@
       ],
       "kind": "predecessor_identity_correction",
       "metricsHandling": "Predecessor snapshot retained separately; current-serial metrics remain unknown until verified."
+    },
+    {
+      "kind": "verified_eissn",
+      "title": "Bioinformatics",
+      "journalid": "1122",
+      "issn": "1367-4803",
+      "changes": {
+        "eissn": {
+          "before": "1460-2059",
+          "after": "1367-4811"
+        }
+      },
+      "sources": [
+        "https://academic.oup.com/bioinformatics/issue/38/9",
+        "https://openalex.org/S52395412"
+      ]
+    },
+    {
+      "kind": "verified_eissn",
+      "title": "IEEE Transactions on Medical Imaging",
+      "journalid": "3401",
+      "issn": "0278-0062",
+      "changes": {
+        "eissn": {
+          "before": "1558-0062",
+          "after": "1558-254X"
+        }
+      },
+      "sources": [
+        "https://dblp.org/db/journals/tmi/index.html",
+        "https://openalex.org/S58069681"
+      ]
+    },
+    {
+      "kind": "verified_eissn",
+      "title": "International Journal of Geographical Information Science",
+      "journalid": "3752",
+      "issn": "1365-8816",
+      "changes": {
+        "eissn": {
+          "before": "1365-8824",
+          "after": "1362-3087"
+        }
+      },
+      "sources": [
+        "https://www.tandfonline.com/action/journalInformation?journalCode=tgis20&show=instructions",
+        "https://openalex.org/S111872859"
+      ]
     }
   ],
-  "updatedAt": "2026-12-29T13:01:46Z",
+  "updatedAt": "2026-12-29T13:15:27.844Z",
   "retiredJournalIdentities": [
     {
       "kind": "same_title_mismatch",

@@ -21,7 +21,7 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
         journals: (journalCatalog ? mergeJournalCatalog(snapshots, journalCatalog) : snapshots).map(j => ({
             ...j,
             ...journalAbbreviation(j),
-            ...journalFields(j),
+            ...journalFields(j, identityCorrections.records),
             // Existing datasets predate source metadata and contain CCF journals.
             isCCF: j.isCCF ?? true,
             catalogSource: j.catalogSource || 'ccf',

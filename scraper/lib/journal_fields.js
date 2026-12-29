@@ -1,3 +1,5 @@
+const { validISSN } = require('./identity');
+
 // Keep the original snapshot intact. Only recognized values enter the searchable catalog.
 function cleanOA(value) {
   const text = String(value || '').trim();
@@ -6,8 +8,17 @@ function cleanOA(value) {
     : /^No(?:$|\s+LetPub)/i.test(text) ? 'No' : '';
 }
 
-function journalFields(journal) {
+function journalFields(journal, corrections = []) {
   const fields = {};
+  const correction = corrections.find(row => row.kind === 'verified_eissn' && row.journalid === journal.journalid);
+  if (correction) {
+    const { before, after } = correction.changes.eissn;
+    if (journal.ccfFull !== correction.title || journal.issn !== correction.issn || !validISSN(after) ||
+        (journal.eissn && ![before, after].includes(journal.eissn))) {
+      throw new Error('Unexpected identity for verified eISSN: ' + correction.title);
+    }
+    fields.eissn = after;
+  }
   const warn = key => console.warn('Invalid journal field', journal.journalid || journal.ccfFull, key);
   if (journal.isOA) {
     fields.isOA = cleanOA(journal.isOA);

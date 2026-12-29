@@ -3,6 +3,12 @@ function normalizeISSN(value) {
   return compact.length === 8 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : '';
 }
 
+function validISSN(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{3}[\dX]$/.test(value)) return false;
+  const digits = [...value.replace('-', '')];
+  return digits.reduce((sum, d, i) => sum + (d === 'X' ? 10 : Number(d)) * (8 - i), 0) % 11 === 0;
+}
+
 function normalizeName(value) {
   return String(value || '')
     .normalize('NFKC')
@@ -41,4 +47,4 @@ function findStrongMatches(target, entries) {
     .filter(item => item.match.matched);
 }
 
-module.exports = { findStrongMatches, identityKeys, normalizeISSN, normalizeName, strongMatch };
+module.exports = { findStrongMatches, identityKeys, normalizeISSN, normalizeName, strongMatch, validISSN };

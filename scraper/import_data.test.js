@@ -156,6 +156,27 @@ test('only drops zero IF placeholders with explicit unavailable JCR status', () 
   assert.equal(rows[0].impactFactor, '0.000');
 });
 
+test('verified eISSNs apply only to the reviewed title, ID and print serial', () => {
+  const corrections = require('../data/journal_identity_corrections.json');
+  const { validISSN } = require('./lib/identity');
+  assert.equal(validISSN('1558-0062'), false);
+  assert.equal(validISSN('1558-254X'), true);
+  assert.equal(validISSN('X558-2540'), false);
+  const rows = corrections.records.filter(r => r.kind === 'verified_eissn');
+  assert.ok(rows.length >= 3);
+  for (const rule of rows) {
+    const row = { journalid: rule.journalid, issn: rule.issn, ccfFull: rule.title, eissn: rule.changes.eissn.before };
+    const apply = input => buildImportData([input], {}, null, corrections).journals[0];
+    const fixed = apply(row);
+    assert.equal(fixed.eissn, rule.changes.eissn.after);
+    assert.equal(apply(fixed).eissn, fixed.eissn);
+    assert.equal(apply({ ...row, journalid: 'other' }).eissn, row.eissn);
+    for (const diff of [{ issn: 'wrong' }, { ccfFull: 'Other' }, { eissn: 'conflict' }]) {
+      assert.throws(() => apply({ ...row, ...diff }), /Unexpected identity/);
+    }
+  }
+});
+
 test('catalog import normalizes OA labels and uses the best valid JIF quartile', () => {
   const { journals } = buildImportData([
     { isOA: 'No LetPub与出版方签署协议', jif: [{ quartile: 'N/A' }, { quartile: 'Q3' }, { quartile: 'Q2' }] },
