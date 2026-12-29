@@ -151,7 +151,7 @@ export interface FavoritesResponse {
   entry_ids: number[]
 }
 
-export type Advanced = Partial<Record<'sci_type' | 'oa' | 'xinrui_zone' | 'publisher' | 'subject' |
+export type Advanced = Partial<Record<'sci_type' | 'oa' | 'xinrui_zone' | 'if_review' | 'publisher' | 'subject' |
   'min_if' | 'max_if' | 'min_articles' | 'max_articles' | 'min_self' | 'max_self' | 'max_weeks', string>>
 
 export interface FilterState {

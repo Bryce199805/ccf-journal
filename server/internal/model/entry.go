@@ -200,6 +200,7 @@ type ListQuery struct {
 	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`
 	Subject        string   `form:"subject" binding:"max=200"`
 	Publisher      string   `form:"publisher" binding:"max=150"`
+	IFReview       string   `form:"if_review" binding:"omitempty,oneof=reviewed unverified missing"`
 	MinIF          *float64 `form:"min_if" binding:"omitempty,gte=0,lte=10000"`
 	MaxIF          *float64 `form:"max_if" binding:"omitempty,gte=0,lte=10000"`
 	MinArticles    *int     `form:"min_articles" binding:"omitempty,gte=0,lte=100000000"`

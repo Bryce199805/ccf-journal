@@ -283,7 +283,8 @@ func TestJournalFilters(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(`UPDATE entries SET cas2025='{"bigZone":"1区","isTop":false}',latest_cas_year='2027',
-		latest_cas='{"bigZone": "4区","isTop":true}' WHERE id=1`); err != nil {
+		latest_cas='{"bigZone": "4区","isTop":true}',
+		impact_factor_review='{"edition":2026,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=1`); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewEntryRepo(db)
@@ -300,6 +301,8 @@ func TestJournalFilters(t *testing.T) {
 		query model.ListQuery
 		want  int64
 	}{
+		{model.ListQuery{IFReview: "reviewed", MinIF: &limit}, 1}, {model.ListQuery{IFReview: "unverified"}, 0},
+		{model.ListQuery{IFReview: "missing"}, 1}, {model.ListQuery{IFReview: "missing", SCIType: "SCIE"}, 0},
 		{model.ListQuery{CASZone: "4区", Top: true}, 1}, {model.ListQuery{CASZone: "1区"}, 0},
 		{model.ListQuery{SCIType: "SSCI"}, 1}, {model.ListQuery{SCIType: "AHCI"}, 1},
 		{model.ListQuery{SCIType: "ESCI"}, 1}, {model.ListQuery{SCIType: "SCI"}, 0},

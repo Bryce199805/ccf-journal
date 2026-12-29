@@ -16,6 +16,7 @@ export default function CatalogInfo({ stats, onClose }: { stats: StatsResponse; 
   const rows = [
     { label: '影响因子', count: coverage.impact_factors, detail: [
       `${coverage.if_reviewed} 本核对了发布版，${coverage.previous_if} 本可对照上版 IF`,
+      `${coverage.impact_factors - coverage.if_reviewed} 本发布版待核对，${total - coverage.impact_factors} 本暂无 IF。可在高级筛选中按核对状态查看。`,
       checkedIF && `最近核对 ${checkedIF}`,
     ] },
     { label: '中科院分区', count: coverage.cas_zones, detail: [

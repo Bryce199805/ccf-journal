@@ -71,6 +71,16 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
 		sql, params := publisherFilter(p)
 		add(sql, params...)
 	}
+	// The API can list both kinds of entries. An absent IF only applies to
+	// journals, and a recorded zero still counts as a value.
+	switch q.IFReview {
+	case "reviewed":
+		add("e.type = 'journal' AND e.impact_factor IS NOT NULL AND e.impact_factor_review IS NOT NULL")
+	case "unverified":
+		add("e.type = 'journal' AND e.impact_factor IS NOT NULL AND e.impact_factor_review IS NULL")
+	case "missing":
+		add("e.type = 'journal' AND e.impact_factor IS NULL")
+	}
 	if q.MinIF != nil {
 		add("e.impact_factor >= ?", *q.MinIF)
 	}

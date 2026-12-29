@@ -10,17 +10,20 @@ export const options = {
   sci_type: { SCIE: 'SCIE', SSCI: 'SSCI', AHCI: 'AHCI', ESCI: 'ESCI' },
   oa: { Yes: 'OA', No: '非 OA', Hybrid: 'Hybrid' },
   xinrui_zone: { '1区': '1区', '2区': '2区', '3区': '3区', '4区': '4区' },
+  if_review: { reviewed: 'IF 发布版已核对', unverified: 'IF 发布版待核对', missing: '暂无 IF' },
 }
 
+const selectKeys = Object.keys(options) as (keyof typeof options)[]
+
 export const advancedKeys = [
-  'sci_type', 'oa', 'xinrui_zone', 'publisher', 'subject', 'max_weeks',
+  ...selectKeys, 'publisher', 'subject', 'max_weeks',
   ...ranges.flatMap(r => [r.min, r.max]),
 ] as const
 
 export function readAdvanced(params: URLSearchParams | FormData): Advanced {
   const result: Advanced = {}
   const get = (key: string) => String(params.get(key) || '').trim()
-  for (const key of ['sci_type', 'oa', 'xinrui_zone'] as const) {
+  for (const key of selectKeys) {
     if (Object.prototype.hasOwnProperty.call(options[key], get(key))) result[key] = get(key)
   }
   for (const key of ['publisher', 'subject'] as const) {
@@ -29,6 +32,7 @@ export function readAdvanced(params: URLSearchParams | FormData): Advanced {
   const weeks = Number(get('max_weeks'))
   if (weeks > 0 && weeks <= 10000) result.max_weeks = String(weeks)
   for (const { min, max, limit, step } of ranges) {
+    if (min === 'min_if' && result.if_review === 'missing') continue
     for (const key of [min, max]) {
       const n = Number(get(key))
       if (get(key) && n >= 0 && n <= limit && (step === 'any' || Number.isInteger(n))) result[key] = String(n)
@@ -46,6 +50,7 @@ export function advancedLabels(f: Advanced) {
   if (f.sci_type) labels.push({ label: f.sci_type, keys: ['sci_type'] })
   if (f.oa) labels.push({ label: options.oa[f.oa as keyof typeof options.oa], keys: ['oa'] })
   if (f.xinrui_zone) labels.push({ label: '新锐 ' + f.xinrui_zone, keys: ['xinrui_zone'] })
+  if (f.if_review) labels.push({ label: options.if_review[f.if_review as keyof typeof options.if_review], keys: ['if_review'] })
   if (f.publisher) labels.push({ label: '出版商 ' + f.publisher, keys: ['publisher'] })
   if (f.subject) labels.push({ label: 'JIF ' + f.subject, keys: ['subject'] })
   if (f.max_weeks) labels.push({ label: '审稿 ≤ ' + f.max_weeks + ' 周', keys: ['max_weeks'] })

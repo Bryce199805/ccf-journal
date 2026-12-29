@@ -50,6 +50,10 @@ func bindListQuery(c *gin.Context) *model.ListQuery {
 		return nil
 	}
 
+	if q.IFReview == "missing" && (q.MinIF != nil || q.MaxIF != nil) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "missing IF cannot be combined with an IF range"})
+		return nil
+	}
 	if (q.MinIF != nil && q.MaxIF != nil && *q.MinIF > *q.MaxIF) ||
 		(q.MinArticles != nil && q.MaxArticles != nil && *q.MinArticles > *q.MaxArticles) ||
 		(q.MinSelf != nil && q.MaxSelf != nil && *q.MinSelf > *q.MaxSelf) {
