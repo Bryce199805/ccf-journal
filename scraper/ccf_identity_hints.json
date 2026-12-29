@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "retrievedAt": "2026-10-27T04:44:29Z",
+  "retrievedAt": "2026-12-29T13:01:46Z",
   "sourceScope": "Authoritative current serial identities for CCF lookup and conflict guards, including six blank placeholders verified during the 2026-10-27 catalog audit. Historical serials are excluded from current matching.",
   "excludedTasks": [
     "ACM Conference on Supporting Group Work",
@@ -10,6 +10,18 @@
     "Asia Pacific Conference on Computer Human Interaction"
   ],
   "items": [
+    {
+      "officialFull": "Journal of Computer Science and Technology",
+      "publisherTitle": "Journal of Computer Science and Technology",
+      "journalid": "4373",
+      "issn": "1000-9000",
+      "eissn": "1860-4749",
+      "officialUrl": "https://jcst.ict.ac.cn/",
+      "sourceUrl": "https://dblp.org/db/journals/jcst/index.html",
+      "catalogUrl": "https://www.ccf.org.cn/Academic_Evaluation/Cross_Compre_Emerging/",
+      "retrievedAt": "2026-12-29T13:01:46Z",
+      "evidence": "The CCF link points to the DBLP jcst venue published by Science Press and Springer. Both serials match LetPub 4373. LetPub 18181 belongs to the similarly titled journal published by Universidad Nacional de La Plata."
+    },
     {
       "officialFull": "ACM Transactions on Recommender Systems",
       "issn": null,

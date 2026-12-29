@@ -504,8 +504,26 @@
       "metricsHandling": "Predecessor snapshot retained separately; current-serial metrics remain unknown until verified."
     }
   ],
-  "updatedAt": "2026-10-29T08:32:30.472016+00:00",
+  "updatedAt": "2026-12-29T13:01:46Z",
   "retiredJournalIdentities": [
+    {
+      "kind": "same_title_mismatch",
+      "journalid": "18181",
+      "issn": "1666-6046",
+      "eissn": "1666-6038",
+      "expectedName": "Journal of Computer Science & Technology",
+      "legacyFull": "Journal of Computer Science & Technology (La Plata)",
+      "successorFull": "Journal of Computer Science and Technology",
+      "successorIssn": "1000-9000",
+      "reason": "原目录误关联同名期刊。此条为阿根廷拉普拉塔国立大学期刊，保留原有个人记录。CCF 收录的 JCST 纸质 ISSN 为 1000-9000。",
+      "sources": [
+        "https://www.ccf.org.cn/Academic_Evaluation/Cross_Compre_Emerging/",
+        "https://dblp.org/db/journals/jcst/index.html",
+        "https://jcst.ict.ac.cn/",
+        "https://www.letpub.com.cn/index.php?journalid=4373&page=journalapp&view=detail",
+        "https://www.letpub.com.cn/index.php?journalid=18181&page=journalapp&view=detail"
+      ]
+    },
     {
       "journalid": "5156",
       "issn": "1532-060X",

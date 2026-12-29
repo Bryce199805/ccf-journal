@@ -792,6 +792,17 @@ async function runBatch(options = {}) {
     const matches = ccfTasks.filter(ccf => normalizeName(ccf.full) === normalizeName(candidate.full));
     if (matches.length !== 1) continue;
     const owner = matches[0];
+    // A title search can return a different journal with the same name.
+    // Never let a discovery candidate rewrite an audited serial or provider ID.
+    if (owner.hasAuthoritativeIdentity) {
+      namedCCFOwners.set(candidate.key, owner);
+      if (!safeRecordIdentityMatch(owner, candidate)) {
+        conflicts.push({ type: 'candidate_conflicts_with_audited_ccf', taskKey: candidate.key, ccfTaskKey: owner.key });
+      } else if (!owner.journalid) {
+        owner.journalid = candidate.journalid;
+      }
+      continue;
+    }
     owner.journalid = candidate.journalid || owner.journalid;
     owner.issn = candidate.issn || owner.issn;
     owner.eissn = candidate.eissn || owner.eissn;

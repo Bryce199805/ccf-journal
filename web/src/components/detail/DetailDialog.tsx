@@ -102,7 +102,7 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
     <header className="detail-identity grid gap-4 px-4 pb-3 pt-3 sm:px-7 sm:pb-3 sm:pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,41rem)]">
       <div className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        {entry.type === 'conference' ? <LevelBadge level={entry.ccf_level} label={`CCF ${entry.ccf_level}`} /> : entry.is_ccf ? <CCFGrade entry={entry} /> : <Badge variant="outline" className="text-xs">{entry.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>}
+        {entry.type === 'conference' ? <LevelBadge level={entry.ccf_level} label={`CCF ${entry.ccf_level}`} /> : entry.is_ccf ? <CCFGrade entry={entry} /> : <Badge variant="outline" className="text-xs">{entry.catalog_source?.startsWith('historical_') ? '历史条目' : 'Non-CCF'}</Badge>}
         {entry.type === 'journal' && latestCAS(entry)?.isTop && <TopBadge />}
         {journalIndexes(entry) && <Badge variant="secondary" className="text-xs">{journalIndexes(entry)}</Badge>}
         {abbreviation && abbreviation !== title && <span className="min-w-0 text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">{abbreviation}</span>}
@@ -110,6 +110,8 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
       </div>
       <DialogTitle className="max-w-4xl text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{title}</DialogTitle>
       {publisher && entry.type === 'conference' && <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{publisher}</p>}
+      {entry.catalog_source?.startsWith('historical_') && entry.inclusion_reason &&
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{entry.inclusion_reason}</p>}
       {entry.is_ccf && <div className="mt-2"><CCFRelations entry={entry} /></div>}
       {entry.is_ccf && entry.type === 'journal' && !entry.journalid && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">已收录 CCF 目录，期刊指标待补充。</p>}
       </div>

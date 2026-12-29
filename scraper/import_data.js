@@ -7,17 +7,18 @@ const fs = require('fs');
 const path = require('path');
 const { journalFields } = require('./lib/journal_fields');
 const { journalAbbreviation } = require('./lib/journal_abbreviations');
-const { mergeJournalCatalog } = require('./lib/catalog_merge');
+const { mergeJournalCatalog, separateNamesakes } = require('./lib/catalog_merge');
 
 const LETPUB_FILE = process.argv[2] || path.join(__dirname, '..', 'data', 'letpub_full.json');
 const CONFERENCES_FILE = process.argv[3] || path.join(__dirname, '..', 'data', 'all_conferences_correct.json');
 const OUTPUT_FILE = process.argv[4] || process.env.IMPORT_OUTPUT_FILE || path.join(__dirname, '..', 'server', 'db', 'import_data.json');
 
 function buildImportData(letpubData, conferencesData, journalCatalog, identityCorrections = {}) {
+    const snapshots = journalCatalog ? separateNamesakes(letpubData, identityCorrections.retiredJournalIdentities) : letpubData;
     return {
         journalCatalogComplete: false,
         retiredJournalIdentities: identityCorrections.retiredJournalIdentities || [],
-        journals: (journalCatalog ? mergeJournalCatalog(letpubData, journalCatalog) : letpubData).map(j => ({
+        journals: (journalCatalog ? mergeJournalCatalog(snapshots, journalCatalog) : snapshots).map(j => ({
             ...j,
             ...journalAbbreviation(j),
             ...journalFields(j),

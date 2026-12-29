@@ -383,3 +383,54 @@ func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
 		t.Fatalf("inconsistent partition data: %v %v", ok, err)
 	}
 }
+
+func TestNamesakeCorrectionKeepsReferencesAndDetachesCatalogLinks(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(database, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	legacy := JournalImport{CCFFull: "Science and Technology", Name: "Science & Technology", CCFAbbr: "ST", CCFUrl: "https://example.org/st", CCFPublisher: "Example",
+		CCFDomain: "AI", CCFLevel: "B", JournalID: "500", ISSN: "1111-2222", EISSN: "2222-3333", JournalAbbr: "ST", JournalAbbrSource: "ccf", ImpactFactor: "0.7"}
+	if err := importCatalog(database, ImportData{Journals: []JournalImport{legacy}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = database.Exec(`INSERT INTO favorites(device_id,entry_id,tags) VALUES ('a',1,'["saved"]');
+		INSERT INTO submissions(device_id,entry_id,status) VALUES ('a',1,'已投稿');
+		INSERT INTO notes(device_id,entry_id,content) VALUES ('a',1,'my note')`); err != nil {
+		t.Fatal(err)
+	}
+	replacement := JournalImport{JournalID: "600", ISSN: "4444-5555", CCFFull: legacy.CCFFull, Name: legacy.CCFFull, CCFLevel: "B", CCFAbbr: "ST"}
+	rule := JournalIdentityRetirement{Kind: "same_title_mismatch", JournalID: legacy.JournalID, ISSN: legacy.ISSN, EISSN: "9999-9999",
+		ExpectedName: legacy.Name, LegacyFull: "Science & Technology (independent)", SuccessorFull: replacement.CCFFull, SuccessorISSN: replacement.ISSN}
+	current := ImportData{JournalCatalogComplete: true, Journals: []JournalImport{replacement}, RetiredJournalIdentities: []JournalIdentityRetirement{rule}}
+	if err := importCatalog(database, current, nil); err == nil {
+		t.Fatal("accepted contradictory eISSN")
+	}
+	current.RetiredJournalIdentities[0].EISSN = legacy.EISSN
+	for i := 0; i < 2; i++ {
+		if err := importCatalog(database, current, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var count int
+	err = database.QueryRow(`SELECT count(*) FROM entries e
+		JOIN favorites f ON e.id=f.entry_id JOIN submissions s ON e.id=s.entry_id JOIN notes n ON n.entry_id=e.id
+		WHERE e.id=1 AND e.journalid='500' AND e.is_ccf=0 AND e.catalog_source='historical_ccf'
+		AND e.ccf_url='' AND e.ccf_level='' AND e.ccf_domain='' AND e.ccf_abbr='' AND e.journal_abbr IS NULL
+		AND e.impact_factor=0.7 AND f.tags='["saved"]' AND s.status='已投稿' AND n.content='my note'`).Scan(&count)
+	if err != nil || count != 1 {
+		t.Fatalf("lost the namesake snapshot or references: count %d, err %v", count, err)
+	}
+	err = database.QueryRow("SELECT count(*) FROM entries WHERE is_ccf=1 AND journalid='600' AND impact_factor IS NULL").Scan(&count)
+	if err != nil || count != 1 {
+		t.Fatalf("unexpected replacement: count %d, err %v", count, err)
+	}
+}

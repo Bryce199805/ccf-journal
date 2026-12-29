@@ -62,7 +62,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <div data-card-classification className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
               {entry.is_ccf ? <><CCFGrade entry={entry} /><CCFRelations entry={entry} compact /></> : (
-                <Badge variant="outline" className="rounded-sm px-2 text-xs">{entry.catalog_source === 'historical_ccf' ? '历史 CCF' : 'Non-CCF'}</Badge>
+                <Badge variant="outline" className="rounded-sm px-2 text-xs">{entry.catalog_source?.startsWith('historical_') ? '历史条目' : 'Non-CCF'}</Badge>
               )}
             </div>
             {(entry.is_favorite || entry.submission_status) && <SubmissionStatus entry={entry} deviceId={deviceId} />}

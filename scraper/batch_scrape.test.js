@@ -1213,3 +1213,23 @@ test('unmatched CCF remains as a catalog placeholder without a fabricated journa
   assert.equal(repeated.report.attemptedThisRun, 0);
   assert.equal(resolvedAgain, false);
 });
+
+test('a same-title discovery candidate cannot replace audited CCF identifiers', async t => {
+  const files = makeWorkspace(t, [{ journalid: '999', full: 'CCF JOURNAL', issn: '6666-6666' }]);
+  const hintsFile = path.join(path.dirname(files.baselineFile), 'identity.json');
+  fs.writeFileSync(hintsFile, JSON.stringify({ items: [{
+    officialFull: 'CCF JOURNAL', issn: '5555-5555', journalid: '500', eissn: '5555-5556'
+  }] }));
+  const result = await runBatch({
+    ...files, ccfIdentityHintsFile: hintsFile, offline: true, delayMs: 0, jitterMs: 0,
+    fetchDetailImpl: async id => {
+      assert.equal(id, '500');
+      return { ok: true, body: detail('ccf_missing_partition.html') };
+    }
+  });
+  assert.equal(result.tasks.length, 1);
+  assert.equal(result.tasks[0].issn, '5555-5555');
+  assert.equal(result.tasks[0].eissn, '5555-5556');
+  assert.equal(result.results[0].journalid, '500');
+  assert.ok(result.conflicts.some(c => c.type === 'candidate_conflicts_with_audited_ccf'));
+});

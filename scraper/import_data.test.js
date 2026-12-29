@@ -153,3 +153,28 @@ test('catalog import normalizes OA labels and uses the best valid JIF quartile',
   assert.equal(journals[2].selfCitationRate, '');
   assert.equal(journals[2].acceptanceRate, '');
 });
+
+test('the audited JCST serial replaces the La Plata namesake without carrying any measurements or links', () => {
+  const corrections = require('../data/journal_identity_corrections.json');
+  const source = require('../data/all_journals_correct.json');
+  const old = { name: 'Journal of Computer Science & Technology', ccfFull: 'Journal of Computer Science and Technology',
+    journalid: '18181', issn: '1666-6046', eissn: '1666-6038', isCCF: true, impactFactor: '0.700',
+    submissionUrl: 'https://example.test/wrong', cas2023: { bigZone: '3区' }, wosZone: '4区', jif: [{ quartile: 'Q4' }] };
+  const actual = { name: old.ccfFull, ccfFull: old.ccfFull, isCCF: true, journalid: '4373',
+    issn: '1000-9000', eissn: '1860-4749', impactFactor: '1.8' };
+  const importJCST = rows => buildImportData(rows, {}, source, corrections).journals.filter(j => j.ccfAbbr === 'JCST');
+  const [entry] = importJCST([old]);
+  assert.equal(entry.journalid, actual.journalid);
+  assert.equal(entry.issn, actual.issn);
+  assert.equal(entry.eissn, actual.eissn);
+  assert.equal(entry.journalAbbr, 'JCST');
+  for (const key of ['impactFactor', 'submissionUrl', 'cas2023', 'wosZone', 'jif']) assert.equal(entry[key], undefined);
+  assert.equal(old.impactFactor, '0.700');
+  assert.throws(() => importJCST([{ ...old, eissn: '9999-1234' }]), /Unverified namesake/);
+  assert.throws(() => importJCST([{ ...old, journalid: '100' }]), /serial identity conflict/);
+  for (const rows of [[old, actual], [actual]]) {
+    const results = importJCST(rows);
+    assert.equal(results.length, 1);
+    assert.equal(results[0].impactFactor, '1.8');
+  }
+});

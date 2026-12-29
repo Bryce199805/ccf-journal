@@ -2,6 +2,28 @@ const { normalizeName, normalizeISSN, strongMatch } = require('./identity');
 const { aliases: auditedAliases } = require('../ccf_title_aliases.json');
 const { items: auditedHints } = require('../ccf_identity_hints.json');
 
+// Remove only an explicitly audited wrong association. On an older snapshot,
+// rebuild the catalog identity from verified fields and leave the metrics empty.
+function separateNamesakes(rows, retirements = [], hints = auditedHints) {
+  const conflicts = retirements.filter(rule => rule.kind === 'same_title_mismatch');
+  if (!conflicts.length) return rows;
+  return rows.flatMap(row => {
+    const rule = conflicts.find(item => item.journalid === row.journalid && item.successorFull === row.ccfFull);
+    if (!rule) return [row];
+    const hint = hints.find(item => item.officialFull === rule.successorFull);
+    if (row.isCCF === false || row.name !== rule.expectedName || row.issn !== rule.issn ||
+        (row.eissn && row.eissn !== rule.eissn) || !hint?.journalid || hint.issn !== rule.successorIssn ||
+        hint.journalid === rule.journalid) throw new Error('Unverified namesake correction: ' + row.ccfFull);
+    if (rows.some(other => other.journalid === hint.journalid && other.issn === hint.issn &&
+        other.ccfFull === hint.officialFull)) return [];
+    return [{
+      type: 'journal', isCCF: true, ccfFull: hint.officialFull, name: hint.publisherTitle,
+      journalid: hint.journalid, issn: hint.issn, eissn: hint.eissn, officialUrl: hint.officialUrl,
+      wosStatus: 'source_missing', wosReason: 'wos_section_absent',
+    }];
+  });
+}
+
 // Official membership is independent of whether a metrics provider has a record.
 function mergeJournalCatalog(metrics, source, aliases = auditedAliases, hints = auditedHints) {
   const groups = new Map();
@@ -68,4 +90,4 @@ function mergeJournalCatalog(metrics, source, aliases = auditedAliases, hints = 
   return journals;
 }
 
-module.exports = { mergeJournalCatalog };
+module.exports = { mergeJournalCatalog, separateNamesakes };

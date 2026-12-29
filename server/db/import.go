@@ -24,8 +24,10 @@ type ImportData struct {
 // A verified predecessor must be detached before title-based lookup of its successor.
 // This updates catalog metadata only; entry IDs, metrics and personal references stay intact.
 type JournalIdentityRetirement struct {
+	Kind          string `json:"kind,omitempty"`
 	JournalID     string `json:"journalid"`
 	ISSN          string `json:"issn"`
+	EISSN         string `json:"eissn,omitempty"`
 	ExpectedName  string `json:"expectedName"`
 	LegacyFull    string `json:"legacyFull"`
 	SuccessorFull string `json:"successorFull"`
@@ -54,13 +56,29 @@ func retireJournalIdentities(tx *sql.Tx, data ImportData) error {
 		if !replacementExists {
 			return fmt.Errorf("missing verified successor identity for %s", retired.LegacyFull)
 		}
+		if retired.Kind == "same_title_mismatch" {
+			// This journal was never the catalog member. Keep its actual
+			// publisher, provider data and personal records, without CCF links.
+			if retired.EISSN == "" || retired.ISSN == retired.SuccessorISSN || retired.LegacyFull == retired.SuccessorFull {
+				return fmt.Errorf("incomplete namesake correction for %s", retired.SuccessorFull)
+			}
+			_, err := tx.Exec(`UPDATE entries SET ccf_domain='',ccf_level='',ccf_abbr='',ccf_publisher='',ccf_url='',
+				journal_abbr=NULL,journal_abbr_source=NULL,journal_abbr_source_url=NULL
+				WHERE type='journal' AND journalid=? AND issn=? AND name=? AND ccf_full=?
+				AND (eissn IS NULL OR eissn='' OR eissn=?)`, retired.JournalID, retired.ISSN, retired.ExpectedName, retired.SuccessorFull, retired.EISSN)
+			if err != nil {
+				return err
+			}
+		}
 		result, err := tx.Exec(`UPDATE entries SET is_ccf = 0, ccf_relations = NULL,
 			catalog_source = 'historical_ccf', inclusion_reason = ?, ccf_full = ?,
 			updated_at = CURRENT_TIMESTAMP
 			WHERE type = 'journal' AND journalid = ? AND issn = ? AND name = ?
+			  AND (?6='' OR eissn IS NULL OR eissn='' OR eissn=?6)
+			  AND ccf_full IN (?2,?7)
 			  AND (is_ccf, ccf_relations, catalog_source, inclusion_reason, ccf_full)
 			    IS NOT (0, NULL, 'historical_ccf', ?1, ?2)`,
-			retired.Reason, retired.LegacyFull, retired.JournalID, retired.ISSN, retired.ExpectedName)
+			retired.Reason, retired.LegacyFull, retired.JournalID, retired.ISSN, retired.ExpectedName, retired.EISSN, retired.SuccessorFull)
 		if err != nil {
 			return err
 		}
