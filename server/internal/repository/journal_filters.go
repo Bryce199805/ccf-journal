@@ -60,9 +60,9 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
         WHEN e.is_oa = 'No' OR e.is_oa LIKE 'No LetPub%' THEN 'No'
         WHEN e.is_oa = 'Yes' THEN 'Yes' END = ?`, q.OA)
 	}
-	if p := strings.TrimSpace(q.Publisher); p != "" {
-		term := "%" + escapeLike(p) + "%"
-		add(`(e.publisher LIKE ? ESCAPE '\' OR e.ccf_publisher LIKE ? ESCAPE '\')`, term, term)
+	if p := normalizeSpaces(q.Publisher); p != "" {
+		sql, params := publisherFilter(p)
+		add(sql, params...)
 	}
 	if q.MinIF != nil {
 		add("e.impact_factor >= ?", *q.MinIF)

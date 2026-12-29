@@ -200,3 +200,48 @@ func TestReviewWeeks(t *testing.T) {
 		}
 	}
 }
+
+func TestPublisherAliasesAndQualifiedSearch(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,ccf_publisher,publisher) VALUES
+		('journal','','','TR','IEEE Transactions on Robotics','T-RO','IEEE',''),
+		('journal','','','','IEEE Transactions on Antennas and Propagation','TAP','','Institute of Electrical and Electronics Engineers Inc.'),
+		('journal','','','','ACM Transactions on Applied Perception','TAP','','Association for Computing Machinery'),
+		('journal','','','TOCS','ACM Transactions on Computer Systems','TOCS','ACM',''),
+		('journal','','','','Theory of Computing Systems','TOCS','','Springer'),
+		('journal','','','','IEEE Transactions on Pattern Analysis and Machine Intelligence','TPAMI','IEEE','IEEE Computer Society'),
+		('journal','','','','Pattern Recognition','PR','','Elsevier'),
+		('journal','','','','A & B','AB','','XYZ%_')`); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	for _, tc := range []struct {
+		term, publisher string
+		total           int
+		first           int
+	}{
+		{"ieee t–ro", "", 1, 1}, {"IEEE TAP", "", 1, 2}, {"tap acm", "", 1, 3}, {"TAP", "ACM", 1, 3},
+		{"ACM TOCS", "", 1, 4}, {"TOCS", "", 2, 0}, {"TOCS", "ieee", 0, 0},
+		{"IEEE TPAMI", "", 1, 6}, {"T.P.A.M.I.", "", 1, 6}, {"IEEE Transactions on Pattern Analysis & Machine Intelligence", "", 1, 6},
+		{"IEEE Trans. Pattern Anal. Mach. Intell.", "", 1, 6}, {" Pattern  \t Recognition ", "", 1, 7},
+		{"A and B", "", 1, 8}, {"%_", "", 1, 8}, {"", "%_", 1, 8}, {"_", "", 1, 8},
+		{"", "IEEE", 3, 0}, {"", "Institute of Electrical and Electronics Engineers", 3, 0},
+		{"ACM", "", 2, 0}, {"", "Association  for Computing Machinery", 2, 0},
+	} {
+		items, total, err := repo.List(&model.ListQuery{Q: tc.term, Publisher: tc.publisher, Page: 1, PerPage: 10})
+		if err != nil || int(total) != tc.total || len(items) != tc.total || (tc.first > 0 && items[0].ID != tc.first) {
+			t.Errorf("%+v got %d %v (%v)", tc, total, items, err)
+		}
+	}
+}
