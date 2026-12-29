@@ -144,6 +144,58 @@ func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {
 	}
 }
 
+func TestJournalCoverageUsesValidDatesAndActiveJournalsOnly(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(database)
+	empty, err := repo.GetStats()
+	if err != nil || empty.DataUpdatedAt != nil || empty.Coverage.Scraped != 0 {
+		t.Fatalf("empty stats %v, %v", empty, err)
+	}
+	_, err = database.Exec(`
+		INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,is_ccf,catalog_source,last_scraped_at,impact_factor,wos_zone) VALUES
+		('journal','','','A','Valid',1,'ccf','2001-01-01T07:00:00+08:00',2,'2区'),
+		('journal','','','B','Second',0,'non_ccf','2000-12-31T23:30:00Z',0,''),
+		('journal','','','C','Missing',1,'ccf','bad',NULL,'N/A'),
+		('journal','','','D','Archived',1,'historical_ccf','2090-12-31',9,'1区'),
+		('journal','','','E','Archived 2',0,'historical_non_ccf','1990-12-31',4,'3区'),
+		('conference','','','F','Meeting',1,'ccf','2091-01-01',1,'1区');
+		UPDATE entries SET partition_checked_at='2026-12-12T05:00:00Z', latest_cas='{"bigZone":"3区"}',
+			impact_factor_review='{"edition":2026,"previous":1.5,"checkedAt":"2026-12-10T02:00:00Z","sourceUrl":"https://example.org/table"}'
+			WHERE ccf_abbr IN ('A','D','E','F');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stats, err := repo.GetStats()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := stats.Coverage
+	if stats.TotalJournals != 3 || stats.CCFJournals != 2 || stats.NonCCFJournals != 1 || stats.TotalConferences != 1 ||
+		c.Scraped != 2 || c.OlderThan90Days != 2 || c.ImpactFactors != 2 || c.IFReviewed != 1 || c.PreviousIF != 1 ||
+		c.CASZones != 1 || c.CASReviewed != 1 || c.JCRZones != 1 {
+		t.Fatalf("unexpected active coverage: %+v", stats)
+	}
+	for want, got := range map[string]*string{
+		"2000-12-31T23:00:00.000Z": c.FirstScrapedAt, "2000-12-31T23:30:00.000Z": stats.DataUpdatedAt,
+		"2026-12-10T02:00:00.000Z": c.LastIFCheck, "2026-12-12T05:00:00.000Z": c.LastCASCheck,
+	} {
+		if got == nil || *got != want {
+			t.Fatalf("missing UTC date %s", want)
+		}
+	}
+}
+
 func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 	database, err := sql.Open("sqlite3", ":memory:")
 	if err != nil {

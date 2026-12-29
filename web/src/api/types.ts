@@ -110,6 +110,19 @@ export interface PaginatedResponse {
 }
 
 export interface StatsResponse {
+  coverage?: {
+    scraped: number
+    first_scraped_at: string | null
+    older_than_90_days: number
+    impact_factors: number
+    if_reviewed: number
+    previous_if: number
+    last_if_check: string | null
+    cas_zones: number
+    cas_reviewed: number
+    last_cas_check: string | null
+    jcr_zones: number
+  }
   catalog_stale?: boolean
   subjects?: string[]
   journal_catalog?: { edition: string; publishedAt: string; officialAnnouncement: string }

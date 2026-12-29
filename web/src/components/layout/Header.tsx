@@ -1,17 +1,11 @@
 import { Button } from '@/components/ui/button'
-import { Star, User, LogOut } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Info, Star, User, LogOut } from 'lucide-react'
 import { ThemePicker } from './ThemePicker'
 import { useStats } from '@/hooks/use-stats'
 import type { FilterState } from '@/api/types'
 
-function formatDataDate(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return new Intl.DateTimeFormat('en-GB', {
-    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
-  }).format(date)
-}
+const CatalogInfo = lazy(() => import('./CatalogInfo'))
 
 interface HeaderProps {
   filter: FilterState
@@ -27,24 +21,25 @@ interface HeaderProps {
 export function Header({ filter, favCount, isAuthenticated, username, onToggleFav, onToggleLayout, onLoginClick, onLogout }: HeaderProps) {
   const { data: stats } = useStats()
   const isJournal = filter.type === 'journal'
-  const dataUpdatedDate = formatDataDate(stats?.data_updated_at)
+  const [infoOpen, setInfoOpen] = useState(false)
 
   return (
     <header className="site-header relative sm:sticky sm:top-0 z-40 border-b bg-card/95 backdrop-blur-xl supports-[backdrop-filter]:bg-card/85">
       {stats?.catalog_stale && <p role="alert" className="border-b bg-muted px-4 py-2 text-center text-xs">
         本次目录更新失败，正在使用上一次成功导入的数据。
       </p>}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap sm:py-2">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center justify-between gap-3 py-3 sm:flex-nowrap sm:py-2">
         <div className="flex min-w-0 items-center gap-3 pr-12 sm:pr-0">
           <div className="min-w-0">
             <h1 className="text-lg font-semibold leading-tight tracking-tight"><span className="font-bold text-primary">CCF</span> 推荐目录</h1>
-            <span className="text-xs text-muted-foreground">
-              {stats ? `${stats.total_journals} 期刊 / ${stats.total_conferences} 会议` : ''}
-              {dataUpdatedDate && (
-                <span className="hidden md:inline" title={`最近一次数据更新：${stats?.data_updated_at}`}> · 数据更新 {dataUpdatedDate}</span>
-              )}
-            </span>
-            {isJournal && stats?.journal_catalog && (
+            <div className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              {stats && Number.isInteger(stats.total_journals) && <span>{stats.total_journals} 期刊 / {stats.total_conferences} 会议</span>}
+              {stats?.coverage && <button type="button" aria-haspopup="dialog" onClick={() => setInfoOpen(true)}
+                className="inline-flex min-h-6 items-center gap-1 rounded text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                <Info aria-hidden="true" className="size-3.5" />数据说明
+              </button>}
+            </div>
+            {isJournal && stats?.journal_catalog && /^https?:\/\//i.test(stats.journal_catalog.officialAnnouncement) && (
               <a href={stats.journal_catalog.officialAnnouncement} target="_blank" rel="noopener noreferrer"
                 className="hidden sm:block text-xs text-muted-foreground hover:underline">
                 期刊目录：CCF {stats.journal_catalog.edition} · {stats.journal_catalog.publishedAt} · {stats.ccf_journals} 本
@@ -117,6 +112,7 @@ export function Header({ filter, favCount, isAuthenticated, username, onToggleFa
           </Button>
         </div>
       </div>
+      {infoOpen && stats?.coverage && <Suspense fallback={null}><CatalogInfo stats={stats} onClose={() => setInfoOpen(false)} /></Suspense>}
     </header>
   )
 }

@@ -263,8 +263,25 @@ func splitMulti(s string) []string {
 	return result
 }
 
+// JournalCoverage keeps independent evidence dates separate from the
+// collection window for the underlying journal snapshots.
+type JournalCoverage struct {
+	Scraped         int     `json:"scraped"`
+	FirstScrapedAt  *string `json:"first_scraped_at"`
+	OlderThan90Days int     `json:"older_than_90_days"`
+	ImpactFactors   int     `json:"impact_factors"`
+	IFReviewed      int     `json:"if_reviewed"`
+	PreviousIF      int     `json:"previous_if"`
+	LastIFCheck     *string `json:"last_if_check"`
+	CASZones        int     `json:"cas_zones"`
+	CASReviewed     int     `json:"cas_reviewed"`
+	LastCASCheck    *string `json:"last_cas_check"`
+	JCRZones        int     `json:"jcr_zones"`
+}
+
 // Stats represents database statistics
 type Stats struct {
+	Coverage         JournalCoverage `json:"coverage"`
 	CatalogStale     bool            `json:"catalog_stale,omitempty"`
 	Subjects         []string        `json:"subjects"`
 	JournalCatalog   json.RawMessage `json:"journal_catalog,omitempty"`

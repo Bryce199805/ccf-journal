@@ -27,7 +27,14 @@ async function main() {
         const body = req.postDataJSON()
         entries[body.entry_id - 1].submission_status = body.status
       }
-      if (url.pathname === '/api/stats') json = { catalog_stale: stale, subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)] }
+      if (url.pathname === '/api/stats') json = {
+        catalog_stale: stale, subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)],
+        total_journals: 5, total_conferences: 20, ccf_journals: 4, non_ccf_journals: 1,
+        data_updated_at: '2026-10-22T18:00:00Z',
+        coverage: { scraped: 4, first_scraped_at: '2026-09-03T10:30:00Z', older_than_90_days: 2,
+          impact_factors: 4, if_reviewed: 3, previous_if: 1, last_if_check: '2026-12-28T20:00:00Z',
+          cas_zones: 3, cas_reviewed: 2, last_cas_check: '2026-12-24T05:00:00Z', jcr_zones: 4 },
+      }
       if (url.pathname === '/api/entries') json = {
         data: entries.map(e => url.searchParams.get('subject') ? { ...e, subject_quartile: 'Q3', wos_zone: '1区' } : e),
         total: 5, page: 1, total_pages: 1,
@@ -47,6 +54,17 @@ async function main() {
       return file
     }
     await page.goto(origin)
+    await button('数据说明').click()
+    const info = page.getByRole('dialog', { name: '期刊数据说明' })
+    await info.getByText('2026-09-03 至 2026-10-23').waitFor()
+    await info.getByText(/2 本采集已超过 90 天，1 本暂无采集日期/).waitFor()
+    await info.getByText('最近核对 2026-12-29').waitFor()
+    await info.getByText('最近核对 2026-12-24').waitFor()
+    assert.ok(await info.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+    await page.keyboard.press('Escape')
+    await info.waitFor({ state: 'detached' })
+    await page.waitForFunction(() => document.activeElement?.textContent === '数据说明')
+    console.log('PASS independent coverage dates, compact data dialog and keyboard focus restoration')
     await button('高级筛选').click()
     await page.locator('[name=subject]').selectOption('CS, ML')
     await page.locator('[name=sci_type]').selectOption('SSCI')
@@ -181,7 +199,10 @@ async function main() {
     console.log('PASS saved filters, search and reading history, clear and per-device storage')
     stale = true
     await page.reload()
-    await page.getByRole('alert').filter({ hasText: '本次目录更新失败' }).waitFor()
+    const warning = page.getByRole('alert').filter({ hasText: '本次目录更新失败' })
+    await warning.waitFor()
+    const bounds = await warning.boundingBox()
+    assert.ok((await page.getByRole('link', { name: '查看 GitHub 仓库' }).boundingBox()).y >= bounds.y + bounds.height)
     console.log('PASS visible stale catalog warning')
     assert.deepEqual(errors, [])
   } finally { await browser.close() }

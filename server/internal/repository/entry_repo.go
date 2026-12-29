@@ -313,28 +313,31 @@ func (r *EntryRepo) GetStats() (*model.Stats, error) {
 	if err := r.db.QueryRow("SELECT value FROM catalog_metadata WHERE key = 'journal_catalog'").Scan(&catalogJSON); err == nil && json.Valid([]byte(catalogJSON)) {
 		stats.JournalCatalog = json.RawMessage(catalogJSON)
 	}
-	if err := r.db.QueryRow("SELECT COUNT(*) FROM entries WHERE type = 'journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')").Scan(&stats.TotalJournals); err != nil {
-		return nil, err
-	}
 	if err := r.db.QueryRow("SELECT COUNT(*) FROM entries WHERE type = 'conference'").Scan(&stats.TotalConferences); err != nil {
 		return nil, err
 	}
-	if err := r.db.QueryRow("SELECT COUNT(*) FROM entries WHERE type = 'journal' AND is_ccf = 1").Scan(&stats.CCFJournals); err != nil {
+	// Normalize timestamps before comparisons so offsets, legacy invalid dates
+	// and retired records cannot move the apparent publication window.
+	c := &stats.Coverage
+	if err := r.db.QueryRow(`WITH active AS (
+		SELECT is_ccf, impact_factor, wos_zone, json_extract(`+casJSON+`, '$.bigZone') AS cas_zone,
+			strftime('%Y-%m-%dT%H:%M:%fZ', last_scraped_at) AS collected,
+			strftime('%Y-%m-%dT%H:%M:%fZ', partition_checked_at) AS cas_checked,
+			strftime('%Y-%m-%dT%H:%M:%fZ', json_extract(impact_factor_review,'$.checkedAt')) AS if_checked,
+			json_extract(impact_factor_review,'$.previous') AS previous_if
+		FROM entries e WHERE type='journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')
+	)
+	SELECT COUNT(*), COUNT(CASE WHEN is_ccf=1 THEN 1 END), COUNT(CASE WHEN is_ccf=0 THEN 1 END),
+		COUNT(collected), MIN(collected), MAX(collected),
+		COUNT(CASE WHEN julianday(collected)<julianday('now','-90 days') THEN 1 END),
+		COUNT(impact_factor), COUNT(if_checked), COUNT(previous_if), MAX(if_checked),
+		COUNT(CASE WHEN cas_zone GLOB '[1-4]区' THEN 1 END), COUNT(cas_checked), MAX(cas_checked),
+		COUNT(CASE WHEN wos_zone GLOB '[1-4]区' THEN 1 END)
+	FROM active`).Scan(&stats.TotalJournals, &stats.CCFJournals, &stats.NonCCFJournals,
+		&c.Scraped, &c.FirstScrapedAt, &stats.DataUpdatedAt, &c.OlderThan90Days,
+		&c.ImpactFactors, &c.IFReviewed, &c.PreviousIF, &c.LastIFCheck,
+		&c.CASZones, &c.CASReviewed, &c.LastCASCheck, &c.JCRZones); err != nil {
 		return nil, err
-	}
-	if err := r.db.QueryRow("SELECT COUNT(*) FROM entries WHERE type = 'journal' AND is_ccf = 0 AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')").Scan(&stats.NonCCFJournals); err != nil {
-		return nil, err
-	}
-	var dataUpdatedAt sql.NullString
-	if err := r.db.QueryRow(`
-		SELECT MAX(last_scraped_at)
-		FROM entries
-		WHERE type = 'journal' AND last_scraped_at IS NOT NULL AND last_scraped_at != ''
-	`).Scan(&dataUpdatedAt); err != nil {
-		return nil, err
-	}
-	if dataUpdatedAt.Valid {
-		stats.DataUpdatedAt = &dataUpdatedAt.String
 	}
 
 	for _, dimension := range []struct {
