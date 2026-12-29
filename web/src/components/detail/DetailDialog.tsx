@@ -150,6 +150,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
           <dl className="detail-info grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <InfoField label="ISSN" value={entry.issn} />
             <InfoField label="eISSN" value={entry.eissn} />
+            {entry.previous_issns?.length ? <InfoField label="曾用刊号" value={entry.previous_issns.join('、')} /> : null}
             <InfoField label="出版商" value={entry.publisher || entry.ccf_publisher} />
             <InfoField label="国家/地区" value={entry.country} />
             <InfoField label="语言" value={entry.language} />

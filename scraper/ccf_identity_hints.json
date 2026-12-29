@@ -246,13 +246,18 @@
     },
     {
       "officialFull": "Computer Law & Security Review",
-      "issn": "0267-3649",
-      "eissn": "1873-6734",
+      "issn": "2212-473X",
+      "eissn": "2212-4748",
       "publisherTitle": "Computer Law & Security Review",
       "sourceUrl": "https://dblp.org/db/journals/clsr/index.html",
       "catalogUrl": "https://dblp.org/db/journals/clsr/index.html",
-      "retrievedAt": "2026-10-26T13:29:52Z",
-      "evidence": "DBLP venue page gives title and print/electronic ISSNs."
+      "retrievedAt": "2026-12-29T13:27:38.611Z",
+      "evidence": "ISSN Portal and DBLP identify the current pair. The LetPub record still uses the previous print serial.",
+      "letpubIdentity": {
+        "journalid": "12923",
+        "issn": "0267-3649",
+        "eissn": "1873-6734"
+      }
     },
     {
       "officialFull": "Journal of Software: Evolution and Process",

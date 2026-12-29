@@ -39,6 +39,8 @@ function verifyPage(row, page, checkedAt, corrections) {
       Date.parse(page.fetchedAt) > Date.parse(checkedAt) ||
       Date.parse(page.fetchedAt) < Date.parse(row.lastScrapedAt || row.fetchedAt)) return false;
   if (!page.issn && !page.eissn) return false;
+  if (row.previousISSNs && page.issn === row.previousISSNs[0] &&
+      (!page.eissn || page.eissn === row.previousISSNs[1])) return true;
   if (page.issn && (row.issn !== page.issn || !validISSN(page.issn))) return false;
   if (!page.eissn || (row.eissn === page.eissn && validISSN(page.eissn))) return true;
   const correction = corrections.find(item => item.kind === 'verified_eissn' && item.journalid === row.journalid);

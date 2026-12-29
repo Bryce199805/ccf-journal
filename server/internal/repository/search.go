@@ -46,6 +46,9 @@ func publisherFilter(term string) (string, []any) {
 
 var compactID = strings.NewReplacer("-", "", "–", "", "‑", "", "‐", "", "—", "", " ", "", ".", "")
 
+const previousSerialSQL = `(e.previous_issns IS NOT NULL AND EXISTS
+	(SELECT 1 FROM json_each(e.previous_issns) old WHERE old.value = ? COLLATE NOCASE))`
+
 const compactAbbrSQL = `replace(replace(replace(e.journal_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE
 	OR replace(replace(replace(e.ccf_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE`
 
@@ -89,6 +92,13 @@ func keywordSearch(raw string) searchSQL {
 		q.args = append(q.args, pattern)
 	}
 	if id := compactID.Replace(term); id != "" {
+		if len(id) == 8 {
+			serial := id[:4] + "-" + id[4:]
+			if serialRef.MatchString("issn-" + serial) {
+				fields = append(fields, previousSerialSQL)
+				q.args = append(q.args, serial)
+			}
+		}
 		fields = append(fields, compactIDSQL)
 		q.args = append(q.args, id, id, id, id)
 		q.rank = `CASE

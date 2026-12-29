@@ -550,9 +550,61 @@
         "https://www.tandfonline.com/action/journalInformation?journalCode=tgis20&show=instructions",
         "https://openalex.org/S111872859"
       ]
+    },
+    {
+      "kind": "verified_eissn",
+      "title": "Computational Geometry: Theory and Applications",
+      "journalid": "1966",
+      "issn": "0925-7721",
+      "changes": {
+        "eissn": {
+          "before": "",
+          "after": "1879-081X"
+        }
+      },
+      "sources": [
+        "https://portal.issn.org/resource/ISSN/1879-081X",
+        "https://openalex.org/S165542689"
+      ]
+    },
+    {
+      "kind": "verified_eissn",
+      "title": "JOURNAL OF THE FRANKLIN INSTITUTE-ENGINEERING AND APPLIED MATHEMATICS",
+      "journalid": "5294",
+      "issn": "0016-0032",
+      "changes": {
+        "eissn": {
+          "before": "",
+          "after": "1879-2693"
+        }
+      },
+      "sources": [
+        "https://dblp.uni-trier.de/db/journals/jfi/index.html",
+        "https://openalex.org/S183498172"
+      ]
+    },
+    {
+      "kind": "verified_serial_change",
+      "title": "Computer Law & Security Review",
+      "journalid": "12923",
+      "changes": {
+        "issn": {
+          "before": "0267-3649",
+          "after": "2212-473X"
+        },
+        "eissn": {
+          "before": "1873-6734",
+          "after": "2212-4748"
+        }
+      },
+      "sources": [
+        "https://portal.issn.org/resource/ISSN-L/2212-473X",
+        "https://dblp.org/db/journals/clsr/index.html",
+        "https://www.sciencedirect.com/journal/computer-law-and-security-review"
+      ]
     }
   ],
-  "updatedAt": "2026-12-29T13:15:27.844Z",
+  "updatedAt": "2026-12-29T13:27:38.611Z",
   "retiredJournalIdentities": [
     {
       "kind": "same_title_mismatch",

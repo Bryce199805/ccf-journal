@@ -22,13 +22,13 @@ func Migrate(db *sql.DB, baseline string) error {
 		return err
 	}
 	switch version {
-	case 5:
+	case 6:
 		return nil
 	case 0:
 		if err := migrateLegacy(tx, baseline); err != nil {
 			return err
 		}
-	case 1, 2, 3, 4:
+	case 1, 2, 3, 4, 5:
 	default:
 		return fmt.Errorf("unsupported database version %d", version)
 	}
@@ -47,8 +47,13 @@ func Migrate(db *sql.DB, baseline string) error {
 			return fmt.Errorf("separate submission records: %w", err)
 		}
 	}
-	if _, err := tx.Exec(journalEvidenceMigration); err != nil {
-		return fmt.Errorf("migrate journal evidence: %w", err)
+	if version < 5 {
+		if _, err := tx.Exec(journalEvidenceMigration); err != nil {
+			return fmt.Errorf("migrate journal evidence: %w", err)
+		}
+	}
+	if _, err := tx.Exec(previousISSNsMigration); err != nil {
+		return fmt.Errorf("migrate previous ISSNs: %w", err)
 	}
 	return tx.Commit()
 }
@@ -64,6 +69,9 @@ var submissionsMigration string
 
 //go:embed migrations/005_journal_evidence.sql
 var journalEvidenceMigration string
+
+//go:embed migrations/006_previous_issns.sql
+var previousISSNsMigration string
 
 func migrateLegacy(tx *sql.Tx, baseline string) error {
 	if _, err := tx.Exec(baseline); err != nil {

@@ -116,7 +116,7 @@ function buildTasks(ccfSource, candidates, legacyIdentities = {}, ccfTitleAliase
     const verifiedIdentity = titleAlias?.letpubIdentity || {};
     const identityHint = hintsByOfficialFull.get(normalizeName(primary.full)) || {};
     const authoritativeIdentity = titleAlias ? verifiedIdentity
-      : identityHint.officialFull ? identityHint : legacy;
+      : identityHint.officialFull ? identityHint.letpubIdentity || identityHint : legacy;
     tasks.push({
       key: 'ccf:' + groupKey,
       isCCF: true,

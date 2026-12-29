@@ -177,6 +177,22 @@ test('verified eISSNs apply only to the reviewed title, ID and print serial', ()
   }
 });
 
+test('CLSR accepts only its verified LetPub record and retains old serials as lookup aliases', () => {
+  const corrections = require('../data/journal_identity_corrections.json');
+  const title = 'Computer Law & Security Review';
+  const catalog = { law: [{ full: title, abbr: 'CLSR', level: 'C' }] };
+  const row = { isCCF: true, journalid: '12923', ccfFull: title, name: title, issn: '0267-3649' };
+  const apply = r => buildImportData([r], {}, catalog, corrections).journals[0];
+  const fixed = apply(row);
+  assert.deepEqual([fixed.issn, fixed.eissn], ['2212-473X', '2212-4748']);
+  assert.deepEqual(fixed.previousISSNs, ['0267-3649', '1873-6734']);
+  assert.deepEqual(apply(fixed).previousISSNs, fixed.previousISSNs);
+  assert.throws(() => apply({ ...row, journalid: '100' }), /conflict/);
+  assert.throws(() => apply({ ...row, eissn: '2212-4748' }), /Unexpected identity/);
+  assert.throws(() => apply({ ...row, name: 'Other' }), /Unexpected identity/);
+  assert.equal(buildImportData([{ previousISSNs: ['0267-3649'] }], {}).journals[0].previousISSNs, undefined);
+});
+
 test('catalog import normalizes OA labels and uses the best valid JIF quartile', () => {
   const { journals } = buildImportData([
     { isOA: 'No LetPub与出版方签署协议', jif: [{ quartile: 'N/A' }, { quartile: 'Q3' }, { quartile: 'Q2' }] },

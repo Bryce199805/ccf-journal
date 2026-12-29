@@ -52,7 +52,10 @@ function mergeJournalCatalog(metrics, source, aliases = auditedAliases, hints = 
     if (expectedSerials.length) {
       for (const { entry } of identified) {
         const actualSerials = [entry.issn, entry.eissn].map(normalizeISSN).filter(Boolean);
-        if (!actualSerials.some(serial => expectedSerials.includes(serial))) {
+        const provider = hint.letpubIdentity;
+        const knownOldRecord = provider && entry.journalid === provider.journalid &&
+          entry.issn === provider.issn && (!entry.eissn || entry.eissn === provider.eissn);
+        if (!knownOldRecord && !actualSerials.some(serial => expectedSerials.includes(serial))) {
           throw new Error(`CCF serial identity conflict: ${relations[0].full}`);
         }
       }

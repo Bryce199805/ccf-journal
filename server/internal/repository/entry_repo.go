@@ -32,7 +32,7 @@ const entryColumns = `id, type, ccf_domain, ccf_level, ccf_abbr, ccf_full,
 	xinrui, cas2025, cas2023, wos_zone, wos_status, wos_reason,
 	jif, jci_json, citescore_rankings,
 	is_ccf, catalog_source, inclusion_reason, last_scraped_at, last_scrape_error,
-	journal_abbr_source,journal_abbr_source_url,cas_partitions,latest_cas_year,latest_cas,partition_checked_at`
+	journal_abbr_source,journal_abbr_source_url,cas_partitions,latest_cas_year,latest_cas,partition_checked_at,previous_issns`
 
 const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_full,
 	e.ccf_publisher, e.ccf_url, e.ccf_relations, e.letpub_url, e.journalid, e.name, e.journal_abbr, e.issn, e.eissn, e.publisher,
@@ -72,6 +72,12 @@ func (r *EntryRepo) GetByRef(ref string) (*model.Entry, error) {
 	var id, count int
 	err := r.db.QueryRow(`SELECT COALESCE(MIN(id),0), COUNT(*) FROM entries
 		WHERE type='journal' AND (issn = ?1 COLLATE NOCASE OR eissn = ?1 COLLATE NOCASE)`, match[1]).Scan(&id, &count)
+	// Never redirect a link belonging to a real predecessor, including an
+	// archived entry. Former ISSNs resolve only when there is no direct hit.
+	if err == nil && count == 0 {
+		err = r.db.QueryRow(`SELECT COALESCE(MIN(id),0), COUNT(*) FROM entries e
+			WHERE e.type='journal' AND `+previousSerialSQL, match[1]).Scan(&id, &count)
+	}
 	if err != nil {
 		return nil, err
 	}

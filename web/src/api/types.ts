@@ -69,6 +69,7 @@ export interface EntryListItem {
 }
 
 export interface Entry extends EntryListItem {
+  previous_issns?: string[]
   journal_abbr_source?: 'ccf' | 'official' | 'community' | 'generated'
   journal_abbr_source_url?: string
   cas_partitions?: string

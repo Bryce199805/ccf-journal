@@ -52,6 +52,27 @@ func TestEntryReferences(t *testing.T) {
 	if item, err := repo.GetByRef("issn-1234-567X"); err != nil || item.ID != 8 {
 		t.Fatalf("eISSN failed %v, %v", item, err)
 	}
+	if _, err := database.Exec(`UPDATE entries SET previous_issns='["0267-3649","1873-6734","0123-2222"]' WHERE id=8`); err != nil {
+		t.Fatal(err)
+	}
+	for _, query := range []string{"02673649", "0267-3649", "1873 6734"} {
+		items, count, err := repo.List(&model.ListQuery{Type: "journal", Q: query, Page: 1, PerPage: 10})
+		if err != nil || count != 1 || len(items) != 1 || items[0].ID != 8 {
+			t.Fatalf("former ISSN %s matched %v, %d, %v", query, items, count, err)
+		}
+	}
+	if item, err := repo.GetByRef("issn-0267-3649"); err != nil || item.ID != 8 || len(item.PreviousISSNs) != 3 {
+		t.Fatalf("former ISSN failed %v, %v", item, err)
+	}
+	if item, err := repo.GetByRef("issn-0123-2222"); err != nil || item.ID != 9 {
+		t.Fatalf("direct match should keep precedence %v, %v", item, err)
+	}
+	if _, err := database.Exec(`UPDATE entries SET previous_issns='["0267-3649"]' WHERE id=9`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.GetByRef("issn-0267-3649"); err != ErrAmbiguousEntryRef {
+		t.Fatalf("ambiguous alias should not resolve: %v", err)
+	}
 }
 
 func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {

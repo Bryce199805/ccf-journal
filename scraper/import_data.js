@@ -21,6 +21,7 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
         retiredJournalIdentities: identityCorrections.retiredJournalIdentities || [],
         journals: (journalCatalog ? mergeJournalCatalog(snapshots, journalCatalog) : snapshots).map(j => ({
             ...j,
+            previousISSNs: undefined,
             // Review metadata must come from a verified supplement for this snapshot.
             impactFactorReview: undefined,
             ...journalAbbreviation(j),

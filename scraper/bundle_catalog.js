@@ -10,7 +10,7 @@ const { snapshotDigest } = require('./lib/snapshot_digest');
 const DATA = path.join(__dirname, '..', 'data');
 const RELEASE_FILE = path.join(DATA, 'releases', 'catalog.json');
 const FIELDS = `ccfDomain ccfLevel ccfAbbr ccfFull ccfPublisher ccfUrl ccfRelations
-  letpubUrl journalid name journalAbbr journalAbbrSource journalAbbrSourceUrl issn eissn publisher
+  letpubUrl journalid name journalAbbr journalAbbrSource journalAbbrSourceUrl issn eissn previousISSNs publisher
   country language periodicity researchArea isOA goldOARatio officialUrl submissionUrl sciType
   impactFactor realtimeIF fiveYearIF jciValue hIndex citeScore sjr snip selfCitationRate
   reviewSpeed acceptanceRate articleCount letpubScore xinrui cas2025 cas2023 casPartitions

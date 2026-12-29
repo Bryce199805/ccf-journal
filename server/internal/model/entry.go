@@ -76,9 +76,10 @@ type Entry struct {
 	LastScrapedAt     *string  `json:"last_scraped_at"`
 	LastScrapeError   *string  `json:"last_scrape_error"`
 
-	JournalAbbrSource    *string `json:"journal_abbr_source,omitempty"`
-	JournalAbbrSourceURL *string `json:"journal_abbr_source_url,omitempty"`
-	CASPartitions        *string `json:"cas_partitions,omitempty"`
+	JournalAbbrSource    *string  `json:"journal_abbr_source,omitempty"`
+	JournalAbbrSourceURL *string  `json:"journal_abbr_source_url,omitempty"`
+	CASPartitions        *string  `json:"cas_partitions,omitempty"`
+	PreviousISSNs        []string `json:"previous_issns,omitempty"`
 
 	IndexTypes         JournalIndexes `json:"index_types,omitempty"`
 	LatestCASYear      *string        `json:"latest_cas_year,omitempty"`
@@ -135,6 +136,7 @@ type EntryListItem struct {
 // ScanEntry scans a full entry from a sql row
 func ScanEntry(row *sql.Row) (*Entry, error) {
 	e := &Entry{}
+	var previous sql.NullString
 	err := row.Scan(
 		&e.ID, &e.Type, &e.CCFDomain, &e.CCFLevel, &e.CCFAbbr, &e.CCFFull,
 		&e.CCFPublisher, &e.CCFUrl, &e.CCFRelations, &e.LetPubUrl, &e.JournalID, &e.Name, &e.JournalAbbr,
@@ -149,9 +151,15 @@ func ScanEntry(row *sql.Row) (*Entry, error) {
 		&e.JIF, &e.JCIJson, &e.CitescoreRankings,
 		&e.IsCCF, &e.CatalogSource, &e.InclusionReason, &e.LastScrapedAt, &e.LastScrapeError,
 		&e.JournalAbbrSource, &e.JournalAbbrSourceURL, &e.CASPartitions, &e.LatestCASYear, &e.LatestCAS, &e.PartitionCheckedAt,
+		&previous,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if previous.Valid {
+		if err := json.Unmarshal([]byte(previous.String), &e.PreviousISSNs); err != nil {
+			return nil, err
+		}
 	}
 	return e, nil
 }

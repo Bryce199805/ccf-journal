@@ -116,6 +116,7 @@ type JournalImport struct {
 	JournalAbbr       string      `json:"journalAbbr"`
 	ISSN              string      `json:"issn"`
 	EISSN             string      `json:"eissn"`
+	PreviousISSNs     []string    `json:"previousISSNs"`
 	Publisher         string      `json:"publisher"`
 	Country           string      `json:"country"`
 	Language          string      `json:"language"`
@@ -255,6 +256,7 @@ var entryImportColumns = []string{
 	"xinrui", "cas2025", "cas2023", "wos_zone", "wos_status", "wos_reason", "jif", "jci_json", "citescore_rankings",
 	"is_ccf", "catalog_source", "inclusion_reason", "last_scraped_at", "last_scrape_error",
 	"journal_abbr_source", "journal_abbr_source_url", "cas_partitions", "latest_cas_year", "latest_cas", "partition_checked_at",
+	"previous_issns",
 }
 
 // Prefer the named annual partitions. Older snapshots may only have the
@@ -318,6 +320,7 @@ func journalImportArgs(j JournalImport) []interface{} {
 		toJSON(j.JIF), toJSON(j.JCI), toJSON(j.CiteScoreRankings), isCCF, catalogSource, inclusionReason,
 		strPtr(lastScrapedAt), nil,
 		strPtr(j.JournalAbbrSource), strPtr(j.JournalAbbrSourceURL), toJSON(annual), strPtr(year), toJSON(annual[year]), strPtr(j.PartitionCheckedAt),
+		toJSON(j.PreviousISSNs),
 	}
 }
 

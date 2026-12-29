@@ -10,14 +10,24 @@ function cleanOA(value) {
 
 function journalFields(journal, corrections = []) {
   const fields = {};
-  const correction = corrections.find(row => row.kind === 'verified_eissn' && row.journalid === journal.journalid);
-  if (correction) {
+  const correction = corrections.find(row => row.journalid && row.journalid === journal.journalid);
+  if (correction?.kind === 'verified_eissn') {
     const { before, after } = correction.changes.eissn;
-    if (journal.ccfFull !== correction.title || journal.issn !== correction.issn || !validISSN(after) ||
+    if ((journal.ccfFull || journal.name) !== correction.title || journal.issn !== correction.issn || !validISSN(after) ||
         (journal.eissn && ![before, after].includes(journal.eissn))) {
       throw new Error('Unexpected identity for verified eISSN: ' + correction.title);
     }
     fields.eissn = after;
+  }
+  if (correction?.kind === 'verified_serial_change') {
+    const { issn, eissn } = correction.changes;
+    const pairs = [issn.before, eissn.before, issn.after, eissn.after];
+    const matches = key => journal.issn === issn[key] && (!journal.eissn || journal.eissn === eissn[key]);
+    if (journal.ccfFull !== correction.title || journal.name !== correction.title ||
+        !pairs.every(validISSN) || new Set(pairs).size !== 4 || !(matches('before') || matches('after'))) {
+      throw new Error('Unexpected identity for updated ISSN pair: ' + correction.title);
+    }
+    Object.assign(fields, { issn: issn.after, eissn: eissn.after, previousISSNs: [issn.before, eissn.before] });
   }
   const warn = key => console.warn('Invalid journal field', journal.journalid || journal.ccfFull, key);
   if (journal.isOA) {
