@@ -29,6 +29,10 @@ function journalFields(journal) {
     warn('wosZone');
     Object.assign(fields, { wosZone: '', wosStatus: 'partition_unavailable', wosReason: 'no_partition_data' });
   }
+  // LetPub also returns 0.000 as a placeholder on pages explicitly lacking
+  // a current JCR entry. Preserve zero when the source has a ranking.
+  if (!zone && ['not_indexed', 'partition_unavailable'].includes(journal.wosStatus) &&
+      /^0+(?:\.0+)?$/.test(String(journal.impactFactor).trim())) fields.impactFactor = null;
   if (journal.acceptanceRate && [...journal.acceptanceRate.matchAll(/(\d+(?:\.\d+)?)%/g)].some(m => Number(m[1]) > 100)) {
     warn('acceptanceRate');
     fields.acceptanceRate = '';

@@ -93,6 +93,32 @@ func TestRetiredProviderIdentityCannotReplaceItsSuccessorOrPersonalReferences(t 
 	}
 }
 
+func TestImportedMetricNumbers(t *testing.T) {
+	for _, raw := range []any{"NaN", "Inf", "-Inf", "2.4 points", "1,500", "~1", nil} {
+		if toFloat64(raw) != nil || toInt(raw) != nil {
+			t.Fatalf("accepted malformed metric %v", raw)
+		}
+	}
+	if toInt(1.4) != nil || toInt("2.3") != nil || *toInt(" 0 ") != 0 || *toFloat64(" 1.4 ") != 1.4 {
+		t.Fatal("invalid numeric conversion")
+	}
+	for _, status := range []string{"not_indexed", "partition_unavailable"} {
+		if importedIF(JournalImport{ImpactFactor: "0.000", WoSStatus: status}) != nil {
+			t.Fatal("missing IF was treated as zero")
+		}
+	}
+	for _, j := range []JournalImport{
+		{ImpactFactor: 0.0, WoSZone: "2区"},
+		{ImpactFactor: "0.000", WoSStatus: "source_missing"},
+		{ImpactFactor: "0.000", WoSStatus: "not_indexed", JIF: []any{map[string]any{"quartile": "Q4"}}},
+		{ImpactFactor: "1.1", WoSStatus: "not_indexed"},
+	} {
+		if importedIF(j) == nil {
+			t.Fatalf("lost metric %v for %q", j.ImpactFactor, j.WoSStatus)
+		}
+	}
+}
+
 func TestImportSupportsLegacyAndCurrentJournalData(t *testing.T) {
 	database, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "test.db")+"?_foreign_keys=1")
 	if err != nil {

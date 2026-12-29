@@ -141,6 +141,21 @@ test('a journal ID alone cannot transfer an abbreviation across titles', () => {
   assert.equal(journals[0].journalAbbr, 'JNT');
 });
 
+test('only drops zero IF placeholders with explicit unavailable JCR status', () => {
+  const rows = [
+    { impactFactor: '0.000', wosStatus: 'not_indexed', articleCount: 0 },
+    { impactFactor: 0, wosStatus: 'partition_unavailable' },
+    { impactFactor: 0, wosStatus: 'available', wosZone: '4区' },
+    { impactFactor: '0.0', wosStatus: 'not_indexed', jif: [{ quartile: 'Q3' }] },
+    { impactFactor: '0.000', wosStatus: 'source_missing' },
+    { impactFactor: '0.5', wosStatus: 'not_indexed' },
+  ];
+  const { journals } = buildImportData(rows, {});
+  assert.deepEqual(journals.map(row => row.impactFactor), [null, null, 0, '0.0', '0.000', '0.5']);
+  assert.equal(journals[0].articleCount, 0);
+  assert.equal(rows[0].impactFactor, '0.000');
+});
+
 test('catalog import normalizes OA labels and uses the best valid JIF quartile', () => {
   const { journals } = buildImportData([
     { isOA: 'No LetPub与出版方签署协议', jif: [{ quartile: 'N/A' }, { quartile: 'Q3' }, { quartile: 'Q2' }] },

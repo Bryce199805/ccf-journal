@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -170,36 +172,56 @@ type ConferenceImport struct {
 }
 
 func toFloat64(v interface{}) *float64 {
-	if v == nil || v == "" || v == "-" {
-		return nil
-	}
+	var f float64
 	switch val := v.(type) {
 	case float64:
-		return &val
+		f = val
 	case string:
-		var f float64
-		if _, err := fmt.Sscanf(val, "%f", &f); err == nil {
-			return &f
+		var err error
+		f, err = strconv.ParseFloat(strings.TrimSpace(val), 64)
+		if err != nil {
+			return nil
+		}
+	default:
+		return nil
+	}
+	if math.IsNaN(f) || math.IsInf(f, 0) {
+		return nil
+	}
+	return &f
+}
+
+func toInt(v interface{}) *int {
+	switch val := v.(type) {
+	case float64:
+		i := int(val)
+		if float64(i) == val {
+			return &i
+		}
+	case string:
+		if i, err := strconv.Atoi(strings.TrimSpace(val)); err == nil {
+			return &i
 		}
 	}
 	return nil
 }
 
-func toInt(v interface{}) *int {
-	if v == nil || v == "" || v == "-" {
+// Legacy imports can predate the scraper's missing-IF normalization.
+func importedIF(j JournalImport) *float64 {
+	value := toFloat64(j.ImpactFactor)
+	if value != nil && *value == 0 && j.WoSZone == "" &&
+		(j.WoSStatus == "not_indexed" || j.WoSStatus == "partition_unavailable") {
+		rows, _ := j.JIF.([]any)
+		for _, v := range rows {
+			row, _ := v.(map[string]any)
+			switch row["quartile"] {
+			case "Q1", "Q2", "Q3", "Q4":
+				return value
+			}
+		}
 		return nil
 	}
-	switch val := v.(type) {
-	case float64:
-		i := int(val)
-		return &i
-	case string:
-		var i int
-		if _, err := fmt.Sscanf(val, "%d", &i); err == nil {
-			return &i
-		}
-	}
-	return nil
+	return value
 }
 
 func toJSON(v interface{}) *string {
@@ -288,7 +310,7 @@ func journalImportArgs(j JournalImport) []interface{} {
 		toJSON(j.CCFRelations), strPtr(j.LetPubUrl), strPtr(j.JournalID), strPtr(j.Name), strPtr(j.JournalAbbr), strPtr(j.ISSN), strPtr(j.EISSN),
 		strPtr(j.Publisher), strPtr(j.Country), strPtr(j.Language), strPtr(j.Periodicity),
 		strPtr(j.ResearchArea), strPtr(j.IsOA), strPtr(j.GoldOARatio), strPtr(j.OfficialUrl),
-		strPtr(j.SubmissionUrl), strPtr(j.SCIType), toFloat64(j.ImpactFactor), toFloat64(j.RealtimeIF),
+		strPtr(j.SubmissionUrl), strPtr(j.SCIType), importedIF(j), toFloat64(j.RealtimeIF),
 		toFloat64(j.FiveYearIF), toFloat64(j.JCIValue), toInt(j.HIndex), toFloat64(j.CiteScore),
 		toFloat64(j.SJR), toFloat64(j.SNIP), strPtr(j.SelfCitationRate), strPtr(j.ReviewSpeed),
 		strPtr(j.AcceptanceRate), toInt(j.ArticleCount), toFloat64(j.LetPubScore), toJSON(j.Xinrui),
