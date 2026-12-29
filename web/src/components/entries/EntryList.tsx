@@ -5,7 +5,9 @@ import { ConferenceList } from './ConferenceList'
 import { Pagination } from '@/components/shared/Pagination'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { RequestError } from '@/components/shared/RequestError'
-import { Loader2 } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { downloadResults } from '@/api/entries'
+import { Download, Loader2 } from 'lucide-react'
 import type { EntryListItem, FilterState } from '@/api/types'
 
 interface EntryListProps {
@@ -28,6 +30,7 @@ interface EntryListProps {
 export function EntryList({
   entries, total, page, totalPages, filter, deviceId, isLoading, isFetching, isError, onRetry, onReset, onBrowse, onSelect, onPageChange
 }: EntryListProps) {
+  const download = useMutation({ mutationFn: () => downloadResults(filter, deviceId) })
   if (isLoading) {
     return (
       <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
@@ -51,14 +54,22 @@ export function EntryList({
       <div role="status" aria-live="polite" className="sr-only">
         {isFetching ? <span className="inline-flex items-center gap-1.5"><Loader2 className="h-3.5 w-3.5 animate-spin" />正在更新结果…</span> : `找到 ${total} 条${filter.favOnly ? '收藏' : '结果'}`}
       </div>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex items-center gap-2 text-sm font-semibold">
           {isJournal ? '期刊列表' : '会议列表'}
           <span className="rounded-full border border-primary/15 bg-primary/10 px-2.5 py-0.5 text-xs font-medium tabular-nums text-primary">{total}</span>
           {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" aria-hidden="true" />}
         </div>
-        <div className="flex shrink-0 items-center gap-1"><span className="text-xs tabular-nums text-muted-foreground">第 {page} / {totalPages} 页</span></div>
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+          <span className="text-xs tabular-nums text-muted-foreground">第 {page} / {totalPages} 页</span>
+          <button type="button" disabled={isFetching || isError || download.isPending}
+            className="inline-flex min-h-11 items-center gap-1 text-xs font-medium text-primary disabled:opacity-50 sm:min-h-9"
+            title={`导出全部 ${total} 条匹配结果，不含备注、标签和投稿状态`} onClick={() => download.mutate()}>
+            <Download className="size-3.5" />{download.isPending ? '导出中…' : '导出结果 Excel'}
+          </button>
+        </div>
       </div>
+      {download.isError && <p role="alert" className="mb-2 text-right text-xs text-destructive">导出失败，请重试。</p>}
       {isJournal ? (
         filter.layout === 'card' ? (
           <JournalCardGrid entries={entries} deviceId={deviceId} onSelect={onSelect} />

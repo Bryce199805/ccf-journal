@@ -7,6 +7,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"ccf-directory/internal/middleware"
@@ -16,23 +17,49 @@ import (
 )
 
 func (h *Handler) ExportFavorites(c *gin.Context) {
-	q := &model.ListQuery{UserID: middleware.GetUserID(c), DeviceID: c.Query("device_id"), Favorites: true, Page: 1, PerPage: -1}
-	if q.UserID == nil && q.DeviceID == "" {
+	q := &model.ListQuery{UserID: middleware.GetUserID(c), DeviceID: c.Query("device_id"), Favorites: true}
+	h.exportEntries(c, q, exportOptions{personal: true})
+}
+
+func (h *Handler) ExportResults(c *gin.Context) {
+	q := bindListQuery(c)
+	if q == nil {
+		return
+	}
+	// Only a favorites filter needs the owner's data to select the rows.
+	if !q.Favorites {
+		q.UserID, q.DeviceID = nil, ""
+	}
+	h.exportEntries(c, q, exportOptions{subject: strings.TrimSpace(q.Subject)})
+}
+
+type exportOptions struct {
+	personal bool
+	subject  string
+}
+
+func (h *Handler) exportEntries(c *gin.Context, q *model.ListQuery, opts exportOptions) {
+	if q.Favorites && q.UserID == nil && q.DeviceID == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
 		return
 	}
+	q.Page, q.PerPage = 1, -1
 	items, _, err := h.entryRepo.List(q)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
-	data, err := favoritesWorkbook(items)
+	data, err := catalogWorkbook(items, opts)
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
+	filename := "ccf-results.xlsx"
+	if opts.personal {
+		filename = "ccf-favorites.xlsx"
+	}
 	c.Header("Cache-Control", "private, no-store")
-	c.Header("Content-Disposition", `attachment; filename="ccf-favorites.xlsx"`)
+	c.Header("Content-Disposition", `attachment; filename="`+filename+`"`)
 	c.Data(http.StatusOK, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data)
 }
 
@@ -52,12 +79,41 @@ func textValue(s *string) string {
 	return *s
 }
 
-func exportFields(e model.EntryListItem) []any {
-	var cas, xin struct {
-		BigZone string
-		Year    string
-		IsTop   bool
+type exportPartition struct {
+	BigZone, BigCategory, Year string
+	IsTop                      bool
+	SmallCategory, SmallZone   string
+	SmallCategories            []struct{ Category, Zone string }
+}
+
+var subjectSeparator = regexp.MustCompile(`\s{3,}`)
+
+func (p exportPartition) subjects() string {
+	var subjects []string
+	add := func(name, zone string) {
+		if name = strings.TrimSpace(name); name != "" {
+			subjects = append(subjects, name+" · "+firstText(zone, "待核对"))
+		}
 	}
+	if len(p.SmallCategories) > 0 {
+		for _, row := range p.SmallCategories {
+			add(row.Category, row.Zone)
+		}
+	} else {
+		// Old snapshots retained only one zone across multiple subjects.
+		names := subjectSeparator.Split(strings.TrimSpace(p.SmallCategory), -1)
+		if len(names) > 1 {
+			p.SmallZone = ""
+		}
+		for _, name := range names {
+			add(name, p.SmallZone)
+		}
+	}
+	return strings.Join(subjects, " / ")
+}
+
+func (opts exportOptions) fields(e model.EntryListItem) []any {
+	var cas, xin exportPartition
 	json.Unmarshal([]byte(firstText(textValue(e.LatestCAS), textValue(e.CAS2025))), &cas)
 	casYear := textValue(e.LatestCASYear)
 	if casYear == "" && cas.BigZone != "" && e.CAS2025 != nil {
@@ -89,17 +145,46 @@ func exportFields(e model.EntryListItem) []any {
 	if zone := textValue(e.WoSZone); zone != "" {
 		jcr = "Q" + strings.TrimSuffix(zone, "区")
 	}
-	return []any{kind, firstText(textValue(e.JournalAbbr), e.CCFAbbr), firstText(e.CCFFull, textValue(e.Name)),
+	row := []any{kind, firstText(textValue(e.JournalAbbr), e.CCFAbbr), firstText(e.CCFFull, textValue(e.Name)),
 		strings.Join(domains, "、"), textValue(e.ISSN), textValue(e.EISSN), firstText(textValue(e.Publisher), e.CCFPublisher), firstText(strings.Join(e.IndexTypes, "、"), textValue(e.SCIType)),
-		cas.BigZone, top, xin.BigZone, jcr, e.ImpactFactor, e.CiteScore, e.HIndex, e.ArticleCount, e.LetPubScore,
-		e.SubmissionStatus, strings.Join(e.Tags, "、"), e.Note, textValue(e.LetPubUrl), textValue(e.LastScrapedAt), casYear, xin.Year, textValue(e.PartitionCheckedAt)}
+		cas.BigZone, top, xin.BigZone, jcr, e.ImpactFactor, e.CiteScore, e.HIndex, e.ArticleCount, e.LetPubScore}
+	if opts.personal {
+		row = append(row, e.SubmissionStatus, strings.Join(e.Tags, "、"), e.Note)
+	}
+	row = append(row, textValue(e.LetPubUrl), textValue(e.LastScrapedAt), casYear, xin.Year, textValue(e.PartitionCheckedAt),
+		cas.BigCategory, cas.subjects(), xin.BigCategory, xin.subjects(), e.CCFUrl)
+	if opts.subject != "" {
+		row = append(row, opts.subject, strings.ReplaceAll(textValue(e.SubjectQuartile), ",", "、"))
+	}
+	return row
+}
+
+func (opts exportOptions) headers() []any {
+	headers := []any{"类型", "简称", "全称", "CCF 领域与等级", "ISSN", "eISSN", "出版商", "收录索引", "中科院大类分区", "中科院 TOP", "新锐大类分区", "最高 JCR", "影响因子", "CiteScore", "H-index", "年发文量", "LetPub 评分"}
+	if opts.personal {
+		headers = append(headers, "投稿状态", "标签", "备注")
+	}
+	headers = append(headers, "LetPub 链接", "指标采集时间", "中科院年份", "新锐年份", "中科院小类核对时间",
+		"中科院大类名称", "中科院小类分区", "新锐大类名称", "新锐小类分区", "目录链接")
+	if opts.subject != "" {
+		headers = append(headers, "所选 JIF 学科", "所选学科 JCR")
+	}
+	return headers
+}
+
+func columnName(index int) string {
+	name := ""
+	for n := index + 1; n > 0; n = (n - 1) / 26 {
+		name = string(rune('A'+(n-1)%26)) + name
+	}
+	return name
 }
 
 // Inline text cells keep ISSNs intact and never interpret notes or tags as formulas.
 func sheetRow(w *bytes.Buffer, row int, cells []any) {
 	fmt.Fprintf(w, `<row r="%d">`, row)
 	for i, cell := range cells {
-		ref := fmt.Sprintf("%c%d", 'A'+i, row)
+		ref := fmt.Sprintf("%s%d", columnName(i), row)
 		switch v := cell.(type) {
 		case string:
 			fmt.Fprintf(w, `<c r="%s" t="inlineStr"><is><t xml:space="preserve">`, ref)
@@ -118,23 +203,32 @@ func sheetRow(w *bytes.Buffer, row int, cells []any) {
 	w.WriteString("</row>")
 }
 
-func favoritesWorkbook(items []model.EntryListItem) ([]byte, error) {
+func catalogWorkbook(items []model.EntryListItem, opts exportOptions) ([]byte, error) {
 	var sheet, book bytes.Buffer
-	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultColWidth="16" defaultRowHeight="16"/><cols>`)
-	for _, col := range []struct{ idx, width int }{{3, 60}, {4, 38}, {7, 30}, {19, 28}, {20, 56}, {21, 42}, {22, 26}, {25, 26}} {
-		fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, col.idx, col.idx, col.width)
+	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultColWidth="16" defaultRowHeight="16"/><cols>`)
+	headers := opts.headers()
+	widths := map[string]int{"类型": 10, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
+		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50}
+	for i, name := range headers {
+		if width := widths[name.(string)]; width > 0 {
+			fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)
+		}
 	}
 	sheet.WriteString("</cols><sheetData>")
-	sheetRow(&sheet, 1, []any{"类型", "简称", "全称", "CCF 领域与等级", "ISSN", "eISSN", "出版商", "收录索引", "中科院大类分区", "中科院 TOP", "新锐大类分区", "最高 JCR", "影响因子", "CiteScore", "H-index", "年发文量", "LetPub 评分", "投稿状态", "标签", "备注", "LetPub 链接", "指标采集时间", "中科院年份", "新锐年份", "中科院小类核对时间"})
+	sheetRow(&sheet, 1, headers)
 	for i, item := range items {
-		sheetRow(&sheet, i+2, exportFields(item))
+		sheetRow(&sheet, i+2, opts.fields(item))
 	}
-	fmt.Fprintf(&sheet, `</sheetData><autoFilter ref="A1:Y%d"/></worksheet>`, len(items)+1)
+	fmt.Fprintf(&sheet, `</sheetData><autoFilter ref="A1:%s%d"/></worksheet>`, columnName(len(headers)-1), len(items)+1)
+	sheetName := "筛选结果"
+	if opts.personal {
+		sheetName = "收藏"
+	}
 	archive := zip.NewWriter(&book)
 	for _, part := range []struct{ name, xml string }{
 		{"[Content_Types].xml", `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`},
 		{"_rels/.rels", `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
-		{"xl/workbook.xml", `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="收藏" sheetId="1" r:id="rId1"/></sheets></workbook>`},
+		{"xl/workbook.xml", `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="` + sheetName + `" sheetId="1" r:id="rId1"/></sheets></workbook>`},
 		{"xl/_rels/workbook.xml.rels", `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`},
 		{"xl/worksheets/sheet1.xml", sheet.String()},
 	} {

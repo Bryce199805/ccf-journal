@@ -37,8 +37,7 @@ func New(db *sql.DB) *Handler {
 	}
 }
 
-// ListEntries returns paginated list of entries with filters
-func (h *Handler) ListEntries(c *gin.Context) {
+func bindListQuery(c *gin.Context) *model.ListQuery {
 	q := &model.ListQuery{
 		Page:    1,
 		PerPage: 20,
@@ -48,19 +47,28 @@ func (h *Handler) ListEntries(c *gin.Context) {
 
 	if err := c.ShouldBindQuery(q); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
+		return nil
 	}
 
 	if (q.MinIF != nil && q.MaxIF != nil && *q.MinIF > *q.MaxIF) ||
 		(q.MinArticles != nil && q.MaxArticles != nil && *q.MinArticles > *q.MaxArticles) ||
 		(q.MinSelf != nil && q.MaxSelf != nil && *q.MinSelf > *q.MaxSelf) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid filter range"})
-		return
+		return nil
 	}
 
 	// Inject user_id from JWT if available
 	q.UserID = middleware.GetUserID(c)
 
+	return q
+}
+
+// ListEntries returns paginated list of entries with filters
+func (h *Handler) ListEntries(c *gin.Context) {
+	q := bindListQuery(c)
+	if q == nil {
+		return
+	}
 	items, total, err := h.entryRepo.List(q)
 	if err == repository.ErrFavoriteOwnerRequired {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -271,6 +279,7 @@ func (h *Handler) UpdateSubmission(c *gin.Context) {
 // RegisterRoutes registers all API routes
 func (h *Handler) RegisterRoutes(api *gin.RouterGroup) {
 	api.GET("/entries", h.ListEntries)
+	api.GET("/entries/export", h.ExportResults)
 	api.GET("/entries/:id", h.GetEntry)
 	api.GET("/stats", h.GetStats)
 	api.POST("/favorites", h.AddFavorite)

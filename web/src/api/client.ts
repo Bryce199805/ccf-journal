@@ -1,3 +1,5 @@
+import { downloadBlob } from '@/lib/download'
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -40,26 +42,31 @@ async function request<T>(url: URL, method: string, body?: unknown, signal?: Abo
   return res.json()
 }
 
-export async function downloadFavorites(deviceId: string) {
-  const url = new URL('/api/favorites/export', window.location.origin)
-  url.searchParams.set('device_id', deviceId)
-  const token = sessionToken
-  const response = await requestResponse(url, 'GET')
-  const file = await response.blob()
-  if (token !== sessionToken || token !== localStorage.getItem('ccf_token')) throw new ApiError(409)
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(file)
-  link.download = 'ccf-favorites.xlsx'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000)
-}
+type QueryParams = Record<string, string | number | boolean | undefined>
 
-export function apiGet<T>(path: string, params?: Record<string, string | number | boolean | undefined>, signal?: AbortSignal): Promise<T> {
+function apiUrl(path: string, params?: QueryParams) {
   const url = new URL('/api' + path, window.location.origin)
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== '' && value != null) url.searchParams.set(key, String(value))
   }
-  return request<T>(url, 'GET', undefined, signal)
+  return url
+}
+
+export async function downloadWorkbook(path: string, params: QueryParams, filename: string) {
+  const token = sessionToken
+  const response = await requestResponse(apiUrl(path, params), 'GET')
+  const file = await response.blob()
+  if (token !== sessionToken || token !== localStorage.getItem('ccf_token')) throw new ApiError(409)
+  if (file.type !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || !file.size) throw new ApiError(502)
+  downloadBlob(file, filename)
+}
+
+export function downloadFavorites(deviceId: string) {
+  return downloadWorkbook('/favorites/export', { device_id: deviceId }, 'ccf-favorites.xlsx')
+}
+
+export function apiGet<T>(path: string, params?: QueryParams, signal?: AbortSignal): Promise<T> {
+  return request<T>(apiUrl(path, params), 'GET', undefined, signal)
 }
 
 export function apiPost<T>(path: string, body: unknown) {

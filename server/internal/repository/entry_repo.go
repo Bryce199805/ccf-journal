@@ -193,17 +193,19 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		whereClause = "WHERE " + strings.Join(conditions, " AND ")
 	}
 
-	// Count total
-	countArgs := args
-	countJoins := ""
-	if q.Favorites {
-		countJoins = joins
-		countArgs = append([]any{owner, owner, owner}, args...)
-	}
-	countQuery := prefix + "SELECT COUNT(*) FROM entries e " + countJoins + whereClause
+	// An all-pages export can use the length of the returned rows.
 	var total int64
-	if err := r.db.QueryRow(countQuery, countArgs...).Scan(&total); err != nil {
-		return nil, 0, err
+	if q.PerPage != -1 {
+		countArgs := args
+		countJoins := ""
+		if q.Favorites {
+			countJoins = joins
+			countArgs = append([]any{owner, owner, owner}, args...)
+		}
+		countQuery := prefix + "SELECT COUNT(*) FROM entries e " + countJoins + whereClause
+		if err := r.db.QueryRow(countQuery, countArgs...).Scan(&total); err != nil {
+			return nil, 0, err
+		}
 	}
 
 	// Sort
@@ -286,6 +288,9 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		return nil, 0, err
 	}
 
+	if q.PerPage == -1 {
+		total = int64(len(items))
+	}
 	return items, total, nil
 }
 

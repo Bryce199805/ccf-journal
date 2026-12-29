@@ -1,6 +1,7 @@
 // Journal selection workflow with mocked APIs. Run as described in tests/README.md.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
+const { readFile } = require('node:fs/promises')
 const origin = process.env.CCF_TEST_ORIGIN || 'http://127.0.0.1:5173'
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
@@ -9,7 +10,7 @@ async function main() {
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
-    let stale = false
+    let stale = false, exportParams
     const entries = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
       index_types: ['SCIE', 'SSCI'], ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
@@ -18,6 +19,10 @@ async function main() {
     await page.route(origin + '/api/**', async route => {
       const req = route.request(), url = new URL(req.url())
       let json = {}
+      if (url.pathname === '/api/entries/export') {
+        exportParams = url.searchParams
+        return route.fulfill({ body: 'test', contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      }
       if (url.pathname === '/api/favorites/status') {
         const body = req.postDataJSON()
         entries[body.entry_id - 1].submission_status = body.status
@@ -36,6 +41,11 @@ async function main() {
       await route.fulfill({ json })
     })
     const button = name => page.getByRole('button', { name, exact: true })
+    const download = async name => {
+      const file = page.waitForEvent('download')
+      await button(name).click()
+      return file
+    }
     await page.goto(origin)
     await button('高级筛选').click()
     await page.locator('[name=subject]').selectOption('CS, ML')
@@ -52,6 +62,11 @@ async function main() {
     assert.equal(new URL((await fetch).url()).searchParams.get('subject'), 'CS, ML')
     await page.getByText('所选学科 Q3').first().waitFor()
     await page.getByText('最高 JCR Q1').first().waitFor()
+    const results = await download('导出结果 Excel')
+    assert.equal(results.suggestedFilename(), 'ccf-results.xlsx')
+    assert.equal(exportParams.get('subject'), 'CS, ML')
+    assert.equal(exportParams.get('max_if'), '0')
+    for (const key of ['page', 'per_page', 'device_id']) assert.equal(exportParams.has(key), false)
     await page.reload()
     await page.getByText('SCIE · SSCI', { exact: true }).first().waitFor()
     assert.equal(new URL(page.url()).searchParams.get('sci_type'), 'SSCI')
@@ -68,6 +83,10 @@ async function main() {
     await page.goto(origin + '/?favOnly=true&layout=table')
     await page.getByLabel('筛选投稿状态').selectOption('审稿中')
     await button('移除审稿中').waitFor()
+    await download('导出结果 Excel')
+    assert.equal(exportParams.get('favorites'), '1')
+    assert.equal(exportParams.get('status'), '审稿中')
+    assert.ok(exportParams.get('device_id'))
     assert.equal(await progress.inputValue(), '审稿中')
     await progress.selectOption('')
     await page.waitForFunction(() => document.querySelector('[aria-label="J0 投稿状态"]:enabled')?.value === '')
@@ -97,6 +116,7 @@ async function main() {
     console.log('PASS comparison across views, 2–4 limit, zero metric and differences')
     for (const i of [2, 3]) Object.assign(entries[i], {
       journal_abbr: 'SR', ambiguous_abbr: true, issn: '0000-000' + i,
+      publisher: i === 2 ? '=3+4' : 'A, "B"', note: 'private note',
       wos_zone: '1区', jif: JSON.stringify([{ subject: 'OTHER', quartile: 'Q1' },
         { subject: 'cs, ml', quartile: 'Q' + i }, { subject: 'CS, ML', quartile: 'Q' + i }]),
     })
@@ -111,6 +131,16 @@ async function main() {
     assert.deepEqual(await comparison.getByRole('columnheader').allTextContents(), ['指标', 'SR · 0000-0002', 'SR · 0000-0003'])
     assert.equal(await comparison.getByText('5 年影响因子').count(), 0)
     assert.ok(await comparison.locator('table').evaluate(e => e.scrollWidth <= e.parentElement.clientWidth + 1))
+    await comparison.getByLabel('只看差异').check()
+    const csv = await download('导出对比 CSV')
+    assert.equal(csv.suggestedFilename(), 'ccf-comparison.csv')
+    const text = await readFile(await csv.path(), 'utf8')
+    assert.ok(text.startsWith('\uFEFF"指标","SR · 0000-0002","SR · 0000-0003"'))
+    assert.ok(text.includes('"所选 JIF 学科","CS, ML","CS, ML"'))
+    assert.ok(text.includes('"所选学科 JCR","Q2","Q3"'))
+    assert.ok(text.includes(`"出版商","'=3+4","A, ""B"""`))
+    assert.ok(!text.includes('最高 JCR') && !text.includes('private note'))
+    console.log('PASS filtered export scope and comparison CSV with visible differences, quotes and safe text')
     await page.keyboard.press('Escape')
     await button('会议').click()
     assert.equal(await page.getByLabel('期刊对比栏').count(), 0)

@@ -3,12 +3,19 @@ package handler
 import (
 	"archive/zip"
 	"bytes"
+	"database/sql"
 	"encoding/xml"
 	"io"
+	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
+	dbpkg "ccf-directory/db"
 	"ccf-directory/internal/model"
+
+	"github.com/gin-gonic/gin"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 func TestFavoritesWorkbook(t *testing.T) {
@@ -16,10 +23,21 @@ func TestFavoritesWorkbook(t *testing.T) {
 	zone := `{"bigZone":"2区","isTop":true}`
 	items := make([]model.EntryListItem, 115)
 	items[114] = model.EntryListItem{CCFFull: "A & B", CAS2025: &zone, ImpactFactor: &n, SubmissionStatus: "返修", Tags: []string{"<tag>"}, Note: "=1+1\ntext"}
-	b, err := favoritesWorkbook(items)
+	b, err := catalogWorkbook(items, exportOptions{personal: true})
 	if err != nil {
 		t.Fatal(err)
 	}
+	sheet := workbookSheet(t, b)
+	for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`, `autoFilter ref="A1:AD116"`} {
+		if !strings.Contains(sheet, want) {
+			t.Fatal(want)
+		}
+	}
+}
+
+func workbookSheet(t *testing.T, b []byte) string {
+	t.Helper()
+	var sheet string
 	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		t.Fatal(err)
@@ -43,18 +61,82 @@ func TestFavoritesWorkbook(t *testing.T) {
 		if f.Name != "xl/worksheets/sheet1.xml" {
 			continue
 		}
-		for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`} {
-			if !strings.Contains(string(data), want) {
-				t.Fatal(want)
-			}
-		}
+		sheet = string(data)
 	}
+	if sheet == "" {
+		t.Fatal("missing worksheet")
+	}
+	return sheet
 }
 
 func TestExportLatestPartition(t *testing.T) {
 	old, latest, year, xin := `{"bigZone":"1区","isTop":true}`, `{"bigZone":"3区","isTop":false}`, "2027", `{"year":"2028","bigZone":"4区"}`
-	fields := exportFields(model.EntryListItem{CAS2025: &old, LatestCAS: &latest, LatestCASYear: &year, Xinrui: &xin})
+	fields := exportOptions{personal: true}.fields(model.EntryListItem{CAS2025: &old, LatestCAS: &latest, LatestCASYear: &year, Xinrui: &xin})
 	if fields[8] != "3区" || fields[9] != "" || fields[10] != "4区" || fields[22] != "2027" || fields[23] != "2028" {
 		t.Fatalf("inconsistent edition: %v", fields)
+	}
+}
+
+func TestResultsExport(t *testing.T) {
+	database, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer database.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbpkg.Migrate(database, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = database.Exec(`
+	INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,impact_factor,jif,wos_zone,latest_cas) VALUES
+	('journal','','','J1','First',0,'[{"subject":"CS, ML","quartile":"Q2"}]','1区','{"smallCategory":"A    B","smallZone":"1区"}'),
+	('journal','','','J2','Second',3,'[{"subject":"CS, ML","quartile":"Q2"}]','2区','{"smallCategories":[{"category":"AA","zone":"3区"},{"category":"BB","zone":"4区"}]}'),
+	('journal','','','J3','Third',8,'[{"subject":"OTHER","quartile":"Q2"}]','1区',NULL);
+	INSERT INTO favorites (device_id,entry_id,tags) VALUES ('a',1,'["private-tag"]'),('b',2,'[]');
+	INSERT INTO notes(device_id,entry_id,content) VALUES ('a',1,'private-note');
+	INSERT INTO submissions(device_id,entry_id,status) VALUES ('a',1,'返修');`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := gin.New()
+	New(database).RegisterRoutes(r.Group("/api"))
+	get := func(query string, status int) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest("GET", "/api/entries/export?"+query, nil))
+		if w.Code != status {
+			t.Fatalf("query %q: %d, want %d", query, w.Code, status)
+		}
+		if status != 200 {
+			return ""
+		}
+		if w.Header().Get("Cache-Control") != "private, no-store" || !strings.Contains(w.Header().Get("Content-Disposition"), "ccf-results.xlsx") {
+			t.Fatal(w.Header())
+		}
+		return workbookSheet(t, w.Body.Bytes())
+	}
+	get("favorites=1", 400)
+	get("min_if=3&max_if=0", 400)
+	get("per_page=-1", 400)
+	sheet := get("device_id=a&subject=CS%2C+ML&sort=impact_factor&order=desc&page=2&per_page=1", 200)
+	for _, want := range []string{"CS, ML", "Q1", "Q2", "AA · 3区", "BB · 4区", "A · 待核对 / B · 待核对", `autoFilter ref="A1:AC3"`, `<c r="M3"><v>0</v>`} {
+		if !strings.Contains(sheet, want) {
+			t.Fatalf("missing %q", want)
+		}
+	}
+	if strings.Index(sheet, "Second") < 0 || strings.Index(sheet, "First") < strings.Index(sheet, "Second") || strings.Contains(sheet, "Third") {
+		t.Fatal("unexpected row order or filter")
+	}
+	favs := get("device_id=a&favorites=1&tag=private-tag&status=返修", 200)
+	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AA2"`) {
+		t.Fatal("wrong favorites or column count")
+	}
+	for _, private := range []string{"private-note", "private-tag", "返修", "备注", "标签", "投稿状态"} {
+		if strings.Contains(favs, private) || strings.Contains(sheet, private) {
+			t.Fatalf("leaked %q", private)
+		}
 	}
 }

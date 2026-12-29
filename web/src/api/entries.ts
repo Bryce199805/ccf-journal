@@ -1,5 +1,5 @@
 import { type EntryRef } from '@/lib/entry-ref'
-import { apiGet } from './client'
+import { apiGet, downloadWorkbook } from './client'
 import type { PaginatedResponse, EntryDetailResponse, FilterState } from './types'
 
 export function entryParams(f: FilterState, deviceId: string) {
@@ -26,6 +26,11 @@ export function entryParams(f: FilterState, deviceId: string) {
 
 export function fetchEntries(params: ReturnType<typeof entryParams>, signal?: AbortSignal) {
   return apiGet<PaginatedResponse>('/entries', params, signal)
+}
+
+export function downloadResults(filter: FilterState, deviceId: string) {
+  const params = entryParams(filter, filter.favOnly ? deviceId : '')
+  return downloadWorkbook('/entries/export', { ...params, page: undefined, per_page: undefined }, 'ccf-results.xlsx')
 }
 
 export function fetchEntryDetail(id: EntryRef, deviceId: string, signal?: AbortSignal) {
