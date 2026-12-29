@@ -138,16 +138,16 @@ type Favorite struct {
 
 // FavoriteRequest is the request body for adding/removing favorites
 type FavoriteRequest struct {
-	DeviceID string   `json:"device_id"`
+	DeviceID string   `json:"device_id" binding:"max=64"`
 	EntryID  int      `json:"entry_id" binding:"required,min=1"`
-	Tags     []string `json:"tags"`
+	Tags     []string `json:"tags" binding:"max=20"`
 }
 
 // UpdateFavoriteTagsRequest is the request body for updating favorite tags
 type UpdateFavoriteTagsRequest struct {
-	DeviceID string   `json:"device_id"`
+	DeviceID string   `json:"device_id" binding:"max=64"`
 	EntryID  int      `json:"entry_id" binding:"required,min=1"`
-	Tags     []string `json:"tags" binding:"required"`
+	Tags     []string `json:"tags" binding:"required,max=20"`
 }
 
 // ListQuery represents query parameters for listing entries
@@ -165,20 +165,20 @@ type ListQuery struct {
 	MinSelf        *float64 `form:"min_self" binding:"omitempty,gte=0,lte=100"`
 	MaxSelf        *float64 `form:"max_self" binding:"omitempty,gte=0,lte=100"`
 	MaxReviewWeeks *float64 `form:"max_weeks" binding:"omitempty,gt=0,lte=10000"`
-	Type           string   `form:"type"`
-	Domain         string   `form:"domain"`
-	Level          string   `form:"level"`
-	CASZone        string   `form:"cas_zone"`
-	WoSZone        string   `form:"wos_zone"`
-	Q              string   `form:"q"`
+	Type           string   `form:"type" binding:"omitempty,oneof=journal conference"`
+	Domain         string   `form:"domain" binding:"max=300"`
+	Level          string   `form:"level" binding:"max=32"`
+	CASZone        string   `form:"cas_zone" binding:"max=32"`
+	WoSZone        string   `form:"wos_zone" binding:"max=32"`
+	Q              string   `form:"q" binding:"max=120"`
 	Sort           string   `form:"sort" binding:"omitempty,oneof=impact_factor cite_score name article_count ccf_level h_index letpub_score"`
 	Order          string   `form:"order" binding:"omitempty,oneof=asc desc"`
 	Page           int      `form:"page" binding:"min=1"`
 	PerPage        int      `form:"per_page" binding:"min=1,max=100"`
-	DeviceID       string   `form:"device_id"`
+	DeviceID       string   `form:"device_id" binding:"max=64"`
 	Favorites      bool     `form:"favorites"`
 	Top            bool     `form:"top"`
-	Tag            string   `form:"tag"`
+	Tag            string   `form:"tag" binding:"max=40"`
 	Catalog        string   `form:"catalog" binding:"omitempty,oneof=ccf non_ccf"`
 	UserID         *int     `form:"-"` // injected from JWT, not from query params
 }

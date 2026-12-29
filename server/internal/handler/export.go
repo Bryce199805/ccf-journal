@@ -70,8 +70,7 @@ func formatExportStatus(status string, english bool) string {
 
 func (h *Handler) ExportFavorites(c *gin.Context) {
 	q := &model.ListQuery{UserID: middleware.GetUserID(c), DeviceID: c.Query("device_id"), Favorites: true, Page: 1, PerPage: -1}
-	if q.UserID == nil && q.DeviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
+	if !validateGuestDevice(c, q.UserID, q.DeviceID, true) {
 		return
 	}
 	items, _, err := h.entryRepo.List(q)

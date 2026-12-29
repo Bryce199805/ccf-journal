@@ -1,11 +1,18 @@
 package main
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"strings"
+	"syscall"
+	"time"
 
 	dbpkg "ccf-directory/db"
 	"ccf-directory/internal/handler"
@@ -15,6 +22,16 @@ import (
 	"github.com/gin-gonic/gin"
 	_ "github.com/mattn/go-sqlite3"
 )
+
+func parseAllowedOrigins(raw string) []string {
+	var origins []string
+	for _, part := range strings.Split(raw, ",") {
+		if origin := strings.TrimSpace(part); origin != "" {
+			origins = append(origins, origin)
+		}
+	}
+	return origins
+}
 
 func main() {
 	dbPath := os.Getenv("DB_PATH")
@@ -43,11 +60,13 @@ func main() {
 		log.Fatalf("Failed to initialize authentication secret: %v", err)
 	}
 
-	// Open database
-	db, err := sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_foreign_keys=1")
+	// Open database with WAL mode, foreign keys, busy timeout, and immediate write locks.
+	db, err := sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_foreign_keys=1&_busy_timeout=5000&_synchronous=NORMAL&_txlock=immediate")
 	if err != nil {
 		log.Fatalf("Failed to open database: %v", err)
 	}
+	db.SetMaxOpenConns(16)
+	db.SetMaxIdleConns(8)
 	defer db.Close()
 
 	// Run schema
@@ -73,8 +92,16 @@ func main() {
 		log.Printf("Catalog update failed; serving previous catalog: %v", err)
 	}
 
-	// Setup Gin
-	r := gin.Default()
+	// Setup Gin with restricted trusted proxies and security headers
+	r := gin.New()
+	r.Use(gin.Logger(), gin.Recovery())
+	if err := middleware.ConfigureTrustedProxies(r); err != nil {
+		log.Fatalf("Failed to configure trusted proxies: %v", err)
+	}
+
+	scriptHashes := middleware.ExtractInlineScriptHashes(filepath.Join(frontendDir, "index.html"))
+	r.Use(middleware.SecurityHeadersMiddleware(scriptHashes...))
+
 	r.GET("/ready", func(c *gin.Context) {
 		var available bool
 		if err := db.QueryRow("SELECT EXISTS(SELECT 1 FROM entries WHERE type='journal' AND is_ccf=1)").Scan(&available); err != nil || !available {
@@ -84,17 +111,20 @@ func main() {
 		c.Status(200)
 	})
 
-	// CORS
-	r.Use(cors.New(cors.Config{
-		AllowOrigins:  []string{"*"},
-		AllowMethods:  []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-		AllowHeaders:  []string{"Origin", "Content-Type", "Authorization"},
-		ExposeHeaders: []string{"Content-Length"},
-	}))
+	// Explicit opt-in CORS (same-origin deployments require no wildcard CORS header)
+	if origins := parseAllowedOrigins(os.Getenv("CORS_ALLOWED_ORIGINS")); len(origins) > 0 {
+		r.Use(cors.New(cors.Config{
+			AllowOrigins:  origins,
+			AllowMethods:  []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowHeaders:  []string{"Origin", "Content-Type", "Authorization"},
+			ExposeHeaders: []string{"Content-Length"},
+		}))
+	}
 
-	// API routes
+	// API routes with 64 KiB body limit and JWT authentication
 	h := handler.New(db)
 	api := r.Group("/api")
+	api.Use(middleware.BodyLimitMiddleware(64 << 10))
 	api.Use(middleware.AuthMiddleware())
 	h.RegisterRoutes(api)
 
@@ -111,10 +141,33 @@ func main() {
 	})
 
 	addr := fmt.Sprintf(":%s", port)
-	log.Printf("Server starting at http://localhost%s", addr)
-	log.Printf("Frontend dir: %s", frontendDir)
-	log.Printf("Database: %s", dbPath)
-	if err := r.Run(addr); err != nil {
-		log.Fatalf("Server failed: %v", err)
+	srv := &http.Server{
+		Addr:              addr,
+		Handler:           r,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 16,
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		log.Printf("Server starting at http://localhost%s", addr)
+		log.Printf("Frontend dir: %s", frontendDir)
+		log.Printf("Database: %s", dbPath)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("Server failed: %v", err)
+		}
+	}()
+
+	<-ctx.Done()
+	log.Println("Shutting down server...")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Printf("Server shutdown error: %v", err)
 	}
 }

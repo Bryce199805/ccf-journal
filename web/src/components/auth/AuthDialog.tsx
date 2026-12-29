@@ -43,6 +43,8 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) setError(t('auth.invalidCredentials'))
       else if (error instanceof ApiError && error.status === 409) setError(t('auth.usernameExists'))
+      else if (error instanceof ApiError && error.status === 429) setError(t('auth.tooManyRequests'))
+      else if (error instanceof ApiError && error.status === 400 && tab === 'register') setError(t('auth.invalidInput'))
       else setError(tab === 'login' ? t('auth.loginFailed') : t('auth.registerFailed'))
     } finally {
       setLoading(false)
@@ -107,6 +109,9 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
+            {tab === 'register' && (
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t('auth.registerHint')}</p>
+            )}
           </div>
           {error && <div role="alert" className="text-xs text-destructive">{error}</div>}
           <Button className="w-full" type="submit" disabled={loading || !username || !password}>

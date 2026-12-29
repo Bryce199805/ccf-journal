@@ -369,6 +369,9 @@ export const messages = {
     'auth.usernameExists': '用户名已存在',
     'auth.loginFailed': '登录未完成，请稍后重试。',
     'auth.registerFailed': '注册未完成，请稍后重试。',
+    'auth.tooManyRequests': '尝试过于频繁，请稍后再试。',
+    'auth.invalidInput': '用户名需为 3–32 位字母/数字/_/-，密码需 8–64 位。',
+    'auth.registerHint': '3–32 位字母、数字、_ 或 -，密码至少 8 位',
   },
   en: {
     'app.title': 'CCF Recommended List',
@@ -712,6 +715,9 @@ export const messages = {
     'auth.usernameExists': 'Username already exists',
     'auth.loginFailed': 'Sign in failed. Please try again later.',
     'auth.registerFailed': 'Registration failed. Please try again later.',
+    'auth.tooManyRequests': 'Too many attempts. Please try again shortly.',
+    'auth.invalidInput': 'Username: 3–32 letters/digits/_/-; password: 8–64 chars.',
+    'auth.registerHint': '3–32 letters, numbers, _ or - · password at least 8 characters',
   },
 } as const
 
