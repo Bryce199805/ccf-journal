@@ -1,4 +1,5 @@
-import { entryRef, isEntryRef, type EntryRef } from '@/lib/entry-ref'
+import { entryRef } from '@/lib/entry-ref'
+import { readChoices, type ComparisonChoice as Choice } from '@/lib/catalog-history'
 import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from 'react'
 import { GitCompareArrows, X } from 'lucide-react'
 import { journalLabel } from '@/lib/journal'
@@ -6,18 +7,9 @@ import type { EntryListItem } from '@/api/types'
 import { Button } from '@/components/ui/button'
 
 const CompareDialog = lazy(() => import('../detail/CompareDialog'))
-type Choice = { id: EntryRef; name: string; title: string }
-
 function restoreChoices(key: string): Choice[] {
   try {
-    const choices = JSON.parse(sessionStorage.getItem(key) || '[]')
-    const seen = new Set<EntryRef>()
-    return choices.filter((item: Choice) => {
-      if (!isEntryRef(item?.id) || seen.has(item.id) ||
-          typeof item.name !== 'string' || typeof item.title !== 'string') return false
-      seen.add(item.id)
-      return true
-    }).slice(0, 4)
+    return readChoices(JSON.parse(sessionStorage.getItem(key) || '[]'))
   } catch { return [] }
 }
 
@@ -40,13 +32,14 @@ export function CompareButton({ entry }: { entry: EntryListItem }) {
 
 interface ComparisonProps {
   deviceId: string
-  storageKey: string
+  historyKey: string
   visible: boolean
   subject?: string
   children: ReactNode
 }
 
-export function Comparison({ deviceId, storageKey, visible, subject, children }: ComparisonProps) {
+export function Comparison({ deviceId, historyKey, visible, subject, children }: ComparisonProps) {
+  const storageKey = historyKey + ':comparison'
   const [selected, setSelected] = useState(() => restoreChoices(storageKey))
   useEffect(() => {
     try {
@@ -76,7 +69,7 @@ export function Comparison({ deviceId, storageKey, visible, subject, children }:
       </aside>
     </div>}
     {visible && open && <Suspense fallback={<p className="fixed bottom-24 left-4 rounded bg-card p-2" role="status">正在加载对比…</p>}>
-      <CompareDialog subject={subject} ids={selected.map(item => item.id)} deviceId={deviceId} onClose={() => setOpen(false)} />
+      <CompareDialog subject={subject} choices={selected} historyKey={historyKey} deviceId={deviceId} onClose={() => setOpen(false)} />
     </Suspense>}
   </ComparisonContext>
 }

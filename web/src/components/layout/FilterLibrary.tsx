@@ -5,11 +5,13 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { readFilters, writeFilters } from '@/lib/filter-state'
-import { readHistory, writeHistory, type CatalogHistory } from '@/lib/catalog-history'
+import { readHistory, writeHistory, type CatalogHistory, type SavedComparison } from '@/lib/catalog-history'
+import CompareDialog from '@/components/detail/CompareDialog'
 import type { FilterState } from '@/api/types'
 
 interface Props {
   historyKey: string
+  deviceId: string
   filter: FilterState
   restore: (value: FilterState) => void
   search: (value: string) => void
@@ -17,10 +19,11 @@ interface Props {
   close: () => void
 }
 
-export default function FilterLibrary({ historyKey, filter, restore, search, view, close }: Props) {
+export default function FilterLibrary({ historyKey, deviceId, filter, restore, search, view, close }: Props) {
   const [data, setData] = useState(() => readHistory(historyKey))
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [comparison, setComparison] = useState<SavedComparison | null>(null)
   const save = (change: Partial<CatalogHistory>) => {
     const next = { ...readHistory(historyKey), ...change }
     if (!writeHistory(historyKey, next)) {
@@ -52,7 +55,7 @@ export default function FilterLibrary({ historyKey, filter, restore, search, vie
         <Button type="submit" disabled={!name.trim()}>保存当前筛选</Button>
       </form>
       {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      <div className="divide-y">
+      {data.presets.length > 0 && <div className="divide-y">
         {data.presets.map(item => <div className="flex items-center gap-2" key={item.name}>
           <button className="min-h-11 min-w-0 flex-1 text-left text-sm font-medium hover:text-primary [overflow-wrap:anywhere]"
             onClick={() => { restore(readFilters(item.search)); close() }}>{item.name}</button>
@@ -60,7 +63,23 @@ export default function FilterLibrary({ historyKey, filter, restore, search, vie
             presets: readHistory(historyKey).presets.filter(p => p.name !== item.name),
           })}><X /></Button>
         </div>)}
-      </div>
+      </div>}
+      {data.comparisons.length > 0 && <section className="space-y-1 border-t pt-3">
+        <h3 className="text-sm font-medium">已保存的对比组合</h3>
+        <div className="divide-y">{data.comparisons.map(item =>
+          <div key={item.name} className="flex items-center gap-2">
+            <button className="min-h-11 min-w-0 flex-1 space-y-1 py-2 text-left hover:text-primary"
+              aria-label={`查看对比 ${item.name}`} aria-haspopup="dialog" onClick={() => setComparison(item)}>
+              <span className="block text-sm font-medium [overflow-wrap:anywhere]">{item.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{item.choices.map(c => c.name).join('、')}</span>
+              {item.subject && <span className="block truncate text-xs text-muted-foreground">{item.subject}</span>}
+            </button>
+            <Button variant="ghost" size="icon" className="size-11" aria-label={`删除对比 ${item.name}`} onClick={() => save({
+              comparisons: readHistory(historyKey).comparisons.filter(c => c.name !== item.name),
+            })}><X /></Button>
+          </div>
+        )}</div>
+      </section>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2">
         <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!data.paused}
           onChange={event => save({ paused: !event.target.checked })} />记录最近搜索和浏览</label>
@@ -78,5 +97,7 @@ export default function FilterLibrary({ historyKey, filter, restore, search, vie
           title={item.title} onClick={() => { close(); view(item.id) }}>{item.title}</button>)}
       </section>}
     </DialogContent>
+    {comparison && <CompareDialog choices={comparison.choices} subject={comparison.subject} saved={comparison}
+      historyKey={historyKey} deviceId={deviceId} onClose={() => setComparison(null)} />}
   </Dialog>
 }

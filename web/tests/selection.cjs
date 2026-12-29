@@ -10,7 +10,7 @@ async function main() {
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
-    let stale = false, exportParams
+    let stale = false, exportParams, missingRef
     const entries = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
       index_types: ['SCIE', 'SSCI'], ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
@@ -41,6 +41,7 @@ async function main() {
       }
       if (url.pathname.startsWith('/api/entries/')) {
         const ref = url.pathname.split('/').pop()
+        if (ref === missingRef) return route.fulfill({ status: 404, json: { error: 'unknown journal' } })
         json = { entry: entries.find(e => String(e.id) === ref || 'issn-' + e.issn === ref) }
       }
       if (url.pathname === '/api/tags') json = { tags: [] }
@@ -182,6 +183,30 @@ async function main() {
     assert.ok(text.includes(`"出版商","'=3+4","A, ""B"""`))
     assert.ok(!text.includes('最高 JCR') && !text.includes('private note'))
     console.log('PASS filtered export scope and comparison CSV with visible differences, quotes and safe text')
+    await button('保存组合').click()
+    const name = page.getByRole('textbox', { name: '对比组合名称', exact: true })
+    await name.fill('  同名刊  ')
+    await page.evaluate(() => {
+      window.originalSet = Storage.prototype.setItem
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith('ccf:library:') && this === localStorage) throw new DOMException('Quota', 'QuotaExceededError')
+        return window.originalSet.call(this, key, value)
+      }
+    })
+    await button('保存').click()
+    await comparison.getByRole('alert').filter({ hasText: '本地存储设置' }).waitFor()
+    await page.evaluate(() => { Storage.prototype.setItem = window.originalSet })
+    await button('保存').click()
+    await comparison.getByRole('status').filter({ hasText: '同名刊' }).waitFor()
+    const record = await page.evaluate(() => JSON.parse(localStorage['ccf:library:guest:' + localStorage.ccf_devid]).comparisons[0])
+    assert.deepEqual(record.choices.map(c => c.id), ['issn-0000-0002','issn-0000-0003'])
+    assert.equal(record.name, '同名刊')
+    assert.ok(!JSON.stringify(record).includes('private note') && !JSON.stringify(record).includes('impact_factor'))
+    await button('保存组合').click()
+    await name.fill('同名刊')
+    await button('保存').click()
+    await comparison.getByRole('alert').filter({ hasText: '已有同名对比组合' }).waitFor()
+    await button('取消').click()
     await page.keyboard.press('Escape')
     await button('会议').click()
     assert.equal(await page.getByLabel('期刊对比栏').count(), 0)
@@ -204,17 +229,55 @@ async function main() {
     await button('备选').waitFor()
     await button('清空历史').click()
     assert.equal(await button('My journal').count(), 0)
+    await button('查看对比 同名刊').waitFor()
+    entries[2].impact_factor = 8.9
+    await button('查看对比 同名刊').click()
+    const saved = page.getByRole('dialog', { name: '同名刊' })
+    await saved.getByText('8.9', { exact: true }).waitFor()
+    assert.ok(await saved.getByLabel('只看差异').isChecked())
+    assert.deepEqual(await saved.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
+    assert.equal(await saved.getByText('最高 JCR', { exact: true }).count(), 0)
+    assert.ok(await saved.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+    await page.keyboard.press('Escape')
+    await button('查看对比 同名刊').waitFor()
+    assert.equal(new URL(page.url()).searchParams.get('query'), 'My journal')
+    assert.equal(await page.getByLabel('期刊对比栏').count(), 0)
+    console.log('PASS local comparison, refreshed values, stable order, selected subject, history and storage failure')
     await page.goto(origin)
     await button('筛选方案与历史').click()
     await button('备选').click()
     await button('移除Hybrid').waitFor()
     assert.equal(new URL(page.url()).searchParams.get('min_if'), '2')
     assert.equal(new URL(page.url()).searchParams.get('query'), 'My journal')
+    const device = await page.evaluate(() => localStorage.ccf_devid)
     await page.evaluate(() => localStorage.setItem('ccf_devid', 'different-device'))
     await page.reload()
     await button('筛选方案与历史').click()
     await button('保存当前筛选').waitFor()
     assert.equal(await button('备选').count(), 0)
+    assert.equal(await button('查看对比 同名刊').count(), 0)
+    await page.evaluate(device => {
+      localStorage.setItem('ccf_devid', device)
+      const key = 'ccf:library:guest:' + device
+      const data = JSON.parse(localStorage[key])
+      data.searches = 'invalid'
+      data.comparisons.push({ name: '损坏组合', choices: [data.comparisons[0].choices[0], { id: '../other' }] })
+      localStorage.setItem(key, JSON.stringify(data))
+    }, device)
+    await page.reload()
+    await button('筛选方案与历史').click()
+    await button('查看对比 同名刊').waitFor()
+    assert.equal(await button('查看对比 损坏组合').count(), 0)
+    missingRef = 'issn-0000-0003'
+    await button('查看对比 同名刊').click()
+    await saved.getByRole('alert').filter({ hasText: '找不到 SR · 0000-0003' }).waitFor()
+    assert.ok(await saved.getByRole('button', { name: '导出对比 CSV' }).isDisabled())
+    await page.keyboard.press('Escape')
+    await saved.waitFor({ state: 'detached' })
+    missingRef = undefined
+    await button('删除对比 同名刊').click()
+    await button('查看对比 同名刊').waitFor({ state: 'detached' })
+    await button('备选').waitFor()
     console.log('PASS saved filters, search and reading history, clear and per-device storage')
     stale = true
     await page.reload()

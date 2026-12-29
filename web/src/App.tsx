@@ -124,7 +124,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
       <OpenTagManager value={openTagManager}>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
           <NoteScope value={historyKey}>
-            <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
+            <Comparison deviceId={deviceId} historyKey={historyKey} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
               <EntryList
                 entries={data?.data ?? []}
                 total={data?.total ?? 0}
@@ -146,7 +146,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         </main>
       </OpenTagManager>
       <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">正在加载…</p>}>
-        {libraryOpen && <FilterLibrary historyKey={historyKey} filter={filter} restore={updateFilter} search={handleSearchChange}
+        {libraryOpen && <FilterLibrary historyKey={historyKey} deviceId={deviceId} filter={filter} restore={updateFilter} search={handleSearchChange}
           view={openEntry} close={() => setLibraryOpen(false)} />}
         {entryId !== null && <DetailDialog
           historyKey={historyKey}
