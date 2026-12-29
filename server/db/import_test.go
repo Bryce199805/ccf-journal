@@ -393,7 +393,8 @@ func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
 	"casPartitions":{"2027":{"bigZone":"3区"},"2024":{"bigZone":"4区"},"other":{"bigZone":"1区"}},
 	"latestCASYear":"2025","latestCAS":{"bigZone":"1区"},
 	"journalAbbrSource":"community","journalAbbrSourceUrl":"https://example.com/ref",
-	"partitionCheckedAt":"2026-12-29T00:00:00Z"}]}`
+	"partitionCheckedAt":"2026-12-29T00:00:00Z","impactFactor":"4.5",
+	"impactFactorReview":{"edition":2026,"previous":3.4,"checkedAt":"2026-12-28T23:00:00Z","sourceUrl":"https://example.org/report#page=2"}}]}`
 	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
 		t.Fatal(err)
 	}
@@ -405,8 +406,39 @@ func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
 		AND json_extract(cas2025,'$.bigZone')='1区' AND json_extract(cas_partitions,'$."2024".bigZone')='4区'
 		AND json_extract(cas_partitions,'$.other') IS NULL AND journal_abbr_source='community'
 		AND journal_abbr_source_url='https://example.com/ref' AND partition_checked_at='2026-12-29T00:00:00Z'
+		AND json_extract(impact_factor_review,'$.edition')=2026 AND json_extract(impact_factor_review,'$.previous')=3.4
 		FROM entries WHERE ccf_full='Annual'`).Scan(&ok); err != nil || !ok {
 		t.Fatalf("inconsistent partition data: %v %v", ok, err)
+	}
+}
+
+func TestImportedImpactFactorReviewIsOptionalAndRequiresAUsableReference(t *testing.T) {
+	var data ImportData
+	if err := json.Unmarshal([]byte(`{"journals":[{"impactFactor":"3.5","impactFactorReview":{"edition":2026,
+		"previous":2.5,"checkedAt":"2026-12-29T00:00:00Z","sourceUrl":"https://example.com/report"}},{}]}`), &data); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateMembership(data, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, value := range []string{"", "0.000", "NaN", "3.5x"} {
+		data.Journals[0].ImpactFactor = value
+		if err := validateMembership(data, nil); err == nil {
+			t.Fatalf("accepted invalid IF %q", value)
+		}
+	}
+	data.Journals[0].ImpactFactor = "3.5"
+	review := data.Journals[0].ImpactFactorReview
+	review.Edition = 2027
+	if err := validateMembership(data, nil); err == nil {
+		t.Fatal("unpublished edition")
+	}
+	review.Edition = 2026
+	for _, source := range []string{"javascript:void(0)", "/relative", "https://user@host/path", "http://example.org/"} {
+		review.SourceURL = source
+		if err := validateMembership(data, nil); err == nil {
+			t.Fatalf("accepted %q", source)
+		}
 	}
 }
 

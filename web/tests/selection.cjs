@@ -116,6 +116,7 @@ async function main() {
     console.log('PASS comparison across views, 2–4 limit, zero metric and differences')
     for (const i of [2, 3]) Object.assign(entries[i], {
       journal_abbr: 'SR', ambiguous_abbr: true, issn: '0000-000' + i,
+      impact_factor_review: i === 2 ? { edition: 2026, previous: 1.2, checkedAt: '2026-12-29T00:00:00Z', sourceUrl: 'https://example.org/jcr' } : undefined,
       publisher: i === 2 ? '=3+4' : 'A, "B"', note: 'private note',
       wos_zone: '1区', jif: JSON.stringify([{ subject: 'OTHER', quartile: 'Q1' },
         { subject: 'cs, ml', quartile: 'Q' + i }, { subject: 'CS, ML', quartile: 'Q' + i }]),
@@ -128,6 +129,8 @@ async function main() {
     await comparison.getByText('所选学科 JCR').waitFor()
     assert.deepEqual(await comparison.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
     assert.deepEqual(await comparison.getByRole('row', { name: /最高 JCR/ }).getByRole('cell').allTextContents(), ['Q1', 'Q1'])
+    assert.deepEqual(await comparison.getByRole('row', { name: /IF 发布版/ }).getByRole('cell').allTextContents(), ['JCR 2026', '待核对'])
+    assert.deepEqual(await comparison.getByRole('row', { name: /上版 IF/ }).getByRole('cell').allTextContents(), ['1.2（JCR 2025）', '—'])
     assert.deepEqual(await comparison.getByRole('columnheader').allTextContents(), ['指标', 'SR · 0000-0002', 'SR · 0000-0003'])
     assert.equal(await comparison.getByText('5 年影响因子').count(), 0)
     assert.ok(await comparison.locator('table').evaluate(e => e.scrollWidth <= e.parentElement.clientWidth + 1))
@@ -138,6 +141,7 @@ async function main() {
     assert.ok(text.startsWith('\uFEFF"指标","SR · 0000-0002","SR · 0000-0003"'))
     assert.ok(text.includes('"所选 JIF 学科","CS, ML","CS, ML"'))
     assert.ok(text.includes('"所选学科 JCR","Q2","Q3"'))
+    assert.ok(text.includes('"IF 发布版","JCR 2026","待核对"'))
     assert.ok(text.includes(`"出版商","'=3+4","A, ""B"""`))
     assert.ok(!text.includes('最高 JCR') && !text.includes('private note'))
     console.log('PASS filtered export scope and comparison CSV with visible differences, quotes and safe text')

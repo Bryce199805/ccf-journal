@@ -43,6 +43,12 @@ export interface EntryListItem {
   eissn: string | null
   publisher: string | null
   impact_factor: number | null
+  impact_factor_review?: {
+    edition: number
+    checkedAt: string
+    sourceUrl: string
+    previous?: number
+  }
   cite_score: number | null
   h_index: number | null
   cas2025: string | null

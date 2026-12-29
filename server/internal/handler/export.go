@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"ccf-directory/internal/middleware"
 	"ccf-directory/internal/model"
@@ -156,7 +157,15 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 	if opts.subject != "" {
 		row = append(row, opts.subject, strings.ReplaceAll(textValue(e.SubjectQuartile), ",", "、"))
 	}
-	return row
+	if review := e.ImpactFactorReview; review != nil {
+		previousEdition := ""
+		if review.Previous != nil {
+			previousEdition = fmt.Sprintf("JCR %d", review.Edition-1)
+		}
+		return append(row, fmt.Sprintf("JCR %d", review.Edition), previousEdition, review.Previous,
+			review.CheckedAt.UTC().Format(time.RFC3339Nano), review.SourceURL)
+	}
+	return append(row, "", "", nil, "", "")
 }
 
 func (opts exportOptions) headers() []any {
@@ -169,7 +178,7 @@ func (opts exportOptions) headers() []any {
 	if opts.subject != "" {
 		headers = append(headers, "所选 JIF 学科", "所选学科 JCR")
 	}
-	return headers
+	return append(headers, "IF 发布版", "上版 IF 发布版", "上版 IF", "IF 核对时间", "IF 核对来源")
 }
 
 func columnName(index int) string {
@@ -208,7 +217,8 @@ func catalogWorkbook(items []model.EntryListItem, opts exportOptions) ([]byte, e
 	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultColWidth="16" defaultRowHeight="16"/><cols>`)
 	headers := opts.headers()
 	widths := map[string]int{"类型": 10, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
-		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50}
+		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50,
+		"IF 核对时间": 28, "IF 核对来源": 60}
 	for i, name := range headers {
 		if width := widths[name.(string)]; width > 0 {
 			fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)

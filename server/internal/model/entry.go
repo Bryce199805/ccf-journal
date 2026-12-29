@@ -85,6 +85,8 @@ type Entry struct {
 	LatestCASYear      *string        `json:"latest_cas_year,omitempty"`
 	LatestCAS          *string        `json:"latest_cas,omitempty"`
 	PartitionCheckedAt *string        `json:"partition_checked_at,omitempty"`
+
+	ImpactFactorReview *ImpactFactorReview `json:"impact_factor_review,omitempty"`
 }
 
 // EntryListItem is a lightweight version for list views
@@ -131,6 +133,8 @@ type EntryListItem struct {
 	LatestCASYear      *string        `json:"latest_cas_year,omitempty"`
 	LatestCAS          *string        `json:"latest_cas,omitempty"`
 	PartitionCheckedAt *string        `json:"partition_checked_at,omitempty"`
+
+	ImpactFactorReview *ImpactFactorReview `json:"impact_factor_review,omitempty"`
 }
 
 // ScanEntry scans a full entry from a sql row
@@ -151,7 +155,7 @@ func ScanEntry(row *sql.Row) (*Entry, error) {
 		&e.JIF, &e.JCIJson, &e.CitescoreRankings,
 		&e.IsCCF, &e.CatalogSource, &e.InclusionReason, &e.LastScrapedAt, &e.LastScrapeError,
 		&e.JournalAbbrSource, &e.JournalAbbrSourceURL, &e.CASPartitions, &e.LatestCASYear, &e.LatestCAS, &e.PartitionCheckedAt,
-		&previous,
+		&previous, &e.ImpactFactorReview,
 	)
 	if err != nil {
 		return nil, err

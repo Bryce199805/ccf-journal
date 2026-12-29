@@ -16,16 +16,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-import { acceptance, casYear, historicalCAS, journalIndexes, latestCAS, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
-
-function formatDataDate(value: string | null): string | null {
-  if (!value) return null
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('en-GB', {
-    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
-  }).format(date)
-}
+import { acceptance, casYear, formatDataDate, historicalCAS, impactReview, journalIndexes, latestCAS, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
 
 interface DetailDialogProps {
   historyKey: string
@@ -132,7 +123,6 @@ function JournalDetail({ entry }: { entry: Entry }) {
   const jif = parseRows<JIFRanking>(entry.jif)
   const jci = parseRows<JIFRanking>(entry.jci_json)
   const citeScore = parseRows<CiteScoreRanking>(entry.citescore_rankings)
-  const updated = formatDataDate(entry.last_scraped_at)
   const rates = acceptance(entry.acceptance_rate)
   const reason = wosExplanation(entry)
   const gaps = [
@@ -145,7 +135,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
     <div className="detail-body min-w-0 space-y-3 border-t px-4 py-3 sm:px-7 sm:py-3.5">
       {gaps.length > 0 && <p className="text-xs leading-relaxed text-muted-foreground">暂缺{gaps.join('、')}</p>}
       <details className="detail-disclosure" aria-label="期刊资料">
-        <summary><span className="flex items-center gap-2"><Info aria-hidden="true" className="!h-4 !w-4 text-primary" /><span>期刊信息</span><span className="text-xs font-normal text-muted-foreground">ISSN、出版商、投稿参考、研究方向</span></span><span className="flex items-center gap-3">{updated && <span className="hidden items-center gap-1.5 text-xs font-normal text-muted-foreground sm:flex"><CalendarDays className="h-3.5 w-3.5 shrink-0" />指标采集于 {updated}</span>}<ChevronDown aria-hidden="true" /></span></summary>
+        <summary><span className="flex items-center gap-2"><Info aria-hidden="true" className="!h-4 !w-4 text-primary" /><span>期刊信息</span><span className="text-xs font-normal text-muted-foreground">ISSN、出版商、投稿参考、研究方向</span></span><ChevronDown aria-hidden="true" /></summary>
         <div className="border-t px-3.5 pb-3 pt-1">
           <dl className="detail-info grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <InfoField label="ISSN" value={entry.issn} />
@@ -169,7 +159,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
       </details>
       <section aria-label="分区对比" className="min-w-0 space-y-2">
         <SectionHeading>分区对比</SectionHeading>
-        {checked && <p className="text-xs text-muted-foreground">中科院小类分区核对于 {checked}</p>}
+        {checked && <p className="text-xs text-muted-foreground">中科院小类核对日期 {checked}</p>}
         <div className={`grid gap-3 ${history.length ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
           <Partition label="中科院" year={casYear(entry)} data={cas} variant="cas" />
           <Partition label="新锐" year={xinrui?.year || ''} data={xinrui} variant="xinrui" />
@@ -196,6 +186,8 @@ function JournalDetail({ entry }: { entry: Entry }) {
 }
 
 function JournalMetrics({ entry }: { entry: Entry }) {
+  const updated = formatDataDate(entry.last_scraped_at)
+  const review = impactReview(entry)
   const primary = [
     { label: '影响因子 IF', value: entry.impact_factor, tone: 'blue' },
     { label: 'CiteScore', value: entry.cite_score, tone: 'emerald' },
@@ -204,7 +196,7 @@ function JournalMetrics({ entry }: { entry: Entry }) {
   ]
   const extra = [
     { label: '5 年影响因子', value: entry.five_year_if, tone: 'indigo' },
-    { label: '实时影响因子', value: entry.realtime_if, tone: 'cyan' },
+    { label: '实时 IF 快照', value: entry.realtime_if, tone: 'cyan' },
     { label: 'JCI', value: entry.jci_value, tone: 'pink' },
     { label: 'LetPub 评分', value: entry.letpub_score, tone: 'amber' },
     { label: 'SJR', value: entry.sjr, tone: 'blue' },
@@ -222,12 +214,24 @@ function JournalMetrics({ entry }: { entry: Entry }) {
         </div>)}
       </dl>
     </div>
+    {review && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground">
+      <a className="inline-flex min-h-7 items-center gap-1 text-primary underline-offset-4 hover:underline"
+        href={review.sourceUrl} target="_blank" rel="noopener noreferrer">
+        IF 来源 · JCR {review.edition} 版<ExternalLink aria-hidden="true" className="size-3" />
+      </a>
+      {review.previous != null && <span>JCR {review.edition - 1} 版 IF {fmt(review.previous)}</span>}
+      <span>IF 核对日期 {formatDataDate(review.checkedAt)}</span>
+    </div>}
     {extra.length > 0 && <dl className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none">
       {extra.map(({ label, value, tone }) => <div key={label} data-tone={tone} className="detail-metric-sm min-w-0 rounded-lg border px-3 py-1.5">
         <dt className="whitespace-nowrap text-xs text-muted-foreground">{label}</dt>
         <dd className="metric-value mt-0.5 whitespace-nowrap text-sm font-semibold leading-tight tabular-nums">{fmt(value!, label === 'LetPub 评分' ? 1 : 2)}</dd>
       </div>)}
     </dl>}
+    {(updated || (entry.impact_factor != null && !review)) && <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {updated && <span className="inline-flex items-center gap-1.5"><CalendarDays aria-hidden="true" className="size-3.5" />指标采集日期 {updated}</span>}
+      {entry.impact_factor != null && !review && <span>IF 发布版待核对</span>}
+    </div>}
   </section>
 }
 

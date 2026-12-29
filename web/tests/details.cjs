@@ -21,6 +21,7 @@ async function main() {
       latest_cas_year: '2027', latest_cas: JSON.stringify({ bigZone: '2区', bigCategory: '跨年测试', isTop: false }),
       cas_partitions: JSON.stringify({ 2024: { bigZone: '3区', bigCategory: '另一年度' } }),
       partition_checked_at: '2026-12-29T00:00:00Z',
+      last_scraped_at: '2026-09-21T23:23:06Z', previous_issns: ['1111-1111', '2222-2222'],
       journalid: '1', cas2025: JSON.stringify({ bigZone: '1区', bigCategory: '计算机科学', smallZone: '2区', smallCategory: 'VeryLongSubject'.repeat(10), isTop: true }),
       cas2023: JSON.stringify({ bigZone: '3区', bigCategory: '历史计算机科学', smallZone: '3区', smallCategory: '历史人工智能    历史视觉' }),
       xinrui: null, country: 'United States', issn: '1234-5678', eissn: '9876-5432',
@@ -60,6 +61,8 @@ async function main() {
       assert.ok(closeBefore.y >= 0)
       assert.ok(footerBefore.y + footerBefore.height <= 740)
       assert.ok(await dialog.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+      assert.ok(await dialog.getByText('指标采集日期 2026-09-22', { exact: true }).isVisible())
+      assert.ok(await dialog.getByText('IF 发布版待核对', { exact: true }).isVisible())
       if (width >= 1280) assert.equal(new Set(await page.locator('.detail-metric-sm').evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().top)))).size, 1, 'secondary metrics share one row')
       if (width >= 768) assert.ok(await page.locator('.detail-body table td').evaluateAll(cells => cells.every(cell => { const range = document.createRange(); range.selectNodeContents(cell); return range.getClientRects().length === 1 })), 'ranking values stay on one line')
       assert.ok(await page.locator('.detail-metric-sm dt').evaluateAll(items => items.every(item => item.getBoundingClientRect().height < 20)), 'secondary metric labels stay on one line')
@@ -82,7 +85,7 @@ async function main() {
     await page.locator('summary').filter({ hasText: '期刊信息' }).click()
     for (const text of ['50%', '20%（Elsevier官网）', '非 OA', '历史视觉']) await page.getByText(text, { exact: true }).waitFor()
     assert.equal(await page.getByRole('link', { name: '简称来源 · 官方用法' }).getAttribute('href'), 'https://example.org/title')
-    for (const text of ['跨年测试', '2027', '另一年度', '2024 · 历史', '2025 · 历史', '中科院小类分区核对于 29/12/2026']) await page.getByText(text, { exact: true }).waitFor()
+    for (const text of ['跨年测试', '2027', '另一年度', '2024 · 历史', '2025 · 历史', '中科院小类核对日期 2026-12-29', '1111-1111、2222-2222']) await page.getByText(text, { exact: true }).waitFor()
     assert.equal(await page.getByText('待核对', { exact: true }).count(), 2)
     assert.equal(await page.getByText('partition_present').count(), 0)
     assert.equal(await page.getByRole('link', { name: /DBLP/ }).count(), 1)
@@ -104,6 +107,22 @@ async function main() {
     await page.getByRole('button', { name: '查看 TEST 详情', exact: true }).waitFor()
     assert.equal(await page.getByRole('dialog').count(), 0)
     console.log('PASS ISSN links, legacy numeric copy without filters, eISSN fallback and invalid link rejection')
+    entry.impact_factor = 1.8
+    entry.impact_factor_review = { edition: 2026, previous: 1.3, checkedAt: '2026-12-23T19:00:00Z', sourceUrl: 'https://example.org/table#page=3' }
+    await page.setViewportSize({ width: 320, height: 740 })
+    await open()
+    const source = page.getByRole('link', { name: 'IF 来源 · JCR 2026 版' })
+    assert.equal(await source.getAttribute('href'), entry.impact_factor_review.sourceUrl)
+    await page.getByText('IF 核对日期 2026-12-24', { exact: true }).waitFor()
+    await page.getByText('JCR 2025 版 IF 1.30', { exact: true }).waitFor()
+    assert.ok(await page.getByRole('dialog').evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+    await page.getByRole('button', { name: '关闭详情' }).click()
+    entry.impact_factor_review.sourceUrl = 'javascript:void(0)'
+    await open()
+    assert.equal(await source.count(), 0)
+    assert.equal(await page.getByText('JCR 2025 版 IF 1.30', { exact: true }).count(), 0)
+    await page.getByRole('button', { name: '关闭详情' }).click()
+    console.log('PASS review editions, independent dates in Shanghai time and unsafe URL fallback')
     empty = true
     await open()
     await page.getByText('暂无期刊指标，待数据补充后展示。', { exact: true }).waitFor()

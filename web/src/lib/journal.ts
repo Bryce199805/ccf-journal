@@ -1,5 +1,28 @@
 import type { CASPartition, Entry, EntryListItem, JIFRanking } from '@/api/types'
 
+const dataDate = new Intl.DateTimeFormat('sv-SE', {
+  year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
+})
+
+export function formatDataDate(value?: string | null) {
+  if (!value) return ''
+  const date = new Date(value)
+  return Number.isFinite(date.getTime()) ? dataDate.format(date) : ''
+}
+
+export function impactReview(entry: EntryListItem) {
+  const review = entry.impact_factor_review
+  if (!review || entry.impact_factor == null || entry.impact_factor <= 0 ||
+    !Number.isInteger(review.edition) || review.edition < 2000 ||
+    review.edition > new Date(review.checkedAt).getUTCFullYear() || !formatDataDate(review.checkedAt)) return null
+  try {
+    const url = new URL(review.sourceUrl)
+    if (url.protocol !== 'https:' || url.username || url.password) return null
+  } catch { return null }
+  const previous = review.previous
+  return { ...review, previous: previous != null && Number.isFinite(previous) && previous > 0 ? previous : null }
+}
+
 export function parseCAS(json: string | null): CASPartition | null {
   if (!json) return null
   try {

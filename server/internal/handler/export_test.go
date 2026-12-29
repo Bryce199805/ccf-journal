@@ -28,7 +28,7 @@ func TestFavoritesWorkbook(t *testing.T) {
 		t.Fatal(err)
 	}
 	sheet := workbookSheet(t, b)
-	for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`, `autoFilter ref="A1:AD116"`} {
+	for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`, `autoFilter ref="A1:AI116"`} {
 		if !strings.Contains(sheet, want) {
 			t.Fatal(want)
 		}
@@ -95,6 +95,7 @@ func TestResultsExport(t *testing.T) {
 	('journal','','','J1','First',0,'[{"subject":"CS, ML","quartile":"Q2"}]','1区','{"smallCategory":"A    B","smallZone":"1区"}'),
 	('journal','','','J2','Second',3,'[{"subject":"CS, ML","quartile":"Q2"}]','2区','{"smallCategories":[{"category":"AA","zone":"3区"},{"category":"BB","zone":"4区"}]}'),
 	('journal','','','J3','Third',8,'[{"subject":"OTHER","quartile":"Q2"}]','1区',NULL);
+	UPDATE entries SET impact_factor_review='{"edition":2026,"previous":1.5,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=2;
 	INSERT INTO favorites (device_id,entry_id,tags) VALUES ('a',1,'["private-tag"]'),('b',2,'[]');
 	INSERT INTO notes(device_id,entry_id,content) VALUES ('a',1,'private-note');
 	INSERT INTO submissions(device_id,entry_id,status) VALUES ('a',1,'返修');`)
@@ -122,7 +123,8 @@ func TestResultsExport(t *testing.T) {
 	get("min_if=3&max_if=0", 400)
 	get("per_page=-1", 400)
 	sheet := get("device_id=a&subject=CS%2C+ML&sort=impact_factor&order=desc&page=2&per_page=1", 200)
-	for _, want := range []string{"CS, ML", "Q1", "Q2", "AA · 3区", "BB · 4区", "A · 待核对 / B · 待核对", `autoFilter ref="A1:AC3"`, `<c r="M3"><v>0</v>`} {
+	for _, want := range []string{"CS, ML", "Q1", "Q2", "AA · 3区", "BB · 4区", "A · 待核对 / B · 待核对", `autoFilter ref="A1:AH3"`, `<c r="M3"><v>0</v>`,
+		"JCR 2026", "JCR 2025", "https://example.org/annual", "2026-12-20T00:00:00Z", `<c r="AF2"><v>1.5</v>`} {
 		if !strings.Contains(sheet, want) {
 			t.Fatalf("missing %q", want)
 		}
@@ -131,7 +133,7 @@ func TestResultsExport(t *testing.T) {
 		t.Fatal("unexpected row order or filter")
 	}
 	favs := get("device_id=a&favorites=1&tag=private-tag&status=返修", 200)
-	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AA2"`) {
+	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AF2"`) {
 		t.Fatal("wrong favorites or column count")
 	}
 	for _, private := range []string{"private-note", "private-tag", "返修", "备注", "标签", "投稿状态"} {

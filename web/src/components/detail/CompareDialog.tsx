@@ -8,13 +8,14 @@ import { RequestError } from '@/components/shared/RequestError'
 import { Button } from '@/components/ui/button'
 import { downloadBlob } from '@/lib/download'
 import { ccfRelations } from '@/lib/ccf'
-import { acceptance, casYear, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
+import { acceptance, casYear, formatDataDate, impactReview, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
 function metrics(entry: Entry, subject?: string) {
   const cas = latestCAS(entry)
   const xinrui = parseCAS(entry.xinrui)
   const rates = acceptance(entry.acceptance_rate)
+  const review = impactReview(entry)
   return {
     '全称': entry.ccf_full || entry.name,
     'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
@@ -24,6 +25,8 @@ function metrics(entry: Entry, subject?: string) {
     '最高 JCR': entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : wosStatusLabel(entry.wos_status),
     '收录索引': journalIndexes(entry),
     '影响因子': entry.impact_factor,
+    'IF 发布版': review ? `JCR ${review.edition}` : entry.impact_factor != null ? '待核对' : null,
+    '上版 IF': review?.previous != null ? `${review.previous}（JCR ${review.edition - 1}）` : null,
     '5 年影响因子': entry.five_year_if,
     'CiteScore': entry.cite_score,
     'H-index': entry.h_index,
@@ -37,6 +40,9 @@ function metrics(entry: Entry, subject?: string) {
     '出版商': entry.publisher || entry.ccf_publisher,
     'ISSN': entry.issn,
     'eISSN': entry.eissn,
+    '指标采集日期': formatDataDate(entry.last_scraped_at),
+    'IF 核对日期': formatDataDate(review?.checkedAt),
+    '中科院小类核对日期': formatDataDate(entry.partition_checked_at),
   }
 }
 

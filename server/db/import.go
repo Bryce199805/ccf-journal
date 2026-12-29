@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"ccf-directory/internal/model"
 )
 
 // ImportData represents the data to import
@@ -161,6 +163,8 @@ type JournalImport struct {
 	LatestCASYear        string         `json:"latestCASYear"`
 	LatestCAS            any            `json:"latestCAS"`
 	PartitionCheckedAt   string         `json:"partitionCheckedAt"`
+
+	ImpactFactorReview *model.ImpactFactorReview `json:"impactFactorReview"`
 }
 
 type ConferenceImport struct {
@@ -256,7 +260,7 @@ var entryImportColumns = []string{
 	"xinrui", "cas2025", "cas2023", "wos_zone", "wos_status", "wos_reason", "jif", "jci_json", "citescore_rankings",
 	"is_ccf", "catalog_source", "inclusion_reason", "last_scraped_at", "last_scrape_error",
 	"journal_abbr_source", "journal_abbr_source_url", "cas_partitions", "latest_cas_year", "latest_cas", "partition_checked_at",
-	"previous_issns",
+	"previous_issns", "impact_factor_review",
 }
 
 // Prefer the named annual partitions. Older snapshots may only have the
@@ -320,7 +324,7 @@ func journalImportArgs(j JournalImport) []interface{} {
 		toJSON(j.JIF), toJSON(j.JCI), toJSON(j.CiteScoreRankings), isCCF, catalogSource, inclusionReason,
 		strPtr(lastScrapedAt), nil,
 		strPtr(j.JournalAbbrSource), strPtr(j.JournalAbbrSourceURL), toJSON(annual), strPtr(year), toJSON(annual[year]), strPtr(j.PartitionCheckedAt),
-		toJSON(j.PreviousISSNs),
+		toJSON(j.PreviousISSNs), toJSON(j.ImpactFactorReview),
 	}
 }
 
@@ -391,6 +395,14 @@ func findExistingJournalID(tx *sql.Tx, j JournalImport, complete bool) (int, err
 
 // Check the packet again before a complete snapshot can archive existing rows.
 func validateMembership(data ImportData, previous []byte) error {
+	for _, j := range data.Journals {
+		if j.ImpactFactorReview != nil {
+			value := importedIF(j)
+			if value == nil || *value <= 0 || !j.ImpactFactorReview.Valid() {
+				return fmt.Errorf("invalid impact factor review for journal %q", j.JournalID)
+			}
+		}
+	}
 	if !data.JournalCatalogComplete {
 		return nil
 	}

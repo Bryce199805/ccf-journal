@@ -21,39 +21,30 @@ func Migrate(db *sql.DB, baseline string) error {
 	if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	switch version {
-	case 6:
+	steps := []struct{ name, sql string }{
+		{"journal lookup indexes", journalLookupMigration},
+		{"favorite submission status", submissionMigration},
+		{"separate submission records", submissionsMigration},
+		{"journal evidence", journalEvidenceMigration},
+		{"previous ISSNs", previousISSNsMigration},
+		{"impact factor reviews", impactFactorReviewMigration},
+	}
+	if version == len(steps)+1 {
 		return nil
-	case 0:
+	}
+	if version < 0 || version > len(steps)+1 {
+		return fmt.Errorf("unsupported database version %d", version)
+	}
+	if version == 0 {
 		if err := migrateLegacy(tx, baseline); err != nil {
 			return err
 		}
-	case 1, 2, 3, 4, 5:
-	default:
-		return fmt.Errorf("unsupported database version %d", version)
+		version = 1
 	}
-	if version < 2 {
-		if _, err := tx.Exec(journalLookupMigration); err != nil {
-			return fmt.Errorf("migrate journal lookup indexes: %w", err)
+	for _, step := range steps[version-1:] {
+		if _, err := tx.Exec(step.sql); err != nil {
+			return fmt.Errorf("migrate %s: %w", step.name, err)
 		}
-	}
-	if version < 3 {
-		if _, err := tx.Exec(submissionMigration); err != nil {
-			return fmt.Errorf("migrate favorite submission status: %w", err)
-		}
-	}
-	if version < 4 {
-		if _, err := tx.Exec(submissionsMigration); err != nil {
-			return fmt.Errorf("separate submission records: %w", err)
-		}
-	}
-	if version < 5 {
-		if _, err := tx.Exec(journalEvidenceMigration); err != nil {
-			return fmt.Errorf("migrate journal evidence: %w", err)
-		}
-	}
-	if _, err := tx.Exec(previousISSNsMigration); err != nil {
-		return fmt.Errorf("migrate previous ISSNs: %w", err)
 	}
 	return tx.Commit()
 }
@@ -72,6 +63,9 @@ var journalEvidenceMigration string
 
 //go:embed migrations/006_previous_issns.sql
 var previousISSNsMigration string
+
+//go:embed migrations/007_impact_factor_review.sql
+var impactFactorReviewMigration string
 
 func migrateLegacy(tx *sql.Tx, baseline string) error {
 	if _, err := tx.Exec(baseline); err != nil {
