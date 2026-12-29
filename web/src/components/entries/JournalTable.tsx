@@ -14,6 +14,7 @@ import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { journalLabel } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -37,7 +38,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
           </button>
         </DialogTrigger>
         <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
-          <DialogTitle className="pr-8">{entry.journal_abbr || entry.ccf_abbr || entry.name || entry.ccf_full} 备注</DialogTitle>
+          <DialogTitle className="pr-8">{journalLabel(entry)} 备注</DialogTitle>
           <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''} onDone={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
@@ -106,8 +107,9 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">
-                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={displayName} aria-label={`查看 ${displayName} 详情`} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
+                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(e.id) }}>{displayName}</button>
                   </div>
+                  {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}
                   <CompareButton entry={e} />
                 </TableCell>
                 <TableCell className="text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={displayFullName}>{displayFullName}</TableCell>

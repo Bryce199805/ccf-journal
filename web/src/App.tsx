@@ -122,7 +122,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
       />
       <OpenTagManager value={openTagManager}>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-          <Comparison deviceId={deviceId}>
+          <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
             <EntryList
               entries={data?.data ?? []}
               total={data?.total ?? 0}

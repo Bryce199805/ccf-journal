@@ -64,6 +64,7 @@ type Entry struct {
 
 // EntryListItem is a lightweight version for list views
 type EntryListItem struct {
+	AmbiguousAbbr    bool     `json:"ambiguous_abbr,omitempty"`
 	SubjectQuartile  *string  `json:"subject_quartile,omitempty"`
 	SubmissionStatus string   `json:"submission_status"`
 	CCFRelations     *string  `json:"ccf_relations"`

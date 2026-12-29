@@ -240,6 +240,11 @@ func TestPublisherAliasesAndQualifiedSearch(t *testing.T) {
 		{"ACM", "", 2, 0}, {"", "Association  for Computing Machinery", 2, 0},
 	} {
 		items, total, err := repo.List(&model.ListQuery{Q: tc.term, Publisher: tc.publisher, Page: 1, PerPage: 10})
+		for _, item := range items {
+			if item.AmbiguousAbbr != (item.ID >= 2 && item.ID <= 5) {
+				t.Errorf("wrong ambiguity for entry %d after filtering by %+v", item.ID, tc)
+			}
+		}
 		if err != nil || int(total) != tc.total || len(items) != tc.total || (tc.first > 0 && items[0].ID != tc.first) {
 			t.Errorf("%+v got %d %v (%v)", tc, total, items, err)
 		}

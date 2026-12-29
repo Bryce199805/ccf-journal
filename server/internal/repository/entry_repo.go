@@ -35,7 +35,13 @@ const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_
 	e.ccf_publisher, e.ccf_url, e.ccf_relations, e.letpub_url, e.journalid, e.name, e.journal_abbr, e.issn, e.eissn, e.publisher,
 	e.impact_factor, e.cite_score, e.h_index,
 	e.cas2025, e.xinrui, e.wos_zone, e.wos_status, e.wos_reason, e.sci_type, e.article_count, e.letpub_score,
-	e.is_ccf, e.catalog_source, e.inclusion_reason, e.last_scraped_at`
+	e.is_ccf, e.catalog_source, e.inclusion_reason, e.last_scraped_at,
+	e.type='journal' AND COALESCE(NULLIF(e.journal_abbr,''),e.ccf_abbr,'') COLLATE NOCASE IN (
+		SELECT COALESCE(NULLIF(journal_abbr,''),ccf_abbr) AS abbr FROM entries
+		WHERE type='journal' AND catalog_source NOT IN ('historical_ccf','historical_non_ccf')
+			AND COALESCE(NULLIF(journal_abbr,''),ccf_abbr,'') <> ''
+		GROUP BY abbr COLLATE NOCASE HAVING count(*) > 1
+	)`
 
 func (r *EntryRepo) GetByID(id int) (*model.Entry, error) {
 	query := fmt.Sprintf("SELECT %s FROM entries WHERE id = ?", entryColumns)
@@ -232,7 +238,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.ImpactFactor, &item.CiteScore,
 			&item.HIndex, &item.CAS2025, &item.Xinrui, &item.WoSZone, &item.WoSStatus, &item.WoSReason,
 			&item.SCIType, &item.ArticleCount, &item.LetPubScore,
-			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt,
+			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.AmbiguousAbbr,
 			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile,
 		)
 		if err != nil {

@@ -1,4 +1,4 @@
-import type { CASPartition } from '@/api/types'
+import type { CASPartition, Entry, EntryListItem, JIFRanking } from '@/api/types'
 
 export function parseCAS(json: string | null): CASPartition | null {
   if (!json) return null
@@ -34,4 +34,25 @@ export function acceptance(value: string | null) {
     estimated: percentage(feedback),
     official: percentage(official) ? `${official}（${source}）` : '',
   }
+}
+
+export function parseRows<T>(json: string | null): T[] {
+  if (!json) return []
+  try {
+    const parsed = JSON.parse(json)
+    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object') : []
+  } catch { return [] }
+}
+
+export function subjectQuartiles(entry: Entry, subject?: string) {
+  if (!subject) return ''
+  const rows = parseRows<JIFRanking>(entry.jif)
+  return [...new Set(rows.filter(row => typeof row.subject === 'string' && row.subject.toUpperCase() === subject.trim().toUpperCase())
+    .map(row => row.quartile).filter(zone => /^Q[1-4]$/.test(zone)))].join('、')
+}
+
+export function journalLabel(entry: EntryListItem, disambiguate = entry.ambiguous_abbr) {
+  const name = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
+  const identifier = entry.issn || entry.eissn || entry.ccf_full || entry.name || '#' + entry.id
+  return disambiguate && name !== identifier ? name + ' · ' + identifier : name
 }

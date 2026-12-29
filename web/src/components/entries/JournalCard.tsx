@@ -12,6 +12,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
+import { journalLabel } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -51,8 +52,9 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
         <div className="min-w-0 space-y-2.5 p-4">
           <div data-card-heading className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
             <h2 className="min-w-0 max-w-full text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
-              <button className="rounded-sm text-left hover:text-primary" onClick={e => { e.stopPropagation(); onClick() }} aria-label={`查看 ${displayName} 详情`}>{displayName}</button>
+              <button className="rounded-sm text-left hover:text-primary" onClick={e => { e.stopPropagation(); onClick() }} aria-label={`查看 ${journalLabel(entry)} 详情`}>{displayName}</button>
             </h2>
+            {entry.ambiguous_abbr && (entry.issn || entry.eissn) && <span className="text-xs text-muted-foreground">ISSN {entry.issn || entry.eissn}</span>}
             {cas && <ZoneBadge zone={cas} label={`中科院 ${cas}`} variant="cas" className="rounded-sm tracking-normal" />}
             {xin && <ZoneBadge zone={xin} label={`新锐 ${xin}`} variant="xinrui" className="rounded-sm tracking-normal" />}
             {entry.subject_quartile && <ZoneBadge zone={entry.subject_quartile} label={`所选学科 ${entry.subject_quartile}`} variant="jcr" className="rounded-sm tracking-normal" />}

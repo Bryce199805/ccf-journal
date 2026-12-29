@@ -37,6 +37,7 @@ export interface EntryListItem {
   journalid: string | null
   name: string | null
   journal_abbr: string | null
+  ambiguous_abbr?: boolean
   issn: string | null
   eissn: string | null
   publisher: string | null

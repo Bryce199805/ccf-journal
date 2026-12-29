@@ -14,15 +14,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-import { acceptance, oaLabel, parseCAS, subcategories } from '@/lib/journal'
-
-function parseRows<T>(json: string | null): T[] {
-  if (!json) return []
-  try {
-    const parsed = JSON.parse(json)
-    return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object') : []
-  } catch { return [] }
-}
+import { acceptance, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
 
 function formatDataDate(value: string | null): string | null {
   if (!value) return null

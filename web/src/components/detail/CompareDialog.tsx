@@ -5,10 +5,10 @@ import type { Entry } from '@/api/types'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { RequestError } from '@/components/shared/RequestError'
 import { ccfRelations } from '@/lib/ccf'
-import { acceptance, oaLabel, parseCAS } from '@/lib/journal'
+import { acceptance, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
-function metrics(entry: Entry) {
+function metrics(entry: Entry, subject?: string) {
   const cas = parseCAS(entry.cas2025)
   const rates = acceptance(entry.acceptance_rate)
   return {
@@ -16,6 +16,7 @@ function metrics(entry: Entry) {
     'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
     '中科院 2025': cas?.bigZone && cas.bigZone + (cas.isTop ? ' TOP' : ''),
     '新锐 2026': parseCAS(entry.xinrui)?.bigZone,
+    '所选学科 JCR': subjectQuartiles(entry, subject),
     '最高 JCR': entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : wosStatusLabel(entry.wos_status),
     '收录索引': entry.sci_type,
     '影响因子': entry.impact_factor,
@@ -35,7 +36,7 @@ function metrics(entry: Entry) {
   }
 }
 
-export default function CompareDialog({ ids, deviceId, onClose }: { ids: number[]; deviceId: string; onClose: () => void }) {
+export default function CompareDialog({ ids, deviceId, subject, onClose }: { ids: number[]; subject?: string; deviceId: string; onClose: () => void }) {
   const [onlyDifferences, setOnlyDifferences] = useState(false)
   const queries = useQueries({ queries: ids.map(id => ({
     queryKey: ['entry', id, deviceId],
@@ -43,11 +44,12 @@ export default function CompareDialog({ ids, deviceId, onClose }: { ids: number[
   })) })
   const failures = queries.filter(query => query.isError)
   const entries = queries.flatMap(q => q.data?.entry ? [q.data.entry] : [])
-  const columns = entries.map(metrics)
+  const columns = entries.map(entry => metrics(entry, subject))
   const labels = Object.keys(columns[0] ?? {}) as (keyof ReturnType<typeof metrics>)[]
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
     <DialogContent aria-describedby={undefined} className="flex max-h-[90dvh] min-w-0 flex-col gap-3 overflow-hidden p-3 sm:max-w-6xl sm:p-6">
       <DialogTitle>期刊对比</DialogTitle>
+      {subject && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">所选 JIF 学科 · {subject}</p>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyDifferences} onChange={event => setOnlyDifferences(event.target.checked)} />只看差异</label>
       {failures.length > 0 ? <RequestError onRetry={() => failures.forEach(query => void query.refetch())} pending={failures.some(q => q.isFetching)} /> :
         entries.length !== ids.length ? <p role="status">正在获取期刊资料…</p> :
@@ -55,12 +57,12 @@ export default function CompareDialog({ ids, deviceId, onClose }: { ids: number[
             <table className={`w-full table-fixed border-separate border-spacing-0 text-left text-xs [overflow-wrap:anywhere] sm:text-sm ${ids.length > 2 ? 'min-w-[42rem]' : ''}`}>
               <thead><tr>
                 <th scope="col" className="sticky top-0 left-0 z-20 w-24 bg-muted p-2 sm:w-36">指标</th>
-                {entries.map(e => <th scope="col" key={e.id} className="sticky top-0 z-10 bg-muted p-2">{e.journal_abbr || e.ccf_abbr || e.name || e.ccf_full}</th>)}
+                {entries.map(e => <th scope="col" key={e.id} className="sticky top-0 z-10 bg-muted p-2">{journalLabel(e, entries.some(other => other.id !== e.id && journalLabel(other, false).toUpperCase() === journalLabel(e, false).toUpperCase()))}</th>)}
               </tr></thead>
               <tbody>{labels.map(label => {
                 const values = columns.map(col => col[label] === '' ? null : col[label] ?? null)
                 const differs = new Set(values).size > 1
-                if (!differs && onlyDifferences) return null
+                if (values.every(value => value === null) || (!differs && onlyDifferences)) return null
                 return <tr key={label} className={differs ? 'bg-primary/5' : ''}>
                   <th scope="row" className={`sticky left-0 border-t bg-card p-2 text-xs ${differs ? 'text-primary' : 'text-muted-foreground'}`}>{label}</th>
                   {values.map((value, i) => <td key={ids[i]} className="max-w-72 border-t p-2 align-top tabular-nums">{value ?? '—'}</td>)}
