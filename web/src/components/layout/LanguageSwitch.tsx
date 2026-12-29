@@ -16,8 +16,7 @@ export function LanguageSwitch() {
       title={label}
     >
       <Languages className="hidden h-3.5 w-3.5 sm:inline" aria-hidden="true" />
-      <span className="sm:hidden">{next === 'en' ? 'EN' : '中'}</span>
-      <span className="hidden sm:inline">{next === 'en' ? 'EN' : '中文'}</span>
+      <span>{next === 'en' ? 'EN' : 'ZH'}</span>
     </Button>
   )
 }

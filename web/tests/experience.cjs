@@ -7,7 +7,7 @@ const origin = process.env.CCF_TEST_ORIGIN || 'http://127.0.0.1:5173'
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 390, height: 844 } })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     let listFailure = false, detailFailure = false, mutationFailure = false, delay = 0

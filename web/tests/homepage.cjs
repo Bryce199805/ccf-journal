@@ -20,7 +20,7 @@ const entries = [
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 1000 } })
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     await page.route(`${origin}/api/**`, async route => {

@@ -40,3 +40,7 @@ its executable in all runners.
 
 Run `node web/tests/selection.cjs` for advanced filter bounds, subject selection,
 submission progress, journal comparison, saved filters, and local history isolation.
+
+Run `node web/tests/i18n.cjs` for bilingual (`en`/`zh`) auto-detection, persistence,
+cross-tab sync, academic data localization, table header sorting, detail quick actions,
+and comparison best-value highlights.

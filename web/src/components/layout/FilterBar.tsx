@@ -296,7 +296,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
         {/* Tag filter - only in favOnly mode */}
         {filter.favOnly && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {isJournal && <select aria-label={t('filter.statusAria')} className="ui-select mr-2 min-h-11 px-2.5 text-xs sm:min-h-9"
+            {isJournal && <select aria-label={t('filter.statusAria')} className="ui-select mr-2 min-h-11 pl-2.5 pr-8 text-xs sm:min-h-9"
               value={filter.status} onChange={e => onFilterChange({ status: e.target.value, page: 1 })}>
               <option value="">{t('filter.statusAll')}</option>
               {SUBMISSION_STATUSES.map(status => <option key={status} value={status}>{formatSubmissionStatus(status, locale)}</option>)}

@@ -36,7 +36,7 @@ function metrics(entry: Entry, locale: Locale, subject?: string): MetricRow[] {
   const sep = locale === 'en' ? '; ' : '、'
   const rels = entry.is_ccf ? ccfRelations(entry) : []
   const subjQ = subjectQuartiles(entry, subject, locale)
-  const jcrQ = entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : ''
+  const jcrQ = entry.wos_zone ? 'Q' + entry.wos_zone.replace(/^[Qq]/, '').replace('区', '') : ''
   return [
     { key: 'fullTitle', label: translate(locale, 'compare.rowFullTitle'), value: entry.ccf_full || entry.name },
     {
@@ -81,7 +81,7 @@ function metrics(entry: Entry, locale: Locale, subject?: string): MetricRow[] {
       key: 'bestJcr',
       label: translate(locale, 'compare.rowBestJCR'),
       value: jcrQ || wosStatusLabel(entry.wos_status, locale),
-      render: jcrQ ? <ZoneBadge zone={jcrQ} label={`JCR ${jcrQ}`} variant="jcr" /> : undefined,
+      render: jcrQ ? <ZoneBadge zone={jcrQ} label={jcrQ} variant="jcr" /> : undefined,
     },
     { key: 'index', label: translate(locale, 'compare.rowIndex'), value: entry.sci_type },
     { key: 'if', label: translate(locale, 'compare.rowIF'), value: entry.impact_factor, numeric: entry.impact_factor, higherIsBetter: true },

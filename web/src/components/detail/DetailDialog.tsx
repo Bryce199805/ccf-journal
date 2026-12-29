@@ -247,10 +247,11 @@ function InfoField({ label, value }: { label: string; value: string | null | und
 }
 
 function RankingTable({ title, tone, headers, rows, wide }: { title: string; tone: string; headers: string[]; rows: { subject: string; values: string[] }[]; wide?: boolean }) {
-  const { t } = useLocale()
+  const { locale, t } = useLocale()
   const columnWidth = wide ? 'w-[4.5rem] md:w-[9rem]' : 'w-[4.5rem] xl:w-[7rem]'
+  const countLabel = locale === 'en' && rows.length === 1 ? '1 subject' : t('detail.subjectCount', { count: rows.length })
   return <div data-tone={tone} className="min-w-0 overflow-hidden rounded-xl border bg-card">
-    <h4 className="flex items-center gap-2 border-b bg-muted/50 px-3.5 py-2 text-sm font-semibold"><span className="detail-metric-dot" aria-hidden="true" />{t('detail.rankingTitle', { title })}<span className="ml-auto text-xs font-normal text-muted-foreground">{t('detail.subjectCount', { count: rows.length })}</span></h4>
+    <h4 className="flex items-center gap-2 border-b bg-muted/50 px-3.5 py-2 text-sm font-semibold"><span className="detail-metric-dot" aria-hidden="true" />{t('detail.rankingTitle', { title })}<span className="ml-auto text-xs font-normal text-muted-foreground">{countLabel}</span></h4>
     <table className="w-full table-fixed text-left text-xs">
       <thead className="text-muted-foreground"><tr><th scope="col" className="px-3.5 py-1.5 font-normal">{t('detail.subjectCol')}</th>{headers.map(header => <th key={header} scope="col" className={`${columnWidth} px-2 py-1.5 font-normal last:pr-3.5`}>{header}</th>)}</tr></thead>
       <tbody className="divide-y divide-border/60">{rows.map((row, index) => <tr key={index} className="align-top"><th scope="row" className="px-3.5 py-1.5 text-sm font-medium leading-relaxed">{row.subject}</th>{row.values.map((value, i) => {
