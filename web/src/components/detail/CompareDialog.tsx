@@ -4,6 +4,7 @@ import { fetchEntryDetail } from '@/api/entries'
 import type { Entry } from '@/api/types'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { RequestError } from '@/components/shared/RequestError'
+import { CompareSkeleton } from '@/components/shared/Skeletons'
 import { ccfRelations } from '@/lib/ccf'
 import { acceptance, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
@@ -58,7 +59,7 @@ export default function CompareDialog({ ids, deviceId, subject, onClose }: { ids
       {subject && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{t('compare.selectedSubject', { subject })}</p>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={onlyDifferences} onChange={event => setOnlyDifferences(event.target.checked)} />{t('compare.onlyDiff')}</label>
       {failures.length > 0 ? <RequestError onRetry={() => failures.forEach(query => void query.refetch())} pending={failures.some(q => q.isFetching)} /> :
-        entries.length !== ids.length ? <p role="status">{t('compare.fetching')}</p> :
+        entries.length !== ids.length ? <CompareSkeleton label={t('compare.fetching')} /> :
           <div className="min-h-0 overflow-auto rounded-md border" tabIndex={0}>
             <table className={`w-full table-fixed border-separate border-spacing-0 text-left text-xs [overflow-wrap:anywhere] sm:text-sm ${ids.length > 2 ? 'min-w-[42rem]' : ''}`}>
               <thead><tr>

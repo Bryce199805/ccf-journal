@@ -39,7 +39,7 @@ export function ZoneBadge({ zone, label, variant = 'default', className }: ZoneB
 
   return (
     <span className={cn(
-      'inline-flex items-center justify-center min-h-6 shrink-0 px-2 py-0.5 rounded-md text-xs font-bold tracking-wide',
+      'inline-flex items-center justify-center min-h-6 shrink-0 px-2 py-0.5 rounded-md text-xs font-semibold tracking-normal',
       colorClass,
       className
     )}>

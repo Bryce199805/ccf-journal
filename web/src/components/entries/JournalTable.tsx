@@ -107,7 +107,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 onClick={() => onSelect(e.id)}
               >
                 <TableCell className="text-center">
-                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{e.catalog_source === 'historical_ccf' ? t('common.historicalCCF') : t('common.nonCCF')}</Badge>}
+                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="rounded-md px-1.5 text-xs">{e.catalog_source === 'historical_ccf' ? t('common.historicalCCF') : t('common.nonCCF')}</Badge>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">

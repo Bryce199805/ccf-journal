@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, useRef, useCallback, useEffect } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
 import { ApiError, SESSION_EXPIRED } from '@/api/client'
 import { ThemeProvider } from '@/lib/theme-provider'
 import { LocaleProvider } from '@/lib/locale-provider'
@@ -197,7 +198,14 @@ function AppShell({ auth }: { auth: ReturnType<typeof useAuth> }) {
     )
   }
   if (auth.isLoading) {
-    return <p role="status" className="p-4">{t('app.checkingAuth')}</p>
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-background p-4">
+        <p role="status" className="inline-flex items-center gap-2.5 rounded-xl border bg-card px-5 py-3 text-sm text-muted-foreground shadow-sm">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+          {t('app.checkingAuth')}
+        </p>
+      </div>
+    )
   }
   return <SessionCatalog key={auth.session} auth={auth} />
 }

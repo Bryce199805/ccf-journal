@@ -4,11 +4,12 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RequestError } from '@/components/shared/RequestError'
+import { DetailSkeleton } from '@/components/shared/Skeletons'
 import { LevelBadge, ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { ShareLink } from './ShareLink'
 import { ActionButtons } from './ActionButtons'
-import { BookOpen, CalendarDays, ChevronDown, Info, Loader2, X } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronDown, Info, X } from 'lucide-react'
 import { useEntryDetail } from '@/hooks/use-entries'
 import { fmt, formatDataDate } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
@@ -58,7 +59,7 @@ export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange
         </div>
         <div ref={scrollArea} data-detail-scroll tabIndex={-1} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain outline-none">
           {isError ? <div className="p-5"><DialogTitle className="mb-3">{t('detail.loadErrorTitle')}</DialogTitle><RequestError message={t('detail.loadErrorMsg')} onRetry={() => void refetch()} pending={isFetching} /></div> : isLoading || !entry ? (
-            <div className="px-5 py-16 text-center"><DialogTitle className="sr-only">{t('detail.loading')}</DialogTitle><p role="status" className="flex items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" />{t('detail.loading')}</p></div>
+            <div><DialogTitle className="sr-only">{t('detail.loading')}</DialogTitle><DetailSkeleton label={t('detail.loading')} /></div>
           ) : (
             <div key={entry.id} className="min-w-0 [overflow-wrap:anywhere]">
               <EntryIdentity entry={entry} aside={entry.type === 'journal' ? <JournalMetrics entry={entry} /> : null} />
