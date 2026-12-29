@@ -2,12 +2,12 @@ import { LevelBadge } from '@/components/shared/ZoneBadge'
 import { useRef, useState } from 'react'
 import { NoteEditor } from './NoteEditor'
 import { FavoriteStar } from './FavoriteStar'
-import { ExternalLink, PencilLine, Star } from 'lucide-react'
+import { ArrowUpRight, PencilLine, Star } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useLocale } from '@/lib/locale-context'
-import { formatDomain } from '@/lib/i18n-data'
+import { formatDomain, formatPublisher } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 interface ConferenceListProps {
@@ -70,7 +70,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               {e.ccf_full !== e.ccf_abbr && <p className="text-sm leading-relaxed text-muted-foreground">{e.ccf_full}</p>}
             </div>
             <dl className="space-y-2 border-t pt-3 text-sm leading-relaxed">
-              {([[t('table.domain'), formatDomain(e.ccf_domain, locale)], [t('table.publisher'), e.ccf_publisher]] as const).map(([label, value]) => value && (
+              {([[t('table.domain'), formatDomain(e.ccf_domain, locale)], [t('table.publisher'), formatPublisher(e.ccf_publisher, locale)]] as const).map(([label, value]) => value && (
                 <div key={label} className="flex gap-3">
                   <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
@@ -78,7 +78,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               ))}
             </dl>
             <ConferenceNoteMobile entry={e} deviceId={deviceId} />
-            {e.ccf_url && <a href={e.ccf_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm text-primary hover:underline">DBLP <ExternalLink className="h-4 w-4" /></a>}
+            {e.ccf_url && <a href={e.ccf_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-primary hover:underline">DBLP <ArrowUpRight className="h-3.5 w-3.5" /></a>}
           </Card>
         ))}
       </div>
@@ -86,7 +86,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
         <Table className="data-table w-full text-sm">
           <TableHeader>
             <TableRow className="bg-muted/40 hover:bg-muted/40">
-              <TableHead className="w-16 text-center">{t('table.level')}</TableHead>
+              <TableHead className="w-20 text-center">{t('table.level')}</TableHead>
               <TableHead className="whitespace-nowrap">{t('table.abbr')}</TableHead>
               <TableHead>{t('table.fullTitle')}</TableHead>
               <TableHead className="whitespace-nowrap">{t('table.domain')}</TableHead>
@@ -102,18 +102,18 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
           <TableBody>
             {entries.map(e => (
               <TableRow key={e.id} className="transition-colors hover:bg-primary/5">
-                <TableCell className="text-center"><LevelBadge level={e.ccf_level} /></TableCell>
+                <TableCell className="text-center"><LevelBadge level={e.ccf_level} label={`CCF ${e.ccf_level}`} /></TableCell>
                 <TableCell className="font-semibold text-xs whitespace-nowrap">{e.ccf_abbr}</TableCell>
                 <TableCell className="text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]">{e.ccf_full}</TableCell>
                 <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{formatDomain(e.ccf_domain, locale, locale === 'en')}</TableCell>
-                <TableCell className="text-xs text-muted-foreground whitespace-nowrap hidden lg:table-cell">{e.ccf_publisher || '-'}</TableCell>
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap hidden lg:table-cell">{formatPublisher(e.ccf_publisher, locale) || '-'}</TableCell>
                 <TableCell>
                   {e.ccf_url && (
                     <a href={e.ccf_url} target="_blank" rel="noopener noreferrer"
                        onClick={(ev) => ev.stopPropagation()}
-                       className="inline-flex items-center gap-0.5 text-xs text-primary hover:underline"
+                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
-                      DBLP <ExternalLink className="h-3 w-3" />
+                      DBLP <ArrowUpRight className="h-3 w-3" />
                     </a>
                   )}
                 </TableCell>

@@ -16,7 +16,7 @@ import { useEntryDetail } from '@/hooks/use-entries'
 import { fmt, formatDataDate } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { useLocale } from '@/lib/locale-context'
-import { formatCASCategory, formatCiteScoreCategory, formatDomain, formatResearchArea, formatReviewSpeed } from '@/lib/i18n-data'
+import { formatCASCategory, formatCiteScoreCategory, formatCountry, formatDomain, formatFormerName, formatPublisher, formatResearchArea, formatReviewSpeed } from '@/lib/i18n-data'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
 import { acceptance, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
@@ -83,10 +83,10 @@ export function DetailDialog({ historyKey, entryId, deviceId, open, onOpenChange
 }
 
 function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
-  const { t } = useLocale()
-  const title = entry.ccf_full || entry.name || entry.ccf_abbr || t('common.unnamedEntry')
-  const abbreviation = entry.journal_abbr || entry.ccf_abbr
-  const publisher = entry.ccf_publisher || entry.publisher
+  const { locale, t } = useLocale()
+  const title = formatFormerName(entry.ccf_full || entry.name || entry.ccf_abbr || t('common.unnamedEntry'), locale)
+  const abbreviation = formatFormerName(entry.journal_abbr || entry.ccf_abbr || '', locale)
+  const publisher = formatPublisher(entry.ccf_publisher || entry.publisher || '', locale)
   return (
     <header className="detail-identity grid gap-4 px-4 pb-3 pt-3 sm:px-7 sm:pb-3 sm:pt-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-center lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,41rem)]">
       <div className="min-w-0">
@@ -108,7 +108,7 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
 
 function ConferenceDetail({ entry }: { entry: Entry }) {
   const { locale, t } = useLocale()
-  return <section className="border-t px-4 py-5 sm:px-7"><SectionHeading>{t('detail.confInfoHeading')}</SectionHeading><dl className="detail-info mt-3"><InfoField label={t('table.domain')} value={formatDomain(entry.ccf_domain, locale)} /><InfoField label={t('table.publisher')} value={entry.ccf_publisher} /></dl></section>
+  return <section className="border-t px-4 py-5 sm:px-7"><SectionHeading>{t('detail.confInfoHeading')}</SectionHeading><dl className="detail-info mt-3"><InfoField label={t('table.domain')} value={formatDomain(entry.ccf_domain, locale)} /><InfoField label={t('table.publisher')} value={formatPublisher(entry.ccf_publisher, locale)} /></dl></section>
 }
 
 function JournalDetail({ entry }: { entry: Entry }) {
@@ -139,8 +139,8 @@ function JournalDetail({ entry }: { entry: Entry }) {
           <dl className="detail-info grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <InfoField label="ISSN" value={entry.issn} />
             <InfoField label="eISSN" value={entry.eissn} />
-            <InfoField label={t('compare.rowPublisher')} value={entry.publisher || entry.ccf_publisher} />
-            <InfoField label={t('detail.country')} value={entry.country} />
+            <InfoField label={t('compare.rowPublisher')} value={formatPublisher(entry.publisher || entry.ccf_publisher, locale)} />
+            <InfoField label={t('detail.country')} value={formatCountry(entry.country)} />
             <InfoField label={t('detail.language')} value={entry.language} />
             <InfoField label={t('detail.periodicity')} value={entry.periodicity} />
             <InfoField label={t('detail.oa')} value={oaLabel(entry.is_oa, locale)} />
@@ -164,7 +164,7 @@ function JournalDetail({ entry }: { entry: Entry }) {
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card px-3.5 py-2 text-sm">
           <span className="font-semibold">{t('detail.jcrSection')}</span>
-          {entry.wos_zone ? <ZoneBadge zone={entry.wos_zone} variant="jcr" /> : <span className="text-xs text-muted-foreground">{wosStatusLabel(entry.wos_status, locale) || t('detail.noData')}</span>}
+          {entry.wos_zone ? <ZoneBadge zone={entry.wos_zone} label={`Q${entry.wos_zone.replace(/^[Qq]/, '').replace('区', '')}`} variant="jcr" /> : <span className="text-xs text-muted-foreground">{wosStatusLabel(entry.wos_status, locale) || t('detail.noData')}</span>}
           {reason && <p className="min-w-0 basis-full text-xs leading-relaxed text-muted-foreground sm:basis-0 sm:flex-1">{reason}</p>}
         </div>
       </section>

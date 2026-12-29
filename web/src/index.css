@@ -231,6 +231,11 @@
 
 @media (hover: hover) and (pointer: fine) {
   .journal-card:hover { border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); box-shadow: 0 6px 24px color-mix(in srgb, var(--primary) 9%, transparent); }
+  .card-action-idle { opacity: 0.62; transition: opacity 150ms ease, color 150ms ease, background-color 150ms ease, transform 150ms ease; }
+  .journal-card:hover .card-action-idle,
+  .journal-card:focus-within .card-action-idle,
+  .card-action-idle[aria-pressed="true"],
+  .card-action-idle[data-active="true"] { opacity: 1; }
 }
 
 ::selection { background: color-mix(in srgb, var(--primary) 25%, transparent); }
@@ -245,7 +250,7 @@ html { scrollbar-color: var(--input) var(--background); }
   .detail-shell { background: var(--card); box-shadow: 0 24px 80px #060f2940; }
   .detail-identity { background: linear-gradient(115deg, color-mix(in srgb, var(--primary) 4%, var(--card)), var(--card) 70%); }
   .detail-body { background: color-mix(in srgb, var(--background) 55%, var(--card)); }
-  .detail-metric { background: var(--card); color: var(--tone); border-color: var(--tone-line); }
+  .detail-metric { background: var(--card); color: var(--tone); border-color: color-mix(in srgb, var(--tone-line) 50%, var(--border)); }
   .detail-metric-dot { width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: var(--tone); }
   .detail-metric[data-empty="true"] { color: var(--muted-foreground); border-color: var(--border); }
   .detail-metric[data-empty="true"] .detail-metric-dot { background: var(--muted-foreground); }
@@ -256,7 +261,7 @@ html { scrollbar-color: var(--input) var(--background); }
   .detail-disclosure > summary > span:last-child svg:last-child { transition: transform 150ms; }
   .detail-disclosure[open] > summary > span:last-child svg:last-child { transform: rotate(180deg); }
   .detail-disclosure > summary:hover { color: var(--primary); }
-  .detail-metric-sm { background: var(--card); border-color: var(--tone-line); }
+  .detail-metric-sm { background: var(--card); border-color: color-mix(in srgb, var(--tone-line) 50%, var(--border)); }
   .detail-actions { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   .ui-select {
     appearance: none;

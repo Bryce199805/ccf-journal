@@ -21,7 +21,7 @@ function restoreChoices(key: string): CompareChoice[] {
   } catch { return [] }
 }
 
-export function CompareButton({ entry, compact = false }: { entry: EntryListItem; compact?: boolean }) {
+export function CompareButton({ entry, compact = false, className = '' }: { entry: EntryListItem; compact?: boolean; className?: string }) {
   const context = useContext(ComparisonContext)
   const { locale, t } = useLocale()
   if (!context) return null
@@ -30,9 +30,9 @@ export function CompareButton({ entry, compact = false }: { entry: EntryListItem
   const full = !active && context.selected.length >= 4
   return <button aria-pressed={active} disabled={full} aria-label={active ? t('compare.removeAria', { name }) : t('compare.addAria', { name })}
     title={full ? t('compare.fullTitle') : active ? t('compare.removeTitle') : t('compare.addTitle')}
-    className={compact
+    className={`${compact
       ? 'inline-flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:opacity-50'
-      : 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:opacity-50 sm:min-h-9'}
+      : 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-pressed:bg-primary/12 aria-pressed:text-primary disabled:opacity-50 sm:min-h-9'} ${className}`}
     onClick={event => { event.stopPropagation(); context.toggle({ id: entry.id, name, title: entry.ccf_full || entry.name || name }) }}>
     <GitCompareArrows className="size-4" />
     {compact ? <span className="sr-only">{active ? t('compare.selected') : t('compare.action')}</span> : (active ? t('compare.selected') : t('compare.action'))}

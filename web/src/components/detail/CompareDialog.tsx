@@ -12,7 +12,7 @@ import { acceptance, journalLabel, oaLabel, parseCAS, subjectQuartiles } from '@
 import { wosStatusLabel } from '@/lib/wos'
 import { useLocale } from '@/lib/locale-context'
 import { translate, type Locale } from '@/lib/i18n'
-import { formatDomain, formatReviewSpeed, formatZoneNumber } from '@/lib/i18n-data'
+import { formatDomain, formatFormerName, formatPublisher, formatReviewSpeed, formatZoneNumber } from '@/lib/i18n-data'
 
 interface MetricRow {
   key: string
@@ -38,7 +38,7 @@ function metrics(entry: Entry, locale: Locale, subject?: string): MetricRow[] {
   const subjQ = subjectQuartiles(entry, subject, locale)
   const jcrQ = entry.wos_zone ? 'Q' + entry.wos_zone.replace(/^[Qq]/, '').replace('区', '') : ''
   return [
-    { key: 'fullTitle', label: translate(locale, 'compare.rowFullTitle'), value: entry.ccf_full || entry.name },
+    { key: 'fullTitle', label: translate(locale, 'compare.rowFullTitle'), value: formatFormerName(entry.ccf_full || entry.name, locale) },
     {
       key: 'ccf',
       label: translate(locale, 'compare.rowCCF'),
@@ -95,7 +95,7 @@ function metrics(entry: Entry, locale: Locale, subject?: string): MetricRow[] {
     { key: 'difficulty', label: translate(locale, 'compare.rowDifficulty'), value: rates.difficulty },
     { key: 'estimatedRate', label: translate(locale, 'compare.rowEstimatedRate'), value: rates.estimated },
     { key: 'officialRate', label: translate(locale, 'compare.rowOfficialRate'), value: rates.official },
-    { key: 'publisher', label: translate(locale, 'compare.rowPublisher'), value: entry.publisher || entry.ccf_publisher },
+    { key: 'publisher', label: translate(locale, 'compare.rowPublisher'), value: formatPublisher(entry.publisher || entry.ccf_publisher, locale) },
     { key: 'issn', label: 'ISSN', value: entry.issn },
     { key: 'eissn', label: 'eISSN', value: entry.eissn },
   ]

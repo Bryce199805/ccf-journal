@@ -16,7 +16,7 @@ import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { journalLabel } from '@/lib/journal'
 import { useLocale } from '@/lib/locale-context'
-import { formatZoneBadgeLabel } from '@/lib/i18n-data'
+import { formatFormerName, formatZoneBadgeLabel } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -100,16 +100,16 @@ export function JournalTable({ entries, deviceId, onSelect, sort, order, onSortC
   return (
     <div className="min-w-0 rounded-xl border bg-card">
       <p className="border-b px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">{t('table.scrollHint')}</p>
-      <Table className="data-table min-w-[70rem] table-fixed">
+      <Table className="data-table min-w-[72rem] table-fixed">
         <colgroup>
           <col className="w-24" />
-          <col className="w-28" />
+          <col className="w-36" />
           <col />
-          <col className="w-32" />
-          <col className="w-16" />
-          <col className="w-16" />
+          <col className="w-40" />
+          <col className="w-20" />
+          <col className="w-20" />
           <col className="w-14" />
-          <col className="w-28" />
+          <col className="w-20" />
           <col className="w-16" />
           <col className="w-16" />
           <col className="w-16" />
@@ -136,8 +136,8 @@ export function JournalTable({ entries, deviceId, onSelect, sort, order, onSortC
             const cas = extractZone(e.cas2025)
             const xin = extractZone(e.xinrui)
             const top = isTop(e.cas2025)
-            const displayName = e.journal_abbr || e.ccf_abbr || e.name || t('common.unnamedJournal')
-            const displayFullName = e.ccf_full || e.name || ''
+            const displayName = formatFormerName(e.journal_abbr || e.ccf_abbr || e.name || t('common.unnamedJournal'), locale)
+            const displayFullName = formatFormerName(e.ccf_full || e.name || '', locale)
             return (
               <TableRow
                 key={e.id}
@@ -160,7 +160,7 @@ export function JournalTable({ entries, deviceId, onSelect, sort, order, onSortC
                 <TableCell className="text-center">{top ? <TopBadge /> : '-'}</TableCell>
                 <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e, locale)}>
                   {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">{formatZoneBadgeLabel(e.subject_quartile, 'subject_jcr', locale)}</div>}
-                  {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status, locale) || '-'}
+                  {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} label={`Q${e.wos_zone.replace(/^[Qq]/, '').replace('区', '')}`} variant="jcr" /> : wosStatusLabel(e.wos_status, locale) || '-'}
                 </TableCell>
                 <TableCell data-tone="blue" className="metric-value text-right font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
                 <TableCell data-tone="emerald" className="metric-value text-right font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>

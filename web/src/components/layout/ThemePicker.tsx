@@ -17,7 +17,7 @@ export function ThemePicker() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-11 sm:size-8" aria-label={t('theme.trigger')} title={t('theme.trigger')}><Icon className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" className="size-11 sm:size-7 rounded-md" aria-label={t('theme.trigger')} title={t('theme.trigger')}><Icon className="h-3.5 w-3.5" /></Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 max-w-[calc(100vw-2rem)] rounded-xl p-4">
         <h2 className="text-sm font-semibold">{t('theme.title')}</h2>

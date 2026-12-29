@@ -2,11 +2,11 @@ import { AdvancedFilters } from './AdvancedFilters'
 import { advancedLabels } from '@/lib/advanced'
 import { useMutation } from '@tanstack/react-query'
 import { downloadFavorites } from '@/api/client'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { History, Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
+import { BookOpen, History, Presentation, Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
 import { useTags } from '@/hooks/use-tags'
 import { FilterChip } from '@/components/shared/FilterChip'
 import { SUBMISSION_STATUSES, DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from '@/lib/constants'
@@ -41,7 +41,21 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
   const showCCFFilters = !isJournal || filter.catalog !== 'non_ccf'
   const { data: tags } = useTags(deviceId, filter.favOnly)
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const activeFilterCount = filter.domains.length + filter.levels.length + filter.casZones.length + filter.wosZones.length + Number(filter.topOnly)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (document.querySelector('[role="dialog"]')) return
+      event.preventDefault()
+      searchInputRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const advanced = advancedLabels(filter.advanced, locale)
@@ -67,12 +81,12 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
         {/* Type tabs + domain/level/zone chips in one row */}
         <div className="flex flex-wrap gap-x-5 gap-y-2 items-center">
           {/* Type toggle */}
-          <div className="flex rounded-lg border p-0.5 bg-muted/50">
+          <div className="flex rounded-xl border border-border/80 bg-muted/75 p-1">
             <button
               aria-pressed={filter.type === 'journal'}
-              className={`min-h-11 px-4 py-2 text-sm sm:min-h-0 sm:py-1.5 sm:text-xs font-semibold rounded-md transition-all ${
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm sm:min-h-0 sm:py-1 sm:text-xs font-semibold rounded-lg transition-all ${
                 filter.type === 'journal'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-card text-primary shadow-xs ring-1 ring-border/50'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
               onClick={() => {
@@ -80,13 +94,14 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
                 onFilterChange(updates)
               }}
             >
-              {t('filter.journal')}
+              <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('filter.journal')}</span>
             </button>
             <button
               aria-pressed={filter.type === 'conference'}
-              className={`min-h-11 px-4 py-2 text-sm sm:min-h-0 sm:py-1.5 sm:text-xs font-semibold rounded-md transition-all ${
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm sm:min-h-0 sm:py-1 sm:text-xs font-semibold rounded-lg transition-all ${
                 filter.type === 'conference'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  ? 'bg-card text-primary shadow-xs ring-1 ring-border/50'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
               onClick={() => {
@@ -94,7 +109,8 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
                 onFilterChange({ type: 'conference', status: '', advanced: {}, catalog: 'all', page: 1, casZones: [], wosZones: [], topOnly: false, sort: '' })
               }}
             >
-              {t('filter.conference')}
+              <Presentation className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('filter.conference')}</span>
             </button>
           </div>
 
@@ -235,13 +251,18 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
           <div className="relative min-w-0 w-full sm:w-auto sm:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               placeholder={t('filter.searchPlaceholder')}
               aria-label={t('filter.searchAria')}
-              className="h-11 pl-9 pr-11 text-base sm:h-9 sm:text-sm"
+              className="h-11 bg-card pl-9 pr-11 text-base shadow-xs sm:h-9 sm:text-sm"
               value={filter.query}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
             />
-            {filter.query && <button aria-label={t('filter.clearSearch')} onClick={() => onSearchChange('')} className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>}
+            {filter.query ? (
+              <button aria-label={t('filter.clearSearch')} onClick={() => onSearchChange('')} className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+            ) : (
+              <kbd aria-hidden="true" title={t('filter.shortcutHint')} className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 select-none items-center rounded border bg-muted/60 px-1.5 py-0.5 font-mono text-[11px] leading-none text-muted-foreground sm:inline-flex">/</kbd>
+            )}
           </div>
           <Button variant="outline" size="icon" aria-label={t('filter.library')} title={t('filter.library')} onClick={onLibrary} className="size-11 sm:size-9">
             <History className="size-4" />

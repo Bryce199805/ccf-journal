@@ -226,8 +226,12 @@ export function formatReviewSpeed(raw: string | null | undefined, locale: Locale
   if (!raw) return null
   if (locale === 'zh') return raw
   let out = raw.trim()
+  out = out
+    .replace(/期刊官网数据\s*[：:]\s*平均\s*/g, 'Official: ')
+    .replace(/期刊官网数据\s*[：:]\s*/g, 'Official: ')
+    .replace(/平均平均/g, '平均')
   out = out.replace(/来源\s*(.+?)官网\s*[：:]\s*/g, (_, pub: string) => `(${pub.trim()} Official: `)
-  const hasOfficialParen = out.includes('Official: ')
+  const hasOfficialParen = out.includes('Official: ') && out.includes('(')
   out = out
     .replace(/>\s*12\s*周[，,]?\s*或约稿/g, '>12 wks, or invited')
     .replace(/约稿[?？]周期不定/g, 'By invitation / variable')
@@ -241,6 +245,75 @@ export function formatReviewSpeed(raw: string | null | undefined, locale: Locale
     .replace(/([0-9]+(?:\.[0-9]+)?(?:\s*[-~–]\s*[0-9]+(?:\.[0-9]+)?)?)\s*个?月/g, '$1 mos')
   if (hasOfficialParen && !out.endsWith(')')) out += ')'
   return out
+}
+
+const EDITION_ORDINALS: Record<string, string> = {
+  '一': '1st', '1': '1st',
+  '二': '2nd', '2': '2nd',
+  '三': '3rd', '3': '3rd',
+  '四': '4th', '4': '4th',
+  '五': '5th', '5': '5th',
+  '六': '6th', '6': '6th',
+  '七': '7th', '7': '7th',
+  '八': '8th', '8': '8th',
+  '九': '9th', '9': '9th',
+  '十': '10th', '10': '10th',
+}
+
+export function formatCatalogEdition(edition: string, locale: Locale, short = false): string {
+  if (locale === 'zh' || !edition) return edition
+  const match = edition.trim().match(/^第([一二三四五六七八九十\d]+)版$/)
+  if (match && EDITION_ORDINALS[match[1]]) {
+    return `${EDITION_ORDINALS[match[1]]} ${short ? 'Ed.' : 'Edition'}`
+  }
+  return edition
+}
+
+export function formatFormerName(text: string | null | undefined, locale: Locale): string {
+  if (!text) return ''
+  if (locale === 'zh') return text
+  return text.replace(/\s*[（(]\s*原\s*([^）)]+?)\s*[）)]/g, ' (formerly $1)').trimStart()
+}
+
+const PUBLISHER_REPLACEMENTS: [string, string][] = [
+  ['中国科学院信息工程研究所', 'IIE, CAS'],
+  ['中国科技出版社', 'China Science & Technology Press'],
+  ['北京航空航天大学', 'Beihang University'],
+  ['浙江大学出版社', 'Zhejiang University Press'],
+  ['清华大学出版社', 'Tsinghua University Press'],
+  ['科学出版社', 'Science Press'],
+]
+
+export function formatPublisher(raw: string | null | undefined, locale: Locale): string {
+  if (!raw) return ''
+  if (locale === 'zh') return raw
+  let out = formatFormerName(raw, locale)
+  for (const [zh, en] of PUBLISHER_REPLACEMENTS) {
+    out = out.replaceAll(zh, en)
+  }
+  return out
+}
+
+const UPPER_KEEP = new Set(['USA', 'UK', 'UAE'])
+const LOWER_WORDS = new Set(['and', 'of', 'the'])
+
+export function formatCountry(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (/^PEOPLES R CHINA$/i.test(trimmed)) return 'China'
+  if (/^[A-Z\s&,-]+$/.test(trimmed)) {
+    return trimmed
+      .split(/\s+/)
+      .map((word, idx) => {
+        if (UPPER_KEEP.has(word)) return word
+        const lower = word.toLowerCase()
+        if (idx > 0 && LOWER_WORDS.has(lower)) return lower
+        return lower.charAt(0).toUpperCase() + lower.slice(1)
+      })
+      .join(' ')
+  }
+  return trimmed
 }
 
 export function formatResearchArea(raw: string | null | undefined, locale: Locale): string | null {

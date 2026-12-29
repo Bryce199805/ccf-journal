@@ -26,12 +26,12 @@ const entries = [
   },
   {
     id: 2, type: 'journal', is_ccf: true, ccf_level: 'B',
-    ccf_abbr: 'PR', journal_abbr: 'PR',
-    ccf_full: 'Pattern Recognition',
-    ccf_domain: '人工智能', ccf_publisher: 'Elsevier', publisher: 'Elsevier',
+    ccf_abbr: 'EITEE（原 FITEE）', journal_abbr: 'EITEE（原 FITEE）',
+    ccf_full: 'ENGINEERING Information Technology & Electronic Engineering（原 FITEE）',
+    ccf_domain: '人工智能', ccf_publisher: '浙江大学出版社', publisher: '浙江大学出版社',
     journalid: '2', impact_factor: 7.5, cite_score: 16.4, five_year_if: 8.1, realtime_if: 7.8,
     h_index: 280, jci_value: 2.1, article_count: 890, letpub_score: 8.7,
-    self_citation_rate: '3.8%', is_oa: 'No', review_speed: '>12周，或约稿',
+    self_citation_rate: '3.8%', is_oa: 'No', review_speed: '期刊官网数据： 平均15 days',
     acceptance_rate: '约25%', research_area: '工程技术-计算机：人工智能',
     cas2025: JSON.stringify({ bigZone: '1区', bigCategory: '计算机科学', smallZone: '1区', smallCategory: 'COMPUTER SCIENCE, ARTIFICIAL INTELLIGENCE 计算机：人工智能', isTop: true }),
     xinrui: JSON.stringify({ bigZone: '2区', bigCategory: '计算机科学', smallZone: '2区', smallCategory: 'COMPUTER SCIENCE, ARTIFICIAL INTELLIGENCE 计算机：人工智能' }),
@@ -58,7 +58,11 @@ async function main() {
         const id = Number(url.pathname.split('/').pop())
         body = { entry: entries.find(e => e.id === id) || entries[0] }
       } else if (url.pathname === '/api/stats') {
-        body = { total_journals: 452, total_conferences: 381, ccf_journals: 291, data_updated_at: '2026-12-27T07:00:00Z' }
+        body = {
+          total_journals: 452, total_conferences: 381, ccf_journals: 291,
+          data_updated_at: '2026-12-27T07:00:00Z',
+          journal_catalog: { edition: '第七版', publishedAt: '2026-03-31', officialAnnouncement: 'https://www.ccf.org.cn/' },
+        }
       } else if (url.pathname === '/api/tags') {
         body = { tags: [{ id: 1, name: 'Core', color: 'blue' }] }
       } else if (url.pathname === '/api/favorites') {
@@ -78,26 +82,32 @@ async function main() {
       await page.screenshot({ path: `${output}/${name}.png`, fullPage: false, animations: 'disabled' })
     }
 
-    // 1. Auto-detect English on en-US browser
+    // 1. Auto-detect English on en-US browser + zero CJK in visible text
     await page.goto(origin + '/?domains=人工智能')
     await page.getByRole('button', { name: 'View details for TPAMI', exact: true }).waitFor()
     assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
-    assert.equal(await page.title(), 'CCF Recommended Directory')
+    assert.equal(await page.title(), 'CCF Recommended List')
+    await page.getByText('CCF 7th Ed. · 291').waitFor()
+    await page.getByText('EITEE (formerly FITEE)').waitFor()
+    await page.getByText('Zhejiang University Press').waitFor()
     await page.getByText('CAS Zone 1').first().waitFor()
     await page.getByText('Xinrui Zone 1').first().waitFor()
     await page.getByText('Best JCR Q1').first().waitFor()
     await page.getByText('Updated 2026-12-27').waitFor()
+    assert.equal(await page.evaluate(() => /[\u4e00-\u9fff]/.test(document.body.innerText)), false, 'visible EN page must contain zero CJK text')
     assert.equal(await page.locator('[aria-label="TPAMI submission status"] option[value="审稿中"]').textContent(), 'Under Review')
     await shot('en-light-desktop')
-    console.log('PASS en-US browser auto-detects English UI, ISO date, and academic data labels')
+    console.log('PASS en-US browser auto-detects CCF Recommended List, 7th Ed. badge, and zero CJK text')
 
-    // 2. Detail dialog English data localization + quick actions + percentile bar
+    // 2. Detail dialog English data localization + quick actions + title-cased region + single subject
     await page.getByRole('button', { name: 'View details for TPAMI', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByText('Journal Profile', { exact: true }).waitFor()
+    await dialog.getByText('1 subject', { exact: true }).first().waitFor()
     await dialog.getByText('Computer Science', { exact: true }).first().waitFor()
     await dialog.getByText('Major: Computer Science · Sub: Artificial Intelligence').waitFor()
     await dialog.locator('summary').click()
+    await dialog.getByText('United States', { exact: true }).waitFor()
     await dialog.getByText('Slow, 6-12 wks').waitFor()
     await dialog.getByText('Challenging').waitFor()
     await dialog.getByText('18% (Elsevier Official)').waitFor()
@@ -106,7 +116,7 @@ async function main() {
     await dialog.getByRole('button', { name: 'Remove favorite' }).waitFor()
     if (output) await dialog.screenshot({ path: `${output}/en-light-detail.png`, animations: 'disabled' })
     await dialog.getByRole('button', { name: 'Close details' }).click()
-    console.log('PASS detail dialog translates CAS/CiteScore/LetPub fields and exposes quick favorite/compare actions')
+    console.log('PASS detail dialog translates CAS/CiteScore/LetPub fields, title-cases country, and exposes quick favorite/compare actions')
 
     // 3. Table header click-sorting + compare dialog badges & best-value highlight
     await page.getByRole('button', { name: 'Table view' }).click()
@@ -118,10 +128,11 @@ async function main() {
     await page.waitForFunction(() => new URL(location.href).searchParams.get('order') === 'asc')
     assert.equal(lastOrder, 'asc')
     await page.getByRole('button', { name: 'Add TPAMI to comparison' }).click()
-    await page.getByRole('button', { name: 'Add PR to comparison' }).click()
+    await page.getByRole('button', { name: /Add EITEE.*to comparison/ }).click()
     await page.getByRole('button', { name: 'Compare', exact: true }).click()
     const cmp = page.getByRole('dialog')
     await cmp.getByRole('heading', { name: 'Journal Comparison' }).waitFor()
+    await cmp.getByText('Official: 15 days').waitFor()
     assert.equal(await cmp.getByText('QQ1').count(), 0, 'JCR badge must not duplicate Q prefix')
     assert.equal(await cmp.getByText('Q1', { exact: true }).count(), 2)
     assert.ok(await cmp.locator('td[data-best="true"]').count() >= 4, 'expected best-value highlights in compare dialog')

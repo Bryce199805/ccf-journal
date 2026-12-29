@@ -9,7 +9,7 @@ import { useTags, OpenTagManager } from '@/hooks/use-tags'
 import { useLocale } from '@/lib/locale-context'
 import type { Tag, EntryListItem } from '@/api/types'
 
-export function TagPicker({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+export function TagPicker({ entry, deviceId, className = '' }: { entry: EntryListItem; deviceId: string; className?: string }) {
   const { locale, t } = useLocale()
   const [open, setOpen] = useState(false)
   const manageTags = useContext(OpenTagManager)
@@ -27,7 +27,7 @@ export function TagPicker({ entry, deviceId }: { entry: EntryListItem; deviceId:
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button onClick={e => e.stopPropagation()} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label={t('tag.aria')} title={selectedTags.join(locale === 'en' ? ', ' : '、') || t('tag.manageTitle')}>
+        <button data-active={selectedTags.length > 0 || undefined} onClick={e => e.stopPropagation()} className={`inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground ${className}`} aria-label={t('tag.aria')} title={selectedTags.join(locale === 'en' ? ', ' : '、') || t('tag.manageTitle')}>
           <TagIcon className={selectedTags.length ? 'size-4 text-primary' : 'size-4'} />
         </button>
       </PopoverTrigger>

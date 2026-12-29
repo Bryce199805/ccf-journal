@@ -15,7 +15,7 @@ import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
 import { journalLabel } from '@/lib/journal'
 import { useLocale } from '@/lib/locale-context'
-import { formatZoneBadgeLabel } from '@/lib/i18n-data'
+import { formatFormerName, formatPublisher, formatZoneBadgeLabel } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 function extractZone(json: string | null): string {
@@ -39,9 +39,9 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
   const cas = extractZone(entry.cas2025)
   const xin = extractZone(entry.xinrui)
   const isTopJournal = isTop(entry.cas2025)
-  const displayName = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || t('common.unnamedJournal')
-  const displayFullName = entry.ccf_full || entry.name || ''
-  const displayPublisher = entry.ccf_publisher || entry.publisher || ''
+  const displayName = formatFormerName(entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || t('common.unnamedJournal'), locale)
+  const displayFullName = formatFormerName(entry.ccf_full || entry.name || '', locale)
+  const displayPublisher = formatPublisher(entry.ccf_publisher || entry.publisher || '', locale)
 
   const [noteEditing, setNoteEditing] = useState(false)
   const entryTags = entry.tags || []
@@ -82,12 +82,12 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             </div>
             {(entry.is_favorite || entry.submission_status) && <SubmissionStatus entry={entry} deviceId={deviceId} />}
             <div className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
-              <CompareButton entry={entry} />
-              <button onClick={e => { e.stopPropagation(); setNoteEditing(true) }} className="inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label={t('card.note')} title={t('card.editNoteTitle')}>
-                <PencilLine className="size-4" />
+              <CompareButton entry={entry} className="card-action-idle" />
+              <button data-active={Boolean(entry.note) || undefined} onClick={e => { e.stopPropagation(); setNoteEditing(true) }} className="card-action-idle inline-flex size-11 sm:size-9 items-center justify-center rounded-md transition-colors hover:bg-muted hover:text-foreground" aria-label={t('card.note')} title={t('card.editNoteTitle')}>
+                <PencilLine className={entry.note ? 'size-4 text-primary' : 'size-4'} />
               </button>
-              <TagPicker entry={entry} deviceId={deviceId} />
-              <FavoriteStar entry={entry} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
+              <TagPicker entry={entry} deviceId={deviceId} className="card-action-idle" />
+              <FavoriteStar entry={entry} deviceId={deviceId} className="card-action-idle m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
             </div>
           </div>
           {entry.is_ccf && !entry.journalid && <p className="text-xs leading-relaxed text-muted-foreground">{t('card.metricsPending')}</p>}

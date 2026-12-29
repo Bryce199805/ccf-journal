@@ -10,7 +10,7 @@ export function LanguageSwitch() {
     <Button
       variant="ghost"
       size="sm"
-      className="size-11 px-0 text-xs font-medium sm:h-8 sm:w-auto sm:gap-1.5 sm:px-2.5"
+      className="size-11 rounded-md px-0 text-xs font-semibold sm:h-7 sm:w-auto sm:gap-1 sm:px-2"
       onClick={() => setLocale(next)}
       aria-label={label}
       title={label}
