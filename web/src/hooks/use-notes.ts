@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { clearSavedDraft, type Draft } from '@/lib/note-drafts'
 import { fetchNotes, upsertNote, deleteNote } from '@/api/notes'
 
 export function useNotes(deviceId: string) {
@@ -18,8 +19,9 @@ export function useNotes(deviceId: string) {
 export function useUpsertNote(deviceId: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ entryId, content }: { entryId: number; content: string }) =>
-      upsertNote({ device_id: deviceId, entry_id: entryId, content }),
+    mutationFn: ({ entryId, draft }: { entryId: number; key: string; draft: Draft }) =>
+      upsertNote({ device_id: deviceId, entry_id: entryId, content: draft.content.trim(), base: draft.base }),
+    onSuccess: (_, { key, draft }) => clearSavedDraft(key, draft),
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ['notes'] })
       qc.invalidateQueries({ queryKey: ['entries'] })

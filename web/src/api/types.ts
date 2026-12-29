@@ -176,6 +176,7 @@ export interface Note {
 }
 
 export interface NoteRequest {
+  base?: string
   device_id: string
   entry_id: number
   content: string

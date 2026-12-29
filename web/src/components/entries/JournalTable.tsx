@@ -39,7 +39,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
         </DialogTrigger>
         <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
           <DialogTitle className="pr-8">{journalLabel(entry)} 备注</DialogTitle>
-          <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''} onDone={() => setEditing(false)} />
+          <NoteEditor entry={entry} deviceId={deviceId} onDone={() => setEditing(false)} />
         </DialogContent>
       </Dialog>
       <TagPicker entry={entry} deviceId={deviceId} />

@@ -10,9 +10,10 @@ type Note struct {
 }
 
 type NoteRequest struct {
-	DeviceID string `json:"device_id"`
-	EntryID  int    `json:"entry_id" binding:"required,min=1"`
-	Content  string `json:"content"`
+	Base     *string `json:"base"`
+	DeviceID string  `json:"device_id"`
+	EntryID  int     `json:"entry_id" binding:"required,min=1"`
+	Content  string  `json:"content"`
 }
 
 type NoteItem struct {

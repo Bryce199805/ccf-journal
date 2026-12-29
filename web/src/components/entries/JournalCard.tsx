@@ -95,7 +95,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
                   </button>
                 )}
               </div>
-              {noteEditing && <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''} onDone={() => setNoteEditing(false)} />}
+              {noteEditing && <NoteEditor entry={entry} deviceId={deviceId} onDone={() => setNoteEditing(false)} />}
             </div>
           )}
         </div>

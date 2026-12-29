@@ -12,6 +12,7 @@ import { Header } from '@/components/layout/Header'
 import { FilterBar } from '@/components/layout/FilterBar'
 import { Comparison } from '@/components/entries/Comparison'
 import { EntryList } from '@/components/entries/EntryList'
+import { NoteScope } from '@/lib/note-drafts'
 import { recordSearch } from '@/lib/catalog-history'
 import { DEFAULT_FILTER } from '@/lib/filter-state'
 import { useDetailNavigation } from '@/hooks/use-detail-navigation'
@@ -122,24 +123,26 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
       />
       <OpenTagManager value={openTagManager}>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
-          <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
-            <EntryList
-              entries={data?.data ?? []}
-              total={data?.total ?? 0}
-              page={data?.page ?? 1}
-              totalPages={data?.total_pages ?? 1}
-              filter={filter}
-              deviceId={deviceId}
-              isLoading={isLoading}
-              isFetching={isFetching || filter.query !== debouncedQuery}
-              isError={isError}
-              onRetry={() => void refetch()}
-              onReset={resetFilters}
-              onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
-              onSelect={openEntry}
-              onPageChange={p => updateFilter({ page: p })}
-            />
-          </Comparison>
+          <NoteScope value={historyKey}>
+            <Comparison deviceId={deviceId} storageKey={historyKey + ':comparison'} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
+              <EntryList
+                entries={data?.data ?? []}
+                total={data?.total ?? 0}
+                page={data?.page ?? 1}
+                totalPages={data?.total_pages ?? 1}
+                filter={filter}
+                deviceId={deviceId}
+                isLoading={isLoading}
+                isFetching={isFetching || filter.query !== debouncedQuery}
+                isError={isError}
+                onRetry={() => void refetch()}
+                onReset={resetFilters}
+                onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
+                onSelect={openEntry}
+                onPageChange={p => updateFilter({ page: p })}
+              />
+            </Comparison>
+          </NoteScope>
         </main>
       </OpenTagManager>
       <Suspense fallback={<p role="status" className="fixed bottom-4 left-4 rounded-md bg-card p-3 shadow">正在加载…</p>}>

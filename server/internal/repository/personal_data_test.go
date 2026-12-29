@@ -63,6 +63,23 @@ func TestPersonalDataUpgradeAndMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	count("SELECT count(*) FROM notes WHERE user_id=1 AND content='owned'", 1)
+	base := ""
+	if err := notes.Save("user:1", nil, 1, "new", &base); err != ErrStaleNote {
+		t.Fatalf("expected conflict: %v", err)
+	}
+	if err := notes.Save("user:1", nil, 1, "guest", &base); err != nil {
+		t.Fatalf("retry: %v", err)
+	}
+	base = "guest"
+	account := 1
+	if err := notes.Save("user:1", &account, 1, "", &base); err != ErrStaleNote {
+		t.Fatalf("stale delete: %v", err)
+	}
+	if err := notes.Save("user:1", nil, 1, "revised", &base); err != nil {
+		t.Fatal(err)
+	}
+	count("SELECT count(*) FROM notes WHERE user_id IS NULL AND content='revised'", 1)
+	count("SELECT count(*) FROM notes WHERE user_id=1 AND content='owned'", 1)
 	guestTags, err := tags.AggregateTagsFromFavorites("user:1")
 	if err != nil || len(guestTags) != 0 {
 		t.Fatalf("guest tags: %v, %v", guestTags, err)

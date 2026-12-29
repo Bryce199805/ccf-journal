@@ -18,7 +18,7 @@ function ConferenceNote({ entry, deviceId }: { entry: EntryListItem; deviceId: s
     {entry.note && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note}</p>}
     <button ref={trigger} type="button" hidden={editing} className="min-h-11 text-xs text-primary"
       onClick={() => setEditing(true)}>{entry.note ? '编辑备注' : '添加备注'}</button>
-    {editing && <NoteEditor entryId={entry.id} deviceId={deviceId} initialContent={entry.note || ''}
+    {editing && <NoteEditor entry={entry} deviceId={deviceId}
       onDone={() => { setEditing(false); requestAnimationFrame(() => trigger.current?.focus()) }} />}
   </div>
 }

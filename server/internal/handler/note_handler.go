@@ -5,6 +5,7 @@ import (
 
 	"ccf-directory/internal/middleware"
 	"ccf-directory/internal/model"
+	"ccf-directory/internal/repository"
 
 	"github.com/gin-gonic/gin"
 )
@@ -21,7 +22,11 @@ func (h *Handler) UpsertNote(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
 		return
 	}
-	if err := h.noteRepo.Upsert(req.DeviceID, userID, req.EntryID, req.Content); err != nil {
+	if err := h.noteRepo.Save(req.DeviceID, userID, req.EntryID, req.Content, req.Base); err != nil {
+		if err == repository.ErrStaleNote {
+			c.JSON(http.StatusConflict, gin.H{"error": "备注已在其他页面更改"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -41,7 +46,11 @@ func (h *Handler) DeleteNote(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
 		return
 	}
-	if err := h.noteRepo.Delete(req.DeviceID, userID, req.EntryID); err != nil {
+	if err := h.noteRepo.Save(req.DeviceID, userID, req.EntryID, "", req.Base); err != nil {
+		if err == repository.ErrStaleNote {
+			c.JSON(http.StatusConflict, gin.H{"error": "备注已在其他页面更改"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

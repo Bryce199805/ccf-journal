@@ -3,6 +3,7 @@ package repository
 import (
 	"ccf-directory/internal/model"
 	"database/sql"
+	"errors"
 )
 
 type NoteRepo struct {
@@ -15,44 +16,51 @@ func NewNoteRepo(db *sql.DB) *NoteRepo {
 
 // Upsert creates or updates a note for a given identity (device_id or user_id)
 func (r *NoteRepo) Upsert(deviceID string, userID *int, entryID int, content string) error {
-	if content == "" {
-		return r.Delete(deviceID, userID, entryID)
-	}
-	if userID != nil {
-		_, err := r.db.Exec(
-			`INSERT INTO notes (device_id, user_id, entry_id, content, updated_at)
-			 VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
-			 ON CONFLICT(user_id, entry_id) WHERE user_id IS NOT NULL DO UPDATE SET
-			   content = excluded.content,
-			   updated_at = CURRENT_TIMESTAMP`,
-			accountDeviceID(*userID), *userID, entryID, content,
-		)
+	return r.Save(deviceID, userID, entryID, content, nil)
+}
+
+var ErrStaleNote = errors.New("note has changed")
+
+// Save accepts an optional base value for clients that restore drafts. Compare
+// and write in the same transaction. A retry of a completed write is harmless.
+func (r *NoteRepo) Save(deviceID string, userID *int, entryID int, content string, base *string) error {
+	tx, err := r.db.Begin()
+	if err != nil {
 		return err
 	}
-	_, err := r.db.Exec(
-		`INSERT INTO notes (device_id, user_id, entry_id, content, updated_at)
-		 VALUES (?, NULL, ?, ?, CURRENT_TIMESTAMP)
-		 ON CONFLICT(device_id, entry_id) WHERE user_id IS NULL DO UPDATE SET
-		   content = excluded.content,
-		   updated_at = CURRENT_TIMESTAMP`,
-		deviceID, entryID, content,
-	)
-	return err
+	defer tx.Rollback()
+	var owner any = deviceID
+	if userID != nil {
+		owner = *userID
+		deviceID = accountDeviceID(*userID)
+	}
+	where := " WHERE entry_id=? AND " + ownerPredicate("notes", userID)
+	if base != nil {
+		var current string
+		err = tx.QueryRow("SELECT content FROM notes"+where, entryID, owner).Scan(&current)
+		if err != nil && err != sql.ErrNoRows {
+			return err
+		}
+		if current != *base && current != content {
+			return ErrStaleNote
+		}
+	}
+	if content == "" {
+		_, err = tx.Exec("DELETE FROM notes"+where, entryID, owner)
+	} else {
+		_, err = tx.Exec(`INSERT INTO notes (device_id,user_id,entry_id,content,updated_at)
+			VALUES (?,?,?,?,CURRENT_TIMESTAMP)
+			ON CONFLICT DO UPDATE SET content=excluded.content, updated_at=CURRENT_TIMESTAMP`,
+			deviceID, userID, entryID, content)
+	}
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *NoteRepo) Delete(deviceID string, userID *int, entryID int) error {
-	if userID != nil {
-		_, err := r.db.Exec(
-			"DELETE FROM notes WHERE user_id = ? AND entry_id = ?",
-			*userID, entryID,
-		)
-		return err
-	}
-	_, err := r.db.Exec(
-		"DELETE FROM notes WHERE device_id = ? AND user_id IS NULL AND entry_id = ?",
-		deviceID, entryID,
-	)
-	return err
+	return r.Save(deviceID, userID, entryID, "", nil)
 }
 
 func (r *NoteRepo) ListByDeviceID(deviceID string) ([]model.NoteItem, error) {
