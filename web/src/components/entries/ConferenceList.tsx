@@ -31,7 +31,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
           <Card key={e.id} className="journal-card min-w-0 gap-3 p-4">
             <div className="flex items-center justify-between gap-3">
               <LevelBadge level={e.ccf_level} />
-              <FavoriteStar entryId={e.id} isFavorite={e.is_favorite} deviceId={deviceId} className="h-10 w-10 p-2" />
+              <FavoriteStar entry={e} deviceId={deviceId} className="h-10 w-10 p-2" />
             </div>
             <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
               <h2 className="text-base font-semibold leading-snug">{e.ccf_abbr || e.ccf_full}</h2>
@@ -84,7 +84,7 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               </td>
               <td className="py-2 px-2 text-xs text-muted-foreground max-w-[200px]"><ConferenceNote entry={e} deviceId={deviceId} /></td>
               <td className="py-2 px-2 text-center" onClick={(ev) => ev.stopPropagation()}>
-                <FavoriteStar entryId={e.id} isFavorite={e.is_favorite} deviceId={deviceId} />
+                <FavoriteStar entry={e} deviceId={deviceId} />
               </td>
             </tr>
           ))}

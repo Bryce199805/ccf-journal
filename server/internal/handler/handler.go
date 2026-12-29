@@ -174,7 +174,11 @@ func (h *Handler) RemoveFavorite(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
 		return
 	}
-	if err := h.favoriteRepo.Remove(req.DeviceID, userID, req.EntryID); err != nil {
+	if err := h.favoriteRepo.Remove(req.DeviceID, userID, req.EntryID, req.Tags); err != nil {
+		if err == repository.ErrStaleTag {
+			c.JSON(http.StatusConflict, gin.H{"error": "收藏标签已变更，请重新确认"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -254,7 +258,7 @@ func (h *Handler) UpdateSubmission(c *gin.Context) {
 	}
 	err := h.favoriteRepo.UpdateSubmission(req.DeviceID, userID, req.EntryID, *req.Status)
 	if err == sql.ErrNoRows {
-		c.JSON(http.StatusNotFound, gin.H{"error": "favorite journal not found"})
+		c.JSON(http.StatusNotFound, gin.H{"error": "favorite journal or submission not found"})
 		return
 	}
 	if err != nil {

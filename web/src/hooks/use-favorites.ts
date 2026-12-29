@@ -1,3 +1,4 @@
+import { ApiError } from '@/api/client'
 import type { FavoritesResponse } from '@/api/types'
 import { useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -16,7 +17,7 @@ export function useToggleFavorite(deviceId: string) {
 
   const mutation = useMutation({
     mutationFn: ({ entryId, isFav, tags }: { entryId: number; isFav: boolean; tags?: string[] }) =>
-      isFav ? removeFavorite({ device_id: deviceId, entry_id: entryId })
+      isFav ? removeFavorite({ device_id: deviceId, entry_id: entryId, tags })
         : addFavorite({ device_id: deviceId, entry_id: entryId, tags }),
     onSettled: async (_, error, { entryId, isFav }) => {
       const queryKey = ['favorites', deviceId]
@@ -48,7 +49,7 @@ export function useToggleFavorite(deviceId: string) {
     mutation.mutate({ entryId, isFav, tags })
   }
 
-  return { toggle, isError: mutation.isError, isPending: mutation.isPending }
+  return { toggle, isError: mutation.isError, isPending: mutation.isPending, conflict: mutation.error instanceof ApiError && mutation.error.status === 409 }
 }
 
 export function useUpdateFavoriteTags(deviceId: string) {

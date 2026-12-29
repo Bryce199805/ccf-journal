@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 )
 
 type FavoriteRepo struct {
@@ -64,19 +65,38 @@ func (r *FavoriteRepo) Add(deviceID string, userID *int, entryID int, tags []str
 	})
 }
 
-func (r *FavoriteRepo) Remove(deviceID string, userID *int, entryID int) error {
-	if userID != nil {
-		_, err := r.db.Exec(
-			"DELETE FROM favorites WHERE user_id = ? AND entry_id = ?",
-			*userID, entryID,
-		)
+// Check the labels seen in the confirmation dialog in the same transaction
+// as the delete. Do not silently discard a concurrent edit from another tab.
+func (r *FavoriteRepo) Remove(deviceID string, userID *int, entryID int, expected []string) error {
+	tx, err := r.db.Begin()
+	if err != nil {
 		return err
 	}
-	_, err := r.db.Exec(
-		"DELETE FROM favorites WHERE device_id = ? AND user_id IS NULL AND entry_id = ?",
-		deviceID, entryID,
-	)
-	return err
+	defer tx.Rollback()
+	var owner any = deviceID
+	if userID != nil {
+		owner = *userID
+	}
+	var id int
+	var encoded string
+	err = tx.QueryRow("SELECT id,tags FROM favorites f WHERE f.entry_id=? AND "+ownerPredicate("f", userID), entryID, owner).Scan(&id, &encoded)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var actual []string
+	if err := json.Unmarshal([]byte(encoded), &actual); err != nil {
+		return err
+	}
+	if !slices.Equal(actual, expected) {
+		return ErrStaleTag
+	}
+	if _, err := tx.Exec("DELETE FROM favorites WHERE id=?", id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (r *FavoriteRepo) ListEntryIDs(deviceID string, userID *int) ([]int, error) {
@@ -226,22 +246,36 @@ func joinFavPlaceholders(p []string) string {
 }
 
 func (r *FavoriteRepo) UpdateSubmission(deviceID string, userID *int, entryID int, status string) error {
-	const update = `UPDATE favorites SET submission_status=? WHERE entry_id=?
-  AND EXISTS (SELECT 1 FROM entries WHERE id=favorites.entry_id AND type='journal') AND `
-	var res sql.Result
-	var err error
+	// A favorite is required to start tracking. Existing progress can still be
+	// updated or cleared after removal. Empty statuses do not occupy a row.
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var owner any = deviceID
 	if userID != nil {
-		res, err = r.db.Exec(update+"user_id=?", status, entryID, *userID)
+		owner = *userID
+		deviceID = accountDeviceID(*userID)
+	}
+	var allowed bool
+	err = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM entries e WHERE e.id=? AND e.type='journal'
+		AND (EXISTS (SELECT 1 FROM favorites f WHERE f.entry_id=e.id AND `+ownerPredicate("f", userID)+`)
+		  OR EXISTS (SELECT 1 FROM submissions s WHERE s.entry_id=e.id AND `+ownerPredicate("s", userID)+`)))`, entryID, owner, owner).Scan(&allowed)
+	if err != nil {
+		return err
+	}
+	if !allowed {
+		return sql.ErrNoRows
+	}
+	if status == "" {
+		_, err = tx.Exec("DELETE FROM submissions WHERE entry_id=? AND "+ownerPredicate("submissions", userID), entryID, owner)
 	} else {
-		res, err = r.db.Exec(update+"device_id=? AND user_id IS NULL", status, entryID, deviceID)
+		_, err = tx.Exec(`INSERT INTO submissions(device_id,user_id,entry_id,status) VALUES (?,?,?,?)
+			ON CONFLICT DO UPDATE SET status=excluded.status`, deviceID, userID, entryID, status)
 	}
 	if err != nil {
 		return err
 	}
-	if n, err := res.RowsAffected(); err != nil {
-		return err
-	} else if n == 0 {
-		return sql.ErrNoRows
-	}
-	return nil
+	return tx.Commit()
 }

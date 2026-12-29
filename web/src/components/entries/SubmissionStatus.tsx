@@ -13,7 +13,7 @@ export function SubmissionStatus({ entry, deviceId }: { entry: EntryListItem; de
   return <span className="inline-flex flex-wrap items-center gap-1 text-xs" onClick={event => event.stopPropagation()}>
     <select className="min-h-11 rounded-md border bg-background px-2 text-foreground sm:min-h-8"
       aria-label={`${journalLabel(entry)} 投稿状态`}
-      title="投稿状态随收藏保存，取消收藏时一并删除"
+      title="取消收藏后仍保留投稿状态，选择「投稿状态」可清空"
       value={save.isPending ? save.variables : entry.submission_status || ''} disabled={save.isPending}
       onChange={event => save.mutate(event.target.value)}>
       <option value="">投稿状态</option>

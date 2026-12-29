@@ -90,11 +90,24 @@ func mergeDeviceData(tx *sql.Tx, deviceID string, userID int) error {
 		ON CONFLICT(user_id, name) DO NOTHING`, userID, deviceID); err != nil {
 		return err
 	}
-	// Existing account progress wins. Fill an empty status before deduplicating.
-	if _, err := tx.Exec(`UPDATE favorites AS owned SET submission_status = COALESCE((
-   SELECT guest.submission_status FROM favorites guest WHERE guest.entry_id=owned.entry_id
-   AND guest.device_id=? AND guest.user_id IS NULL), '')
-   WHERE owned.user_id=? AND owned.submission_status=''`, deviceID, userID); err != nil {
+	// Account progress takes precedence even after the journal was unfavorited.
+	if _, err := tx.Exec(`INSERT INTO submissions(device_id,user_id,entry_id,status)
+		SELECT ?, ?, entry_id, status FROM submissions WHERE device_id=? AND user_id IS NULL
+		ON CONFLICT(user_id,entry_id) WHERE user_id IS NOT NULL DO NOTHING`,
+		accountDeviceID(userID), userID, deviceID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("DELETE FROM submissions WHERE device_id=? AND user_id IS NULL", deviceID); err != nil {
+		return err
+	}
+	// Keep both sets of labels when the same journal was saved twice.
+	if _, err := tx.Exec(`UPDATE favorites AS owned SET tags=(
+		SELECT json_group_array(DISTINCT value) FROM (
+			SELECT value FROM json_each(owned.tags)
+			UNION ALL SELECT value FROM json_each(guest.tags)
+		)) FROM favorites AS guest
+		WHERE owned.user_id=? AND guest.device_id=? AND guest.user_id IS NULL
+			AND owned.entry_id=guest.entry_id AND guest.tags <> '[]'`, userID, deviceID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(`

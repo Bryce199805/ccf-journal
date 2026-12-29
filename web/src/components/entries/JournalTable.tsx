@@ -43,7 +43,7 @@ function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: str
         </DialogContent>
       </Dialog>
       <TagPicker entry={entry} deviceId={deviceId} />
-      <FavoriteStar entryId={entry.id} isFavorite={entry.is_favorite} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
+      <FavoriteStar entry={entry} deviceId={deviceId} className="m-0 size-11 sm:size-9 p-0 [&_svg]:size-4" />
     </div>
   )
 }
@@ -126,7 +126,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 <TableCell data-tone="violet" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
                 <TableCell className="text-center">
                   <TableActions entry={e} deviceId={deviceId} />
-                  {e.is_favorite && <SubmissionStatus entry={e} deviceId={deviceId} />}
+                  {(e.is_favorite || e.submission_status) && <SubmissionStatus entry={e} deviceId={deviceId} />}
                 </TableCell>
               </TableRow>
             )

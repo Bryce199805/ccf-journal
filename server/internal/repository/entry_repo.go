@@ -127,19 +127,19 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	var joins string
 	var owner any
 	if q.UserID != nil || q.DeviceID != "" {
-		personal = ", COALESCE(f.tags,'[]'), COALESCE(n.content,''), f.id IS NOT NULL, COALESCE(f.submission_status,'')"
+		personal = ", COALESCE(f.tags,'[]'), COALESCE(n.content,''), f.id IS NOT NULL, COALESCE(s.status,'')"
+		owner = q.DeviceID
 		if q.UserID != nil {
 			owner = *q.UserID
-			joins = " LEFT JOIN favorites f ON f.entry_id=e.id AND f.user_id=? LEFT JOIN notes n ON n.entry_id=e.id AND n.user_id=? "
-		} else {
-			owner = q.DeviceID
-			joins = " LEFT JOIN favorites f ON f.entry_id=e.id AND f.user_id IS NULL AND f.device_id=? LEFT JOIN notes n ON n.entry_id=e.id AND n.user_id IS NULL AND n.device_id=? "
 		}
+		joins = " LEFT JOIN favorites f ON f.entry_id=e.id AND " + ownerPredicate("f", q.UserID) +
+			" LEFT JOIN notes n ON n.entry_id=e.id AND " + ownerPredicate("n", q.UserID) +
+			" LEFT JOIN submissions s ON s.entry_id=e.id AND " + ownerPredicate("s", q.UserID) + " "
 	}
 	if q.Favorites {
 		conditions = append(conditions, "f.id IS NOT NULL")
 		if q.Status != "" {
-			conditions = append(conditions, "f.submission_status=?")
+			conditions = append(conditions, "s.status=?")
 			args = append(args, q.Status)
 		}
 		if q.Tag != "" {
@@ -163,7 +163,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	countJoins := ""
 	if q.Favorites {
 		countJoins = joins
-		countArgs = append([]any{owner, owner}, args...)
+		countArgs = append([]any{owner, owner, owner}, args...)
 	}
 	countQuery := prefix + "SELECT COUNT(*) FROM entries e " + countJoins + whereClause
 	var total int64
@@ -208,7 +208,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		allArgs = append(allArgs, strings.TrimSpace(q.Subject))
 	}
 	if owner != nil {
-		allArgs = append(allArgs, owner, owner)
+		allArgs = append(allArgs, owner, owner, owner)
 	}
 	allArgs = append(allArgs, args...) // WHERE params
 	if q.Sort == "" && search.rank != "" {

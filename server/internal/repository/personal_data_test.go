@@ -4,6 +4,7 @@ import (
 	"ccf-directory/internal/model"
 	"database/sql"
 	"os"
+	"slices"
 	"testing"
 
 	dbpkg "ccf-directory/db"
@@ -55,7 +56,7 @@ func TestPersonalDataUpgradeAndMerge(t *testing.T) {
 	if err := dbpkg.Migrate(db, "invalid if migration runs twice"); err != nil {
 		t.Fatal(err)
 	}
-	count("PRAGMA user_version", 3)
+	count("PRAGMA user_version", 4)
 
 	notes, tags := NewNoteRepo(db), NewTagRepo(db)
 	if err := notes.Upsert("user:1", nil, 1, "guest"); err != nil {
@@ -158,4 +159,60 @@ func TestSubmissionScopeAndMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(&owner, 0)
+}
+
+func TestUnfavoritePreservesSubmissionAndChecksTags(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(dbpkg.Migrate(db, string(schema)))
+	_, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full) VALUES ('journal','','','','one');
+		INSERT INTO users(username,password_hash) VALUES ('owner','hash');
+		INSERT INTO user_tags(user_id,name) VALUES (1,'keep');
+		INSERT INTO favorites(device_id,user_id,entry_id,tags) VALUES ('user:1',1,1,'["keep"]')`)
+	must(err)
+	f := NewFavoriteRepo(db)
+	owner := 1
+	check := func(user *int, fav bool, status string, tags ...string) {
+		t.Helper()
+		items, count, err := NewEntryRepo(db).List(&model.ListQuery{DeviceID: "user:1", UserID: user, Page: 1, PerPage: 10})
+		if err != nil || count != 1 || len(items) != 1 || items[0].IsFavorite != fav || items[0].SubmissionStatus != status || !slices.Equal(items[0].Tags, tags) {
+			t.Fatalf("unexpected personal data: %+v (%v)", items, err)
+		}
+	}
+	must(f.Add("user:1", nil, 1, []string{"new"}))
+	must(f.UpdateSubmission("user:1", nil, 1, "已投稿"))
+	if err := f.Remove("user:1", nil, 1, []string{"stale"}); err != ErrStaleTag {
+		t.Fatalf("stale removal: %v", err)
+	}
+	check(nil, true, "已投稿", "new")
+	check(&owner, true, "", "keep")
+	must(f.Remove("user:1", nil, 1, []string{"new"}))
+	check(nil, false, "已投稿")
+	must(f.UpdateSubmission("user:1", nil, 1, "返修"))
+	must(f.Add("user:1", nil, 1, []string{"new", "keep"}))
+	check(nil, true, "返修", "new", "keep")
+	must(f.UpdateSubmission("", &owner, 1, "录用"))
+	must(NewUserRepo(db).MergeDeviceData("user:1", owner))
+	check(nil, false, "")
+	check(&owner, true, "录用", "keep", "new")
+	must(f.Remove("", &owner, 1, []string{"keep", "new"}))
+	check(&owner, false, "录用")
+	must(f.UpdateSubmission("", &owner, 1, ""))
+	check(&owner, false, "")
+	if err := f.UpdateSubmission("", &owner, 1, "已投稿"); err != sql.ErrNoRows {
+		t.Fatalf("status created without favorite: %v", err)
+	}
 }
