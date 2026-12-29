@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { History, Search, ArrowUpDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
+import { History, Search, ArrowUpDown, ArrowDown, Settings2, SlidersHorizontal, ChevronDown, X } from 'lucide-react'
 import { useTags } from '@/hooks/use-tags'
 import { FilterChip } from '@/components/shared/FilterChip'
 import { SUBMISSION_STATUSES, DOMAINS, LEVELS, ZONES, SORT_OPTIONS } from '@/lib/constants'
@@ -50,7 +50,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
 
   return (
     <div className="filter-surface border-b">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+      <div className="@container max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
         {/* Type tabs + domain/level/zone chips in one row */}
         <div className="flex flex-wrap gap-x-5 gap-y-2 items-center">
           {/* Type toggle */}
@@ -211,13 +211,13 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
         )}
 
         {/* Search + Sort */}
-        <div className="flex flex-wrap gap-2 items-center">
-          <div className="relative min-w-0 w-full sm:w-auto sm:flex-1">
+        <div className={`items-center gap-2 ${isJournal ? 'grid grid-cols-[auto_auto_minmax(0,1fr)_auto] @max-[17.5rem]:grid-cols-[auto_minmax(0,1fr)_auto] sm:flex' : 'flex'}`}>
+          <div className="relative col-span-full min-w-0 flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="搜索名称、简称、ISSN、出版社…"
-              aria-label="搜索名称、简称、ISSN、出版社"
-              className="h-11 pl-9 pr-11 text-base sm:h-9 sm:text-sm"
+              placeholder={isJournal ? '刊名、简称、ISSN、出版商' : '会议名、简称、主办方'}
+              aria-label={isJournal ? '搜索名称、简称、ISSN、出版社' : '搜索会议名、简称、主办方'}
+              className={`h-11 pl-9 text-base placeholder:text-sm sm:h-9 sm:text-sm ${filter.query ? 'pr-11' : 'pr-3'}`}
               value={filter.query}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSearchChange(e.target.value)}
             />
@@ -228,14 +228,14 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
           </Button>
           {isJournal && (
             <>
-              <Button variant="outline" aria-controls="advanced" aria-expanded={advancedOpen} className="h-11 px-2 text-xs sm:h-9" onClick={() => setAdvancedOpen(!advancedOpen)}>
+              <Button variant="outline" aria-controls="advanced" aria-expanded={advancedOpen} className="h-11 px-2 text-xs @max-[17.5rem]:col-span-2 sm:h-9" onClick={() => setAdvancedOpen(!advancedOpen)}>
                 高级筛选{advanced.length > 0 && ' · ' + advanced.length}
               </Button>
               <Select
                 value={filter.sort || '_default'}
                 onValueChange={(v: string) => onFilterChange({ sort: v === '_default' ? '' : v, page: 1 })}
               >
-                <SelectTrigger aria-label="排序方式" className="h-11 flex-1 text-sm sm:h-9 sm:w-36 sm:flex-none">
+                <SelectTrigger aria-label="排序方式" className="w-full min-w-0 gap-1 px-1.5 text-xs data-[size=default]:h-11 @max-[17.5rem]:col-span-2 sm:w-36 sm:px-3 sm:text-sm sm:data-[size=default]:h-9">
                   <SelectValue placeholder="排序" />
                 </SelectTrigger>
                 <SelectContent>
@@ -255,7 +255,9 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
                 title={!filter.sort ? '选择排序指标后可切换升降序' : undefined}
                 onClick={() => onFilterChange({ order: filter.order === 'desc' ? 'asc' : 'desc', page: 1 })}
               >
-                <ArrowUpDown className={`h-4 w-4 ${filter.order === 'asc' ? 'rotate-180' : ''} transition-transform`} />
+                {filter.sort
+                  ? <ArrowDown aria-hidden="true" className={`size-4 ${filter.order === 'asc' ? 'rotate-180' : ''} transition-transform`} />
+                  : <ArrowUpDown aria-hidden="true" className="size-4" />}
               </Button>
             </>
           )}
