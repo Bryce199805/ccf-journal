@@ -258,10 +258,56 @@ func TestSearchRelevanceBeforePagination(t *testing.T) {
 		{"tro", "", 1, 5, "TRO"}, {"tro", "", 2, 5, "T-RO"}, {"tro", "", 3, 5, "B"},
 		{"tro", "", 4, 5, "TROS"}, {"tro", "impact_factor", 1, 5, "A"},
 		{"01628828", "", 1, 1, "T-RO"}, {"0123 456x", "", 1, 1, "T-RO"},
+		{"ISSN: 0162–8828", "", 1, 1, "T-RO"}, {"ｅＩＳＳＮ：０１２３－４５６ｘ", "", 1, 1, "T-RO"},
+		{"0123456X / 0162-8828", "", 1, 1, "T-RO"}, {"P-ISSN 01628828、eISSN: 0123-456X", "", 1, 1, "T-RO"},
 	} {
 		items, count, err := repo.List(&model.ListQuery{Type: "journal", Q: tc.q, Sort: tc.sort, Page: tc.page, PerPage: 1})
 		if err != nil || int(count) != tc.total || len(items) != 1 || *items[0].JournalAbbr != tc.want {
 			t.Fatalf("%+v: %v %d %+v", tc, err, count, items)
+		}
+	}
+}
+
+func TestCitationAndSerialSearch(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = dbpkg.Migrate(db, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,issn,eissn,previous_issns) VALUES
+		('journal','','A','JAIR','Journal of Artificial Intelligence Research','JAIR','','',NULL),
+		('journal','','C','（原 IR）','Discover Computing（原 Information Retrieval Journal）','DC','2948-2984','2948-2992',NULL),
+		('journal','','B','JMLR','Journal of Machine Learning Research','JMLR','1532-4435','1533-7928',NULL),
+		('journal','','A','TOMM','ACM Transactions on Multimedia Computing, Communications and Applications','TOMM','','',NULL),
+		('journal','','C','CC','Computer Communications','CC','','',NULL),
+		('journal','','B','TON','IEEE Transactions on Networking（原 IEEE/ACM Transactions on Networking）','TON','','2998-4157',NULL),
+		('journal','','B','CLSR','Computer Law and Security Review','CLSR','2212-473X','2212-4748','["0267-3649"]')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	for _, tc := range []struct {
+		query string
+		count int64
+		first string
+	}{
+		{"IR", 2, "DC"}, {"（原 IR）", 1, "DC"}, {"IEEE/ACM TON", 1, "TON"},
+		{"J. Mach. Learn. Res.", 1, "JMLR"}, {"J Mach Learn Res", 1, "JMLR"},
+		{"Comput. Commun.", 2, "CC"}, {"Comput Commun", 2, "CC"}, {"Comput% Commun", 0, ""},
+		{"ISSN-L: 02673649", 1, "CLSR"}, {"0267-3649, eISSN 22124748", 1, "CLSR"},
+		{"ISSN 1532-4435 / eISSN 2948-2992", 0, ""}, {"notes 1532-4435", 0, ""},
+		{"15324435/15337928/29482992", 0, ""}, {"ISSN: %", 0, ""},
+	} {
+		items, total, err := repo.List(&model.ListQuery{Type: "journal", Q: tc.query, Page: 1, PerPage: 1})
+		if err != nil || total != tc.count || (total > 0 && (len(items) != 1 || *items[0].JournalAbbr != tc.first)) {
+			t.Errorf("query %q: got %d %+v (%v)", tc.query, total, items, err)
 		}
 	}
 }
@@ -383,6 +429,8 @@ func TestPublisherAliasesAndQualifiedSearch(t *testing.T) {
 		{"ACM TOCS", "", 1, 4}, {"TOCS", "", 2, 0}, {"TOCS", "ieee", 0, 0},
 		{"IEEE TPAMI", "", 1, 6}, {"T.P.A.M.I.", "", 1, 6}, {"IEEE Transactions on Pattern Analysis & Machine Intelligence", "", 1, 6},
 		{"IEEE Trans. Pattern Anal. Mach. Intell.", "", 1, 6}, {" Pattern  \t Recognition ", "", 1, 7},
+		{"IEEE Trans Pattern Anal Mach Intell", "", 1, 6}, {"ＴＰＡＭＩ", "", 1, 6},
+		{"I.E.E.E. T-RO", "", 1, 1}, {"IEEE/ACM TAP", "", 0, 0},
 		{"A and B", "", 1, 8}, {"%_", "", 1, 8}, {"", "%_", 1, 8}, {"_", "", 1, 8},
 		{"", "IEEE", 3, 0}, {"", "Institute of Electrical and Electronics Engineers", 3, 0},
 		{"ACM", "", 2, 0}, {"", "Association  for Computing Machinery", 2, 0},

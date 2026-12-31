@@ -1,6 +1,9 @@
 package repository
 
-import "strings"
+import (
+	"regexp"
+	"strings"
+)
 
 type searchSQL struct {
 	where, rank    string
@@ -46,6 +49,35 @@ func publisherFilter(term string) (string, []any) {
 
 var compactID = strings.NewReplacer("-", "", "–", "", "‑", "", "‐", "", "—", "", " ", "", ".", "")
 
+// Accept pasted identifiers, but never discard arbitrary surrounding text.
+var (
+	pastedSerial    = regexp.MustCompile(`(?i)^(?:(?:(?:p|e)[ -]?|(?:print|online) )?issn(?:-l)? *:? *)?([0-9]{4})[-‐‑–—. ]?([0-9]{3}[0-9x])$`)
+	serialSeparator = regexp.MustCompile(`[/,;|、]`)
+)
+
+func serialSearch(term string) (searchSQL, bool) {
+	const match = `(e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE OR ` + previousSerialSQL + `)`
+	var q searchSQL
+	parts := serialSeparator.Split(term, 2)
+	for _, part := range parts {
+		m := pastedSerial.FindStringSubmatch(strings.TrimSpace(part))
+		if m == nil {
+			return searchSQL{}, false
+		}
+		id := m[1] + "-" + strings.ToUpper(m[2])
+		if q.where != "" {
+			q.where += " AND "
+		}
+		q.where += match
+		q.args = append(q.args, id, id, id)
+		if len(parts) == 1 {
+			q.rank = "CASE WHEN e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0 ELSE 1 END"
+			q.rankArgs = []any{id, id}
+		}
+	}
+	return q, true
+}
+
 const previousSerialSQL = `(e.previous_issns IS NOT NULL AND EXISTS
 	(SELECT 1 FROM json_each(e.previous_issns) old WHERE old.value = ? COLLATE NOCASE))`
 
@@ -56,24 +88,64 @@ const compactIDSQL = compactAbbrSQL + `
 	OR replace(replace(e.issn,'-',''),' ','') = ? COLLATE NOCASE
 	OR replace(replace(e.eissn,'-',''),' ','') = ? COLLATE NOCASE`
 
-// Only expand whole abbreviated words ("Trans.", "Intell.") in title queries.
-// Escape wildcards supplied by the user, including in abbreviated words.
+// Citation exports often strip periods. Only broaden known stems in multiword
+// titles, leaving acronyms and literal user-supplied wildcards alone.
+func citationStem(word string) bool {
+	switch strings.ToLower(word) {
+	case "acad", "anal", "appl", "artif", "assoc", "autom", "biol", "commun", "comput",
+		"electr", "eng", "graph", "inf", "int", "intell", "learn", "mach", "math", "netw",
+		"proc", "res", "robot", "sci", "stat", "syst", "technol", "trans", "transp":
+		return true
+	}
+	return false
+}
+
 func titlePattern(term string) string {
 	words := strings.Fields(term)
 	for i, word := range words {
 		word = escapeLike(word)
-		if len(words) > 1 && len(word) > 2 && strings.HasSuffix(word, ".") && strings.Count(word, ".") == 1 {
-			word = strings.TrimSuffix(word, ".") + "%"
+		if len(words) > 1 {
+			switch {
+			case strings.EqualFold(word, "J."), strings.EqualFold(word, "J"):
+				word = "Journal%"
+			case len(word) > 2 && strings.HasSuffix(word, ".") && strings.Count(word, ".") == 1:
+				word = strings.TrimSuffix(word, ".") + "%"
+			case citationStem(word):
+				word += "%"
+			}
 		}
 		words[i] = word
 	}
 	return "%" + strings.Join(words, " ") + "%"
 }
 
+func qualifiedPublisher(word string) (string, []any) {
+	word = strings.ReplaceAll(word, ".", "")
+	if publisherAliases(word) != nil {
+		return publisherFilter(word)
+	}
+	// Joint titles such as the former IEEE/ACM Transactions on Networking
+	// can now list just one publisher. Require the joint name in the title.
+	if strings.EqualFold(word, "IEEE/ACM") || strings.EqualFold(word, "ACM/IEEE") {
+		return `(e.ccf_full LIKE ? OR e.name LIKE ?)`, []any{"%" + word + " %", "%" + word + " %"}
+	}
+	return "", nil
+}
+
 func keywordSearch(raw string) searchSQL {
-	term := normalizeSpaces(raw)
+	// Fold full-width keyboard input without changing the CCF's original
+	// parenthesized labels, e.g. EITEE（原 FITEE）.
+	term := normalizeSpaces(strings.Map(func(r rune) rune {
+		if r >= '！' && r <= '～' && r != '（' && r != '）' {
+			return r - '！' + '!'
+		}
+		return r
+	}, raw))
 	if term == "" {
 		return searchSQL{}
+	}
+	if q, ok := serialSearch(term); ok {
+		return q
 	}
 	var fields []string
 	var q searchSQL
@@ -88,38 +160,42 @@ func keywordSearch(raw string) searchSQL {
 	title := strings.ReplaceAll(term, " & ", " and ")
 	pattern := titlePattern(title)
 	for _, col := range []string{"e.name", "e.ccf_full"} {
-		fields = append(fields, "replace("+col+`, ' & ', ' and ') LIKE ? ESCAPE '\'`)
+		like := "replace(" + col + `, ' & ', ' and ') LIKE ? ESCAPE '\'`
+		fields = append(fields, like)
 		q.args = append(q.args, pattern)
+		if literal := "%" + escapeLike(title) + "%"; literal != pattern {
+			fields = append(fields, like)
+			q.args = append(q.args, literal)
+		}
 	}
 	if id := compactID.Replace(term); id != "" {
-		if len(id) == 8 {
-			serial := id[:4] + "-" + id[4:]
-			if serialRef.MatchString("issn-" + serial) {
-				fields = append(fields, previousSerialSQL)
-				q.args = append(q.args, serial)
-			}
-		}
 		fields = append(fields, compactIDSQL)
 		q.args = append(q.args, id, id, id, id)
 		q.rank = `CASE
 			WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE
 				OR e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0
 			WHEN ` + compactIDSQL + ` THEN 1
+			WHEN replace(replace(e.ccf_abbr, '（', '('), '）', ')') LIKE ? ESCAPE '\' THEN 1
 			WHEN replace(e.ccf_full, ' & ', ' and ') = ? COLLATE NOCASE
 				OR replace(e.name, ' & ', ' and ') = ? COLLATE NOCASE THEN 2
 			WHEN e.journal_abbr LIKE ? ESCAPE '\' OR e.ccf_abbr LIKE ? ESCAPE '\' THEN 3
-			ELSE 4 END`
+			WHEN replace(e.ccf_full, ' & ', ' and ') LIKE ? ESCAPE '\'
+				OR replace(e.name, ' & ', ' and ') LIKE ? ESCAPE '\' THEN 4
+			ELSE 5 END`
 		prefix := escapeLike(term) + "%"
-		q.rankArgs = []any{term, term, term, term, id, id, id, id, title, title, prefix, prefix}
+		titlePrefix := strings.TrimPrefix(pattern, "%")
+		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")",
+			title, title, prefix, prefix, titlePrefix, titlePrefix}
 	}
 	words := strings.Fields(term)
 	if len(words) > 1 {
-		qualifier, rest := words[0], words[1:]
-		if publisherAliases(qualifier) == nil {
-			qualifier, rest = words[len(words)-1], words[:len(words)-1]
+		publisher, args := qualifiedPublisher(words[0])
+		rest := words[1:]
+		if publisher == "" {
+			publisher, args = qualifiedPublisher(words[len(words)-1])
+			rest = words[:len(words)-1]
 		}
-		if abbr := compactID.Replace(strings.Join(rest, "")); abbr != "" && publisherAliases(qualifier) != nil {
-			publisher, args := publisherFilter(qualifier)
+		if abbr := compactID.Replace(strings.Join(rest, "")); abbr != "" && publisher != "" {
 			fields = append(fields, "("+publisher+" AND ("+compactAbbrSQL+"))")
 			q.args = append(q.args, args...)
 			q.args = append(q.args, abbr, abbr)
