@@ -50,6 +50,22 @@ test('rejects competing identities, unsupported values, stale evidence and unver
   assert.throws(() => review(record, { ...row, wosStatus: 'not_indexed' }), /Unverified/);
 });
 
+test('an online serial in the primary slot requires a verified print correction for the exact journal', () => {
+  const item = { ...record, page: { ...record.page, issn: row.eissn, eissn: '' } };
+  const rule = { kind: 'verified_print_issn', journalid: row.journalid, title: row.name,
+    eissn: row.eissn, changes: { issn: { before: row.eissn, after: row.issn } } };
+  const apply = (rules, value = item) =>
+    applyMetricReview([row], makeMetricReview(snapshot, [value]), snapshot, rules)[0];
+  assert.equal(apply([rule]).impactFactorReview.edition, 2026);
+  assert.equal(apply([rule], { ...item, page: { ...item.page, eissn: row.eissn } }).issn, row.issn);
+  assert.throws(() => apply([]), /Unverified/);
+  for (const change of [{ title: 'Other' }, { journalid: '18' }, { eissn: '1879-2693' },
+    { changes: { issn: { before: row.eissn, after: '0016-0032' } } }]) {
+    assert.throws(() => apply([{ ...rule, ...change }]), /Unverified/);
+  }
+  assert.throws(() => apply([rule], { ...item, page: { ...item.page, eissn: row.issn } }), /Unverified/);
+});
+
 test('a reviewed annual title is tied to the publication name, ID and both serials', () => {
   const full = 'Journal One - Applications';
   const local = { ...row, name: full };

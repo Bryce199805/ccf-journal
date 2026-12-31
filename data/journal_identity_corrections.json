@@ -586,6 +586,23 @@
       ]
     },
     {
+      "kind": "verified_print_issn",
+      "title": "Computational Linguistics",
+      "journalid": "8783",
+      "eissn": "1530-9312",
+      "changes": {
+        "issn": {
+          "before": "1530-9312",
+          "after": "0891-2017"
+        }
+      },
+      "sources": [
+        "https://dblp.org/db/journals/coling/index.html",
+        "https://portal.issn.org/resource/ISSN/0891-2017",
+        "https://portal.issn.org/resource/ISSN/1530-9312"
+      ]
+    },
+    {
       "kind": "verified_serial_change",
       "title": "Computer Law & Security Review",
       "journalid": "12923",
@@ -606,7 +623,7 @@
       ]
     }
   ],
-  "updatedAt": "2026-12-29T18:35:27.919Z",
+  "updatedAt": "2026-12-31T12:36:00Z",
   "retiredJournalIdentities": [
     {
       "kind": "same_title_mismatch",

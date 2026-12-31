@@ -51,6 +51,14 @@ function verifyPage(row, page, checkedAt, corrections) {
   if (!page.issn && !page.eissn) return false;
   if (row.previousISSNs && page.issn === row.previousISSNs[0] &&
       (!page.eissn || page.eissn === row.previousISSNs[1])) return true;
+  if (page.issn === row.eissn && (!page.eissn || page.eissn === row.eissn)) {
+    // Accept a source that put the online serial in the print slot only
+    // for an explicitly reviewed correction to this same title and pair.
+    if (corrections.some(rule => rule.kind === 'verified_print_issn' && rule.journalid === row.journalid &&
+        rule.title === (row.ccfFull || row.name) && rule.eissn === row.eissn &&
+        rule.changes.issn.before === page.issn && rule.changes.issn.after === row.issn &&
+        validISSN(row.issn) && validISSN(row.eissn))) return true;
+  }
   if (page.issn && (row.issn !== page.issn || !validISSN(page.issn))) return false;
   if (!page.eissn || (row.eissn === page.eissn && validISSN(page.eissn))) return true;
   const correction = corrections.find(item => item.kind === 'verified_eissn' && item.journalid === row.journalid);

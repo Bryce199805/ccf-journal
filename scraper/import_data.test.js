@@ -177,6 +177,21 @@ test('verified eISSNs apply only to the reviewed title, ID and print serial', ()
   }
 });
 
+test('Computational Linguistics keeps the current online identifier when restoring the print ISSN', () => {
+  const corrections = require('../data/journal_identity_corrections.json');
+  const row = { journalid: '8783', ccfFull: 'Computational Linguistics', name: 'COMPUTATIONAL LINGUISTICS',
+    issn: '1530-9312', eissn: '1530-9312' };
+  const apply = r => buildImportData([r], {}, null, corrections).journals[0];
+  const fixed = apply(row);
+  assert.deepEqual([fixed.issn, fixed.eissn, fixed.previousISSNs], ['0891-2017', '1530-9312', undefined]);
+  assert.deepEqual(apply(fixed), fixed);
+  assert.equal(apply({ ...row, eissn: '' }).eissn, row.eissn);
+  assert.equal(apply({ ...row, journalid: '100' }).issn, row.issn);
+  for (const change of [{ ccfFull: 'Other' }, { name: 'Other' }, { issn: '0016-0032' }, { eissn: '0016-0032' }]) {
+    assert.throws(() => apply({ ...row, ...change }), /Unexpected identity/);
+  }
+});
+
 test('CLSR accepts only its verified LetPub record and retains old serials as lookup aliases', () => {
   const corrections = require('../data/journal_identity_corrections.json');
   const title = 'Computer Law & Security Review';

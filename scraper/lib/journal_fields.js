@@ -1,4 +1,4 @@
-const { validISSN } = require('./identity');
+const { normalizeName, validISSN } = require('./identity');
 
 // Keep the original snapshot intact. Only recognized values enter the searchable catalog.
 function cleanOA(value) {
@@ -11,6 +11,18 @@ function cleanOA(value) {
 function journalFields(journal, corrections = []) {
   const fields = {};
   const correction = corrections.find(row => row.journalid && row.journalid === journal.journalid);
+  if (correction?.kind === 'verified_print_issn') {
+    // A provider may repeat the online serial in its primary ISSN field.
+    // Keep that serial searchable as the current eISSN, never as a former ISSN.
+    const { before, after } = correction.changes.issn;
+    if ((journal.ccfFull || journal.name) !== correction.title ||
+        (journal.name && normalizeName(journal.name) !== normalizeName(correction.title)) ||
+        before !== correction.eissn || before === after || !validISSN(before) || !validISSN(after) ||
+        ![before, after].includes(journal.issn) || (journal.eissn && journal.eissn !== before)) {
+      throw new Error('Unexpected identity for verified print ISSN: ' + correction.title);
+    }
+    Object.assign(fields, { issn: after, eissn: before });
+  }
   if (correction?.kind === 'verified_eissn') {
     const { before, after } = correction.changes.eissn;
     if ((journal.ccfFull || journal.name) !== correction.title || journal.issn !== correction.issn || !validISSN(after) ||
