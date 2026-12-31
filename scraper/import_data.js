@@ -24,6 +24,8 @@ function buildImportData(letpubData, conferencesData, journalCatalog, identityCo
             previousISSNs: undefined,
             // Review metadata must come from a verified supplement for this snapshot.
             impactFactorReview: undefined,
+            // Discard any stale lookup aliases in the raw metrics snapshot.
+            journalAbbrAliases: undefined,
             ...journalAbbreviation(j),
             ...journalFields(j, identityCorrections.records),
             // Existing datasets predate source metadata and contain CCF journals.

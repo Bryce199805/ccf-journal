@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildImportData } = require('./import_data');
+const { journalAbbreviation } = require('./lib/journal_abbreviations');
 const { mergeJournalCatalog } = require('./lib/catalog_merge');
 
 test('identity retirements accompany a complete catalog without copying predecessor metrics', () => {
@@ -137,8 +138,21 @@ test('display abbreviations preserve audited CCF names, prioritize publisher usa
 });
 
 test('a journal ID alone cannot transfer an abbreviation across titles', () => {
-  const { journals } = buildImportData([{ journalid: '1920', name: 'Journal of New Topics', isCCF: false }], {});
+  const { journals } = buildImportData([{ journalid: '1920', name: 'Journal of New Topics', isCCF: false, journalAbbrAliases: ['OLD'] }], {});
   assert.equal(journals[0].journalAbbr, 'JNT');
+  assert.equal(journals[0].journalAbbrAliases, undefined);
+});
+
+test('only title-matched, distinct search aliases survive the abbreviation rules', () => {
+  const entry = { journalid: '7', name: 'Example Journal', ccfAbbr: 'EJ' };
+  const rule = { full: entry.name, abbr: 'ExJ', source: 'official', searchAliases: ['OLD', 'E-X'] };
+  const resolved = journalAbbreviation(entry, { 7: rule });
+  assert.equal(resolved.journalAbbr, 'ExJ');
+  assert.deepEqual(resolved.journalAbbrAliases, ['OLD', 'E-X']);
+  assert.equal(journalAbbreviation({ ...entry, name: 'Other' }, { 7: rule }).journalAbbrAliases, undefined);
+  for (const searchAliases of ['ABC', [' A'], [''], ['.-'], [3], ['OLD', 'o.l.d.'], ['E J'], ['Ex-J']]) {
+    assert.throws(() => journalAbbreviation(entry, { 7: { ...rule, searchAliases } }), /Invalid search alias/);
+  }
 });
 
 test('only drops zero IF placeholders with explicit unavailable JCR status', () => {

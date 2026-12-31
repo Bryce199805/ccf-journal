@@ -392,7 +392,7 @@ func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
 	data := `{"journals":[{"ccfFull":"Annual","cas2025":{"bigZone":"1区","isTop":true},
 	"casPartitions":{"2027":{"bigZone":"3区"},"2024":{"bigZone":"4区"},"other":{"bigZone":"1区"}},
 	"latestCASYear":"2025","latestCAS":{"bigZone":"1区"},
-	"journalAbbrSource":"community","journalAbbrSourceUrl":"https://example.com/ref",
+	"journalAbbr":"A","journalAbbrSource":"community","journalAbbrSourceUrl":"https://example.com/ref","journalAbbrAliases":["AN"],
 	"partitionCheckedAt":"2026-12-29T00:00:00Z","impactFactor":"4.5",
 	"impactFactorReview":{"edition":2026,"previous":3.4,"checkedAt":"2026-12-28T23:00:00Z","sourceUrl":"https://example.org/report#page=2"}}]}`
 	if err := os.WriteFile(file, []byte(data), 0600); err != nil {
@@ -406,9 +406,30 @@ func TestSelectLatestCASAndPreserveEvidence(t *testing.T) {
 		AND json_extract(cas2025,'$.bigZone')='1区' AND json_extract(cas_partitions,'$."2024".bigZone')='4区'
 		AND json_extract(cas_partitions,'$.other') IS NULL AND journal_abbr_source='community'
 		AND journal_abbr_source_url='https://example.com/ref' AND partition_checked_at='2026-12-29T00:00:00Z'
+		AND json_extract(journal_abbr_aliases,'$[0]')='AN'
 		AND json_extract(impact_factor_review,'$.edition')=2026 AND json_extract(impact_factor_review,'$.previous')=3.4
 		FROM entries WHERE ccf_full='Annual'`).Scan(&ok); err != nil || !ok {
 		t.Fatalf("inconsistent partition data: %v %v", ok, err)
+	}
+}
+
+func TestImportedJournalAliasesMustBeDistinct(t *testing.T) {
+	j := JournalImport{JournalID: "1", CCFAbbr: "TR", JournalAbbr: "T-RO"}
+	for _, aliases := range [][]string{nil, {"OLD", "ex"}} {
+		j.JournalAbbrAliases = aliases
+		if err := validateMembership(ImportData{Journals: []JournalImport{j}}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, aliases := range [][]string{{""}, {"-."}, {" tro"}, {"T.R.O."}, {"t r"}, {"OLD", "O-ld"}} {
+		j.JournalAbbrAliases = aliases
+		if err := validateMembership(ImportData{Journals: []JournalImport{j}}, nil); err == nil {
+			t.Fatalf("accepted aliases %q", aliases)
+		}
+	}
+	j.JournalAbbr, j.JournalAbbrAliases = "", []string{"OLD"}
+	if err := validateMembership(ImportData{Journals: []JournalImport{j}}, nil); err == nil {
+		t.Fatal("accepted alias without a display abbreviation")
 	}
 }
 

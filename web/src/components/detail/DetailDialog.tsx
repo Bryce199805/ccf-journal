@@ -106,6 +106,8 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
         {entry.journal_abbr && <AbbreviationSource entry={entry} />}
       </div>
       <DialogTitle className="max-w-4xl text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{title}</DialogTitle>
+      {entry.type === 'journal' && !!entry.journal_abbr_aliases?.length &&
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">检索别名 · {entry.journal_abbr_aliases.join('、')}</p>}
       {publisher && entry.type === 'conference' && <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{publisher}</p>}
       {isHistorical(entry) && entry.inclusion_reason &&
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{entry.inclusion_reason}</p>}

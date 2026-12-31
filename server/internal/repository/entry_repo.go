@@ -32,7 +32,7 @@ const entryColumns = `id, type, ccf_domain, ccf_level, ccf_abbr, ccf_full,
 	xinrui, cas2025, cas2023, wos_zone, wos_status, wos_reason,
 	jif, jci_json, citescore_rankings,
 	is_ccf, catalog_source, inclusion_reason, last_scraped_at, last_scrape_error,
-	journal_abbr_source,journal_abbr_source_url,cas_partitions,latest_cas_year,latest_cas,partition_checked_at,previous_issns,impact_factor_review`
+	journal_abbr_source,journal_abbr_source_url,cas_partitions,latest_cas_year,latest_cas,partition_checked_at,previous_issns,impact_factor_review,journal_abbr_aliases`
 
 const listColumns = `e.id, e.type, e.ccf_domain, e.ccf_level, e.ccf_abbr, e.ccf_full,
 	e.ccf_publisher, e.ccf_url, e.ccf_relations, e.letpub_url, e.journalid, e.name, e.journal_abbr, e.issn, e.eissn, e.publisher,

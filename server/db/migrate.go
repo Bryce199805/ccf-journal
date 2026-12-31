@@ -28,6 +28,7 @@ func Migrate(db *sql.DB, baseline string) error {
 		{"journal evidence", journalEvidenceMigration},
 		{"previous ISSNs", previousISSNsMigration},
 		{"impact factor reviews", impactFactorReviewMigration},
+		{"journal abbreviation aliases", journalAbbrAliasesMigration},
 	}
 	if version == len(steps)+1 {
 		return nil
@@ -66,6 +67,9 @@ var previousISSNsMigration string
 
 //go:embed migrations/007_impact_factor_review.sql
 var impactFactorReviewMigration string
+
+//go:embed migrations/008_journal_abbr_aliases.sql
+var journalAbbrAliasesMigration string
 
 func migrateLegacy(tx *sql.Tx, baseline string) error {
 	if _, err := tx.Exec(baseline); err != nil {

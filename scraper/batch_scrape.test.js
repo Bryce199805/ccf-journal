@@ -69,6 +69,8 @@ test('production abbreviation overrides retain a source and prefer the official 
     assert.ok(['official', 'community', 'title'].includes(override.source),
       `${journalid} must have a recognized source type`);
     assert.match(override.sourceUrl, /^https:\/\//, `${journalid} must cite an HTTPS source`);
+    const [candidate] = resolveCandidateJournalAbbreviations([{ journalid, full: override.full }]);
+    assert.deepEqual(candidate.journalAbbrAliases, override.searchAliases);
   }
 });
 

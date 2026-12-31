@@ -11,7 +11,7 @@ const { catalogChanges } = require('./lib/catalog_changes');
 const DATA = path.join(__dirname, '..', 'data');
 const RELEASE_FILE = path.join(DATA, 'releases', 'catalog.json');
 const FIELDS = `ccfDomain ccfLevel ccfAbbr ccfFull ccfPublisher ccfUrl ccfRelations
-  letpubUrl journalid name journalAbbr journalAbbrSource journalAbbrSourceUrl issn eissn previousISSNs publisher
+  letpubUrl journalid name journalAbbr journalAbbrSource journalAbbrSourceUrl journalAbbrAliases issn eissn previousISSNs publisher
   country language periodicity researchArea isOA goldOARatio officialUrl submissionUrl sciType
   impactFactor realtimeIF fiveYearIF jciValue hIndex citeScore sjr snip selfCitationRate
   reviewSpeed acceptanceRate articleCount letpubScore xinrui cas2025 cas2023 casPartitions

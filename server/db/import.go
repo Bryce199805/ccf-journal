@@ -67,7 +67,7 @@ func retireJournalIdentities(tx *sql.Tx, data ImportData) error {
 				return fmt.Errorf("incomplete namesake correction for %s", retired.SuccessorFull)
 			}
 			_, err := tx.Exec(`UPDATE entries SET ccf_domain='',ccf_level='',ccf_abbr='',ccf_publisher='',ccf_url='',
-				journal_abbr=NULL,journal_abbr_source=NULL,journal_abbr_source_url=NULL
+				journal_abbr=NULL,journal_abbr_source=NULL,journal_abbr_source_url=NULL,journal_abbr_aliases=NULL
 				WHERE type='journal' AND journalid=? AND issn=? AND name=? AND ccf_full=?
 				AND (eissn IS NULL OR eissn='' OR eissn=?)`, retired.JournalID, retired.ISSN, retired.ExpectedName, retired.SuccessorFull, retired.EISSN)
 			if err != nil {
@@ -159,6 +159,7 @@ type JournalImport struct {
 
 	JournalAbbrSource    string         `json:"journalAbbrSource"`
 	JournalAbbrSourceURL string         `json:"journalAbbrSourceUrl"`
+	JournalAbbrAliases   []string       `json:"journalAbbrAliases"`
 	CASPartitions        map[string]any `json:"casPartitions"`
 	LatestCASYear        string         `json:"latestCASYear"`
 	LatestCAS            any            `json:"latestCAS"`
@@ -260,7 +261,7 @@ var entryImportColumns = []string{
 	"xinrui", "cas2025", "cas2023", "wos_zone", "wos_status", "wos_reason", "jif", "jci_json", "citescore_rankings",
 	"is_ccf", "catalog_source", "inclusion_reason", "last_scraped_at", "last_scrape_error",
 	"journal_abbr_source", "journal_abbr_source_url", "cas_partitions", "latest_cas_year", "latest_cas", "partition_checked_at",
-	"previous_issns", "impact_factor_review",
+	"previous_issns", "impact_factor_review", "journal_abbr_aliases",
 }
 
 // Prefer the named annual partitions. Older snapshots may only have the
@@ -324,7 +325,7 @@ func journalImportArgs(j JournalImport) []interface{} {
 		toJSON(j.JIF), toJSON(j.JCI), toJSON(j.CiteScoreRankings), isCCF, catalogSource, inclusionReason,
 		strPtr(lastScrapedAt), nil,
 		strPtr(j.JournalAbbrSource), strPtr(j.JournalAbbrSourceURL), toJSON(annual), strPtr(year), toJSON(annual[year]), strPtr(j.PartitionCheckedAt),
-		toJSON(j.PreviousISSNs), toJSON(j.ImpactFactorReview),
+		toJSON(j.PreviousISSNs), toJSON(j.ImpactFactorReview), toJSON(j.JournalAbbrAliases),
 	}
 }
 
@@ -393,9 +394,25 @@ func findExistingJournalID(tx *sql.Tx, j JournalImport, complete bool) (int, err
 	return int(low.Int64), nil
 }
 
+var aliasSeparators = strings.NewReplacer("-", "", " ", "", ".", "")
+
+func abbreviationKey(value string) string {
+	return strings.ToUpper(aliasSeparators.Replace(value))
+}
+
 // Check the packet again before a complete snapshot can archive existing rows.
 func validateMembership(data ImportData, previous []byte) error {
 	for _, j := range data.Journals {
+		if len(j.JournalAbbrAliases) > 0 {
+			seen := map[string]bool{"": true, abbreviationKey(j.JournalAbbr): true, abbreviationKey(j.CCFAbbr): true}
+			for _, alias := range j.JournalAbbrAliases {
+				key := abbreviationKey(alias)
+				if abbreviationKey(j.JournalAbbr) == "" || strings.TrimSpace(alias) != alias || seen[key] {
+					return fmt.Errorf("invalid abbreviation alias for journal %q", j.JournalID)
+				}
+				seen[key] = true
+			}
+		}
 		if j.ImpactFactorReview != nil {
 			value := importedIF(j)
 			if value == nil || *value <= 0 || !j.ImpactFactorReview.Valid() {

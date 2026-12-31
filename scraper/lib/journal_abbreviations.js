@@ -35,8 +35,23 @@ function abbreviationContext(entry, rules = overrides) {
 
 function journalAbbreviation(entry, rules = overrides) {
   const { title, ccf, rule, matches } = abbreviationContext(entry, rules);
-  const result = (journalAbbr, journalAbbrSource, journalAbbrSourceUrl = '') =>
-    ({ journalAbbr, journalAbbrSource, journalAbbrSourceUrl });
+  const result = (journalAbbr, journalAbbrSource, journalAbbrSourceUrl = '') => {
+    const fields = { journalAbbr, journalAbbrSource, journalAbbrSourceUrl };
+    if (matches && rule.full && rule.searchAliases !== undefined) {
+      // Match the search index. Never carry a former display name to a new title.
+      const key = value => value.replace(/[-. ]/g, '').toUpperCase();
+      const seen = new Set(['', key(journalAbbr), key(ccf)]);
+      if (!Array.isArray(rule.searchAliases)) throw new Error(`Invalid search aliases for ${title}`);
+      for (const alias of rule.searchAliases) {
+        if (typeof alias !== 'string' || alias !== alias.trim() || seen.has(key(alias))) {
+          throw new Error(`Invalid search alias for ${title}`);
+        }
+        seen.add(key(alias));
+      }
+      if (rule.searchAliases.length) fields.journalAbbrAliases = [...rule.searchAliases];
+    }
+    return fields;
+  };
 
   if (matches && rule.abbr && rule.source === 'official') return result(rule.abbr, rule.source, rule.sourceUrl);
   if (ccf) return result(ccf, 'ccf');

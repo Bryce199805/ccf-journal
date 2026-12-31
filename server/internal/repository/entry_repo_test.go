@@ -226,6 +226,29 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 	if err != nil || len(items) != 2 || *items[0].JournalAbbr != "ABC" {
 		t.Fatalf("display order: %+v, %v", items, err)
 	}
+	if _, err := database.Exec(`UPDATE entries SET journal_abbr_aliases='["OLD","A-BC"]',
+		ccf_publisher='IEEE' WHERE journal_abbr='T-RO'`); err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range []string{"old", "O.L.D.", "IEEE OLD", "ＯＬＤ", "O-L-D IEEE"} {
+		matches, count, err := repo.List(&model.ListQuery{Q: term, Page: 1, PerPage: 20})
+		if err != nil || count != 1 || *matches[0].JournalAbbr != "T-RO" {
+			t.Fatalf("alias lookup %q: %+v, %v", term, matches, err)
+		}
+	}
+	for _, term := range []string{"OL", "ACM OLD"} {
+		if _, count, err := repo.List(&model.ListQuery{Q: term, Page: 1, PerPage: 20}); err != nil || count != 0 {
+			t.Fatalf("unexpected alias match %q: %d, %v", term, count, err)
+		}
+	}
+	matches, count, err := repo.List(&model.ListQuery{Q: "ABC", Page: 1, PerPage: 20})
+	if err != nil || count != 2 || *matches[0].JournalAbbr != "ABC" || *matches[1].JournalAbbr != "T-RO" {
+		t.Fatalf("exact display abbreviation should win: %+v, %v", matches, err)
+	}
+	detail, err := repo.GetByID(matches[1].ID)
+	if err != nil || strings.Join(detail.JournalAbbrAliases, ",") != "OLD,A-BC" {
+		t.Fatalf("alias detail: %+v, %v", detail, err)
+	}
 }
 
 func TestSearchRelevanceBeforePagination(t *testing.T) {

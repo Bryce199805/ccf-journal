@@ -81,6 +81,10 @@ func serialSearch(term string) (searchSQL, bool) {
 const previousSerialSQL = `(e.previous_issns IS NOT NULL AND EXISTS
 	(SELECT 1 FROM json_each(e.previous_issns) old WHERE old.value = ? COLLATE NOCASE))`
 
+const aliasSQL = `(e.journal_abbr_aliases IS NOT NULL AND EXISTS
+	(SELECT 1 FROM json_each(e.journal_abbr_aliases) a
+	WHERE replace(replace(replace(a.value,'-',''),' ',''),'.','') = ? COLLATE NOCASE))`
+
 const compactAbbrSQL = `replace(replace(replace(e.journal_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE
 	OR replace(replace(replace(e.ccf_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE`
 
@@ -169,13 +173,14 @@ func keywordSearch(raw string) searchSQL {
 		}
 	}
 	if id := compactID.Replace(term); id != "" {
-		fields = append(fields, compactIDSQL)
-		q.args = append(q.args, id, id, id, id)
+		fields = append(fields, compactIDSQL, aliasSQL)
+		q.args = append(q.args, id, id, id, id, id)
 		q.rank = `CASE
 			WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE
 				OR e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0
 			WHEN ` + compactIDSQL + ` THEN 1
 			WHEN replace(replace(e.ccf_abbr, '（', '('), '）', ')') LIKE ? ESCAPE '\' THEN 1
+			WHEN ` + aliasSQL + ` THEN 2
 			WHEN replace(e.ccf_full, ' & ', ' and ') = ? COLLATE NOCASE
 				OR replace(e.name, ' & ', ' and ') = ? COLLATE NOCASE THEN 2
 			WHEN e.journal_abbr LIKE ? ESCAPE '\' OR e.ccf_abbr LIKE ? ESCAPE '\' THEN 3
@@ -184,7 +189,7 @@ func keywordSearch(raw string) searchSQL {
 			ELSE 5 END`
 		prefix := escapeLike(term) + "%"
 		titlePrefix := strings.TrimPrefix(pattern, "%")
-		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")",
+		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")", id,
 			title, title, prefix, prefix, titlePrefix, titlePrefix}
 	}
 	words := strings.Fields(term)
@@ -196,9 +201,9 @@ func keywordSearch(raw string) searchSQL {
 			rest = words[:len(words)-1]
 		}
 		if abbr := compactID.Replace(strings.Join(rest, "")); abbr != "" && publisher != "" {
-			fields = append(fields, "("+publisher+" AND ("+compactAbbrSQL+"))")
+			fields = append(fields, "("+publisher+" AND ("+compactAbbrSQL+" OR "+aliasSQL+"))")
 			q.args = append(q.args, args...)
-			q.args = append(q.args, abbr, abbr)
+			q.args = append(q.args, abbr, abbr, abbr)
 		}
 	}
 	q.where = "(" + strings.Join(fields, " OR ") + ")"

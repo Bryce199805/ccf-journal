@@ -78,6 +78,7 @@ type Entry struct {
 
 	JournalAbbrSource    *string  `json:"journal_abbr_source,omitempty"`
 	JournalAbbrSourceURL *string  `json:"journal_abbr_source_url,omitempty"`
+	JournalAbbrAliases   []string `json:"journal_abbr_aliases,omitempty"`
 	CASPartitions        *string  `json:"cas_partitions,omitempty"`
 	PreviousISSNs        []string `json:"previous_issns,omitempty"`
 
@@ -143,7 +144,7 @@ type EntryListItem struct {
 // ScanEntry scans a full entry from a sql row
 func ScanEntry(row *sql.Row) (*Entry, error) {
 	e := &Entry{}
-	var previous sql.NullString
+	var previous, aliases sql.NullString
 	err := row.Scan(
 		&e.ID, &e.Type, &e.CCFDomain, &e.CCFLevel, &e.CCFAbbr, &e.CCFFull,
 		&e.CCFPublisher, &e.CCFUrl, &e.CCFRelations, &e.LetPubUrl, &e.JournalID, &e.Name, &e.JournalAbbr,
@@ -158,13 +159,18 @@ func ScanEntry(row *sql.Row) (*Entry, error) {
 		&e.JIF, &e.JCIJson, &e.CitescoreRankings,
 		&e.IsCCF, &e.CatalogSource, &e.InclusionReason, &e.LastScrapedAt, &e.LastScrapeError,
 		&e.JournalAbbrSource, &e.JournalAbbrSourceURL, &e.CASPartitions, &e.LatestCASYear, &e.LatestCAS, &e.PartitionCheckedAt,
-		&previous, &e.ImpactFactorReview,
+		&previous, &e.ImpactFactorReview, &aliases,
 	)
 	if err != nil {
 		return nil, err
 	}
 	if previous.Valid {
 		if err := json.Unmarshal([]byte(previous.String), &e.PreviousISSNs); err != nil {
+			return nil, err
+		}
+	}
+	if aliases.Valid {
+		if err := json.Unmarshal([]byte(aliases.String), &e.JournalAbbrAliases); err != nil {
 			return nil, err
 		}
 	}
