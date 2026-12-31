@@ -16,9 +16,13 @@ type ImpactFactorReview struct {
 	Previous  *float64  `json:"previous,omitempty"`
 }
 
+func ValidSourceURL(value string) bool {
+	source, err := url.Parse(value)
+	return err == nil && source.Scheme == "https" && source.Hostname() != "" && source.User == nil
+}
+
 func (r *ImpactFactorReview) Valid() bool {
-	source, err := url.Parse(r.SourceURL)
-	return err == nil && source.Scheme == "https" && source.Hostname() != "" && source.User == nil &&
+	return ValidSourceURL(r.SourceURL) &&
 		r.Edition >= 2000 && r.Edition <= r.CheckedAt.UTC().Year() && (r.Previous == nil || *r.Previous > 0)
 }
 

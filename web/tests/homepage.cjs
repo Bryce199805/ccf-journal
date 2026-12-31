@@ -134,6 +134,10 @@ async function main() {
     await page.keyboard.press('Enter')
     await page.getByRole('dialog').waitFor()
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: '表格视图' }).click()
+    const longName = page.getByRole('button', { name: /查看 LongJournalAbbreviation/ })
+    assert.ok(await longName.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1))
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
     assert.deepEqual(errors, [])
     console.log('PASS long names, enlarged text, keyboard details, reduced motion')
   } finally { await browser.close() }

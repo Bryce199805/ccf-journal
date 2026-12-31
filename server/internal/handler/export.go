@@ -183,8 +183,8 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 		key := textValue(e.JournalAbbrSource)
 		source = abbreviationSources[key]
 		// A title reference alone does not establish use of an acronym.
-		if source != "" && key != "generated" {
-			sourceURL = textValue(e.JournalAbbrSourceURL)
+		if link := textValue(e.JournalAbbrSourceURL); source != "" && key != "generated" && model.ValidSourceURL(link) {
+			sourceURL = link
 		}
 	}
 	return append(row, catalogAbbr, source, sourceURL)
@@ -246,9 +246,15 @@ func catalogWorkbook(items []model.EntryListItem, opts exportOptions) ([]byte, e
 	var sheet, book bytes.Buffer
 	sheet.WriteString(`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultColWidth="16" defaultRowHeight="16"/><cols>`)
 	headers := opts.headers()
-	widths := map[string]int{"类型": 10, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
+	// Keep frozen columns compact unless a longer journal name needs the space.
+	abbrWidth := 16
+	for _, item := range items {
+		abbr := firstText(textValue(item.JournalAbbr), item.CCFAbbr)
+		abbrWidth = max(abbrWidth, min(36, len(abbr)+3))
+	}
+	widths := map[string]int{"类型": 10, "简称": abbrWidth, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
 		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50,
-		"所选中科院小类": 60, "IF 核对时间": 28, "IF 核对来源": 60, "简称来源链接": 60}
+		"所选中科院小类": 60, "IF 核对时间": 28, "IF 核对来源": 60, "CCF 目录标注": 23, "简称来源": 20, "简称来源链接": 60}
 	for i, name := range headers {
 		if width := widths[name.(string)]; width > 0 {
 			fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)

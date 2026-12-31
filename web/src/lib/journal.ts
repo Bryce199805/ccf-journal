@@ -10,15 +10,20 @@ export function formatDataDate(value?: string | null) {
   return Number.isFinite(date.getTime()) ? dataDate.format(date) : ''
 }
 
+export function validSourceURL(value: string | null | undefined): value is string {
+  if (!value) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && !url.username && !url.password
+  } catch { return false }
+}
+
 export function impactReview(entry: EntryListItem) {
   const review = entry.impact_factor_review
   if (!review || entry.impact_factor == null || entry.impact_factor <= 0 ||
     !Number.isInteger(review.edition) || review.edition < 2000 ||
     review.edition > new Date(review.checkedAt).getUTCFullYear() || !formatDataDate(review.checkedAt)) return null
-  try {
-    const url = new URL(review.sourceUrl)
-    if (url.protocol !== 'https:' || url.username || url.password) return null
-  } catch { return null }
+  if (!validSourceURL(review.sourceUrl)) return null
   const previous = review.previous
   return { ...review, previous: previous != null && Number.isFinite(previous) && previous > 0 ? previous : null }
 }

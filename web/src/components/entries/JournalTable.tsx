@@ -100,7 +100,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">
-                    <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(entryRef(e)) }}>{displayName}</button>
+                    <button className="block min-w-0 max-w-full text-left leading-snug font-medium whitespace-normal [overflow-wrap:anywhere] hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(entryRef(e)) }}>{displayName}</button>
                   </div>
                   <CCFAbbreviation entry={e} />
                   {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}

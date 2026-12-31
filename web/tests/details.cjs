@@ -110,8 +110,12 @@ async function main() {
     console.log('PASS ISSN links, legacy numeric copy without filters, eISSN fallback and invalid link rejection')
     entry.impact_factor = 1.8
     entry.impact_factor_review = { edition: 2026, previous: 1.3, checkedAt: '2026-12-23T19:00:00Z', sourceUrl: 'https://example.org/table#page=3' }
+    entry.journal_abbr_source = 'generated'
     await page.setViewportSize({ width: 320, height: 740 })
     await open()
+    await page.getByText('简称来源 · 实词首字母生成', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('link', { name: /简称来源/ }).count(), 0)
+    assert.equal(await page.getByRole('link', { name: '主刊名参考' }).getAttribute('href'), entry.journal_abbr_source_url)
     const source = page.getByRole('link', { name: 'IF 来源 · JCR 2026 版' })
     assert.equal(await source.getAttribute('href'), entry.impact_factor_review.sourceUrl)
     await page.getByText('IF 核对日期 2026-12-24', { exact: true }).waitFor()
@@ -119,7 +123,11 @@ async function main() {
     assert.ok(await page.getByRole('dialog').evaluate(e => e.scrollWidth <= e.clientWidth + 1))
     await page.getByRole('button', { name: '关闭详情' }).click()
     entry.impact_factor_review.sourceUrl = 'javascript:void(0)'
+    entry.journal_abbr_source = 'official'
+    entry.journal_abbr_source_url = 'https://user:secret@example.org/private'
     await open()
+    await page.getByText('简称来源 · 官方用法', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('link', { name: /主刊名参考|简称来源/ }).count(), 0)
     assert.equal(await source.count(), 0)
     assert.equal(await page.getByText('JCR 2025 版 IF 1.30', { exact: true }).count(), 0)
     await page.getByRole('button', { name: '关闭详情' }).click()

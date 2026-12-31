@@ -17,7 +17,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import type { Entry, CASPartition, JIFRanking, CiteScoreRanking } from '@/api/types'
 
-import { acceptance, casYear, formatDataDate, historicalCAS, impactReview, journalIndexes, latestCAS, oaLabel, parseCAS, parseRows, subcategories } from '@/lib/journal'
+import { acceptance, casYear, formatDataDate, historicalCAS, impactReview, journalIndexes, latestCAS, oaLabel, parseCAS, parseRows, subcategories, validSourceURL } from '@/lib/journal'
 
 interface DetailDialogProps {
   historyKey: string
@@ -79,11 +79,14 @@ function AbbreviationSource({ entry }: { entry: Entry }) {
   const label = ABBREVIATION_SOURCES[source]
   if (!label) return null
   const url = entry.journal_abbr_source_url
-  return source !== 'generated' && url && /^https?:\/\//i.test(url)
-    ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 text-xs text-primary underline-offset-4 hover:underline">
-      简称来源 · {label}<ExternalLink aria-hidden="true" className="size-3" />
+  const text = `简称来源 · ${label}`
+  const link = validSourceURL(url) && (
+    <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center gap-1 text-xs text-primary underline-offset-4 hover:underline">
+      {source === 'generated' ? '主刊名参考' : text}<ExternalLink aria-hidden="true" className="size-3" />
     </a>
-    : <span className="text-xs text-muted-foreground">简称来源 · {label}</span>
+  )
+  if (link && source !== 'generated') return link
+  return <><span className="text-xs text-muted-foreground">{text}</span>{link}</>
 }
 
 function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {

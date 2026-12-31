@@ -18,6 +18,24 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+func TestAbbreviationColumnAndSource(t *testing.T) {
+	abbr, source, link := "FSI Digital Investigation", "official", "https://user:secret@example.org/source"
+	item := model.EntryListItem{Type: "journal", JournalAbbr: &abbr, JournalAbbrSource: &source, JournalAbbrSourceURL: &link}
+	for _, tc := range []struct{ abbr, column string }{
+		{abbr, `min="2" max="2" width="28"`}, {"JFR", `min="2" max="2" width="16"`},
+	} {
+		abbr = tc.abbr
+		b, err := catalogWorkbook([]model.EntryListItem{item}, exportOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sheet := workbookSheet(t, b)
+		if !strings.Contains(sheet, tc.column) || !strings.Contains(sheet, abbr) || !strings.Contains(sheet, "官方用法") || strings.Contains(sheet, "secret") {
+			t.Fatalf("invalid width, label or source URL for %q", abbr)
+		}
+	}
+}
+
 func TestFavoritesWorkbook(t *testing.T) {
 	n := 0.0
 	zone := `{"bigZone":"2区","isTop":true}`
