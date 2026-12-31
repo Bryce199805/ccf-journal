@@ -134,7 +134,34 @@ test('display abbreviations preserve audited CCF names, prioritize publisher usa
   assert.equal(journals[0].ccfRelations[0].abbr, 'TR');
   assert.equal(journals[1].ccfAbbr, '');
   assert.equal(journals[1].journalAbbrSource, 'community');
-  assert.equal(journals[5].journalAbbrSource, 'generated');
+  assert.equal(journals[5].journalAbbrSource, 'official');
+  assert.equal(journals[6].journalAbbrSource, 'generated');
+});
+
+test('publisher and community names keep old initials searchable without merging journals', () => {
+  const rules = require('./journal_abbr_overrides.json');
+  const examples = [
+    ['2744', 'ECJ', 'official', 'EC'],
+    ['10775', 'ENTCOM', 'official', 'EC'],
+    ['10155', 'SWEVO', 'official', 'SEC'],
+    ['11288', 'FSI Digital Investigation', 'official', 'FSIDI'],
+    ['15372', 'JDSA', 'official', 'IJDSA'],
+    ['18544', 'FTSYS', 'official', 'FTSC'],
+    ['9509', 'JoCS', 'community', 'JCS'],
+    ['10727', 'JoCCASA', 'community', 'JCC'],
+  ];
+  const { journals } = buildImportData(examples.map(([journalid]) => ({
+    journalid, name: rules[journalid].full, isCCF: false, journalAbbrAliases: ['STALE'],
+  })), {});
+  assert.equal(journals.length, examples.length);
+  for (const [index, [id, abbr, source, alias]] of examples.entries()) {
+    const journal = journals[index];
+    assert.equal(journal.journalid, id);
+    assert.equal(journal.journalAbbr, abbr);
+    assert.equal(journal.journalAbbrSource, source);
+    assert.equal(journal.journalAbbrSourceUrl, rules[id].sourceUrl);
+    assert.deepEqual(journal.journalAbbrAliases, [alias]);
+  }
 });
 
 test('a journal ID alone cannot transfer an abbreviation across titles', () => {

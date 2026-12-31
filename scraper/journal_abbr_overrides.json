@@ -17,11 +17,26 @@
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/tosem"
   },
+  "193": {
+    "full": "Ad Hoc Networks",
+    "abbr": "ADHOC",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=1",
+    "searchAliases": [
+      "AHN"
+    ]
+  },
   "297": {
     "full": "AEU-INTERNATIONAL JOURNAL OF ELECTRONICS AND COMMUNICATIONS",
     "abbr": "AEU",
     "source": "official",
     "sourceUrl": "https://www.sciencedirect.com/journal/aeu-international-journal-of-electronics-and-communications"
+  },
+  "687": {
+    "full": "ANNUAL REVIEWS IN CONTROL",
+    "abbr": "ARC",
+    "source": "official",
+    "sourceUrl": "https://ifac-control.org/publications/"
   },
   "737": {
     "full": "Applied Intelligence",
@@ -29,17 +44,44 @@
     "source": "official",
     "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s10489-020-01781-6.pdf"
   },
+  "760": {
+    "full": "APPLIED SOFT COMPUTING",
+    "abbr": "ASOC",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=2",
+    "searchAliases": [
+      "ASC"
+    ]
+  },
+  "894": {
+    "full": "ARTIFICIAL INTELLIGENCE REVIEW",
+    "abbr": "AIR",
+    "source": "community",
+    "sourceUrl": "https://www.rit.edu/chai/highlighted-publications"
+  },
   "1009": {
     "full": "AUTOMATICA",
     "abbr": "Automatica",
     "source": "official",
     "sourceUrl": "https://www.sciencedirect.com/journal/automatica"
   },
+  "1124": {
+    "full": "Bioinspiration & Biomimetics",
+    "abbr": "BB",
+    "source": "official",
+    "sourceUrl": "https://ioppublishing.org/wp-content/uploads/2022/03/IOPP-Catalogue-2022.pdf#page=18"
+  },
   "1344": {
     "full": "Briefings in Bioinformatics",
     "abbr": "BIB",
     "source": "official",
     "sourceUrl": "https://academic.oup.com/bib/article/27/3/bbag237/8687178"
+  },
+  "1710": {
+    "full": "CHINESE JOURNAL OF ELECTRONICS",
+    "abbr": "CJE",
+    "source": "official",
+    "sourceUrl": "https://www.sciopen.com/journal/join_journal/about_journal?id=1889956098400243714&issn=1022-4653"
   },
   "1868": {
     "full": "Cluster Computing-The Journal of Networks Software Tools and Applications",
@@ -53,6 +95,12 @@
     "source": "official",
     "sourceUrl": "https://www.acm.org/binaries/content/assets/press-releases/2024/march/news-release_cacm_relaunch_final.pdf"
   },
+  "1968": {
+    "full": "Computational Intelligence",
+    "abbr": "CI",
+    "source": "community",
+    "sourceUrl": "https://www.nactem.ac.uk/GENIA/SharedTask/SpecialIssue.shtml"
+  },
   "1985": {
     "full": "The Computer Journal",
     "abbr": "CompJ",
@@ -65,17 +113,47 @@
     "source": "community",
     "sourceUrl": "https://www.dfki.de/en/web/research/projects-and-publications/publication/12101"
   },
+  "1995": {
+    "full": "COMPUTER STANDARDS & INTERFACES",
+    "abbr": "CSI",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=5"
+  },
+  "2004": {
+    "full": "COMPUTERS & ELECTRICAL ENGINEERING",
+    "abbr": "CAEE",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/computers-and-electrical-engineering",
+    "searchAliases": [
+      "CEE"
+    ]
+  },
   "2011": {
     "full": "Computers & Security",
     "abbr": "COSE",
     "source": "community",
     "sourceUrl": "https://www.sciencedirect.com/science/article/pii/S0167404826002361"
   },
+  "2017": {
+    "full": "COMPUTERS IN INDUSTRY",
+    "abbr": "COMIND",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=5",
+    "searchAliases": [
+      "CI"
+    ]
+  },
   "2023": {
     "full": "Concurrency and Computation: Practice and Experience",
     "abbr": "CCPE",
     "source": "official",
     "sourceUrl": "https://onlinelibrary.wiley.com/page/journal/15320634/homepage/ProductInformation.html"
+  },
+  "2054": {
+    "full": "CONTROL ENGINEERING PRACTICE",
+    "abbr": "CEP",
+    "source": "official",
+    "sourceUrl": "https://ifac-control.org/publications/"
   },
   "2254": {
     "full": "Designs, Codes and Cryptography",
@@ -88,6 +166,21 @@
     "abbr": "Displays",
     "source": "official",
     "sourceUrl": "https://www.sciencedirect.com/journal/displays"
+  },
+  "2527": {
+    "full": "Enterprise Information Systems",
+    "abbr": "EIS",
+    "source": "official",
+    "sourceUrl": "https://www.tandfonline.com/journals/teis20"
+  },
+  "2744": {
+    "full": "Evolutionary Computation",
+    "abbr": "ECJ",
+    "source": "official",
+    "sourceUrl": "https://dhjhkxawhe8q4.cloudfront.net/mit-press/wp-content/uploads/2026/06/12134544/MITPress-F26-catalog-061226.pdf#page=102",
+    "searchAliases": [
+      "EC"
+    ]
   },
   "2978": {
     "full": "Fuzzy Sets and Systems",
@@ -359,6 +452,18 @@
     "source": "community",
     "sourceUrl": "https://www.sciencedirect.com/science/article/abs/pii/S0020025516312257"
   },
+  "3604": {
+    "full": "INTEGRATED COMPUTER-AIDED ENGINEERING",
+    "abbr": "ICAE",
+    "source": "official",
+    "sourceUrl": "https://journals.sagepub.com/doi/10.3233/ICA-200639"
+  },
+  "3766": {
+    "full": "INTERNATIONAL JOURNAL OF HIGH PERFORMANCE COMPUTING APPLICATIONS",
+    "abbr": "IJHPCA",
+    "source": "official",
+    "sourceUrl": "https://journals.sagepub.com/home/hpc"
+  },
   "3879": {
     "full": "INTERNATIONAL JOURNAL OF ROBOTICS RESEARCH",
     "abbr": "IJRR",
@@ -377,17 +482,47 @@
     "source": "community",
     "sourceUrl": "https://research.jku.at/en/activities/journal-of-automated-reasoning-jar-journal-or-book-series/"
   },
+  "4226": {
+    "full": "Journal of Bionic Engineering",
+    "abbr": "JBE",
+    "source": "official",
+    "sourceUrl": "https://news.jlu.edu.cn/info/1036/43099.htm"
+  },
   "4395": {
     "full": "Journal of Cryptology",
     "abbr": "JoC",
     "source": "community",
     "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s00145-020-09356-x.pdf"
   },
+  "4530": {
+    "full": "Journal of Field Robotics",
+    "abbr": "JFR",
+    "source": "official",
+    "sourceUrl": "https://onlinelibrary.wiley.com/page/journal/15564967/homepage/productinformation.html"
+  },
+  "4882": {
+    "full": "Journal of Network and Systems Management",
+    "abbr": "JNSM",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s10922-010-9191-8.pdf"
+  },
+  "4921": {
+    "full": "JOURNAL OF NEW MUSIC RESEARCH",
+    "abbr": "JNMR",
+    "source": "official",
+    "sourceUrl": "https://www.tandfonline.com/journals/NNMR"
+  },
   "4962": {
     "full": "Journal of Optical Communications and Networking",
     "abbr": "JOCN",
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
+  },
+  "5082": {
+    "full": "JOURNAL OF PROCESS CONTROL",
+    "abbr": "JPC",
+    "source": "official",
+    "sourceUrl": "https://ifac-control.org/publications/"
   },
   "5181": {
     "full": "Journal of Statistical Software",
@@ -397,9 +532,15 @@
   },
   "5294": {
     "full": "JOURNAL OF THE FRANKLIN INSTITUTE-ENGINEERING AND APPLIED MATHEMATICS",
-    "shortTitle": "Journal of the Franklin Institute",
-    "source": "title",
-    "sourceUrl": "https://www.sciencedirect.com/journal/journal-of-the-franklin-institute"
+    "abbr": "JFI",
+    "source": "community",
+    "sourceUrl": "https://astronautical.org/dev/wp-content/uploads/2022/02/AAS_Fellows_Shan_Full.pdf#page=4"
+  },
+  "5494": {
+    "full": "KNOWLEDGE ENGINEERING REVIEW",
+    "abbr": "KER",
+    "source": "official",
+    "sourceUrl": "https://www.cambridge.org/core/journals/knowledge-engineering-review/call-for-special-issue-proposals"
   },
   "5615": {
     "full": "Machine Learning",
@@ -431,11 +572,23 @@
     "source": "official",
     "sourceUrl": "https://onlinelibrary.wiley.com/journal/10970037"
   },
+  "6126": {
+    "full": "Neural Networks",
+    "abbr": "NN",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=18"
+  },
   "6141": {
     "full": "Neurocomputing",
     "abbr": "Neurocomputing",
     "source": "official",
     "sourceUrl": "https://www.sciencedirect.com/journal/neurocomputing"
+  },
+  "6388": {
+    "full": "OPTICAL FIBER TECHNOLOGY",
+    "abbr": "OFT",
+    "source": "community",
+    "sourceUrl": "https://www.it.pt/News/OtherPost/3417?previous=False"
   },
   "6492": {
     "full": "Parallel Computing",
@@ -449,6 +602,39 @@
     "source": "official",
     "sourceUrl": "https://shop.elsevier.com/journals/performance-evaluation/0166-5316"
   },
+  "7312": {
+    "full": "ROBOTICS AND AUTONOMOUS SYSTEMS",
+    "abbr": "RAS",
+    "source": "official",
+    "sourceUrl": "https://www.ias-society.org/journal.html"
+  },
+  "7313": {
+    "full": "ROBOTICS AND COMPUTER-INTEGRATED MANUFACTURING",
+    "abbr": "RCIM",
+    "source": "official",
+    "sourceUrl": "https://doi.org/10.1016/j.rcim.2018.02.001"
+  },
+  "7510": {
+    "full": "SIMULATION MODELLING PRACTICE AND THEORY",
+    "abbr": "SIMPAT",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/science/article/abs/pii/S1569190X10001991",
+    "searchAliases": [
+      "SMPT"
+    ]
+  },
+  "7538": {
+    "full": "Soft Computing",
+    "abbr": "SC",
+    "source": "community",
+    "sourceUrl": "https://opus.lib.uts.edu.au/bitstream/10453/128513/4/A%20bibliometric%20analysis%20of%20the%20first%20twenty%20years%20of%20soft%20computing%20am.pdf#page=1"
+  },
+  "7740": {
+    "full": "SYSTEMS & CONTROL LETTERS",
+    "abbr": "SCL",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=23"
+  },
   "7803": {
     "full": "Theory of Computing Systems",
     "abbr": "TOCS",
@@ -460,6 +646,12 @@
     "abbr": "WINET",
     "source": "community",
     "sourceUrl": "https://telematics.poliba.it/giuseppe-piro/"
+  },
+  "8288": {
+    "full": "New Review of Hypermedia and Multimedia",
+    "abbr": "NRHM",
+    "source": "official",
+    "sourceUrl": "https://www.tandfonline.com/journals/tham19"
   },
   "8540": {
     "full": "IEEE Transactions on Haptics",
@@ -478,6 +670,24 @@
     "abbr": "CL",
     "source": "community",
     "sourceUrl": "https://aclanthology.org/venues/cl/"
+  },
+  "8849": {
+    "full": "International Journal of Critical Infrastructure Protection",
+    "abbr": "IJCIP",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/international-journal-of-critical-infrastructure-protection"
+  },
+  "8896": {
+    "full": "Journal on Multimodal User Interfaces",
+    "abbr": "JMUI",
+    "source": "community",
+    "sourceUrl": "https://interactive-sonification.org/files/JMUI_InteractiveSonification_2nd_CfP.pdf#page=1"
+  },
+  "8936": {
+    "full": "Nonlinear Analysis-Hybrid Systems",
+    "abbr": "NAHS",
+    "source": "official",
+    "sourceUrl": "https://ifac-control.org/publications/"
   },
   "9006": {
     "full": "Wiley Interdisciplinary Reviews-Data Mining and Knowledge Discovery",
@@ -509,6 +719,15 @@
     "source": "official",
     "sourceUrl": "https://www.ieeesmc.org/publications/transactions-on-human-machine-systems/"
   },
+  "9509": {
+    "full": "Journal of Computational Science",
+    "abbr": "JoCS",
+    "source": "community",
+    "sourceUrl": "https://www.iccs-meeting.org/iccs2024/call-for-tracks/",
+    "searchAliases": [
+      "JCS"
+    ]
+  },
   "9548": {
     "full": "Journal of Software: Evolution and Process",
     "abbr": "JSEP",
@@ -527,17 +746,62 @@
     "source": "community",
     "sourceUrl": "https://www.cs.tsinghua.edu.cn/info/1088/2729.htm"
   },
+  "9796": {
+    "full": "International Journal of Social Robotics",
+    "abbr": "IJSR",
+    "source": "community",
+    "sourceUrl": "https://link.springer.com/article/10.1007/s12369-022-00944-4"
+  },
   "9998": {
     "full": "EPJ Data Science",
     "abbr": "EPJDS",
     "source": "community",
     "sourceUrl": "https://dblp.org/db/journals/epjds/"
   },
+  "10148": {
+    "full": "Soft Robotics",
+    "abbr": "SR",
+    "source": "community",
+    "sourceUrl": "https://iopscience.iop.org/article/10.1088/1748-3190/ac9208/pdf#page=3"
+  },
+  "10154": {
+    "full": "Sustainable Computing-Informatics & Systems",
+    "abbr": "SUSCOM",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/sustainable-computing-informatics-and-systems/publish/guide-for-authors",
+    "searchAliases": [
+      "SCIS"
+    ]
+  },
+  "10155": {
+    "full": "Swarm and Evolutionary Computation",
+    "abbr": "SWEVO",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=23",
+    "searchAliases": [
+      "SEC"
+    ]
+  },
+  "10163": {
+    "full": "TSINGHUA SCIENCE AND TECHNOLOGY",
+    "abbr": "TST",
+    "source": "official",
+    "sourceUrl": "https://www.sciopen.com/journal/join_journal/submission_guidelines?id=1395347759390302209&issn=1007-0214"
+  },
   "10193": {
     "full": "IEEE Internet of Things Journal",
     "abbr": "IoT-J",
     "source": "official",
     "sourceUrl": "https://ieee-iotj.org/"
+  },
+  "10197": {
+    "full": "Vehicular Communications",
+    "abbr": "VEHCOM",
+    "source": "official",
+    "sourceUrl": "https://www.sciencedirect.com/journal/vehicular-communications",
+    "searchAliases": [
+      "VC"
+    ]
   },
   "10210": {
     "full": "IEEE Transactions on Emerging Topics in Computing",
@@ -599,17 +863,56 @@
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-August-2023.pdf"
   },
+  "10682": {
+    "full": "Big Data Research",
+    "abbr": "BDR",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=3"
+  },
+  "10718": {
+    "full": "Egyptian Informatics Journal",
+    "abbr": "EIJ",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=26"
+  },
   "10727": {
     "full": "Journal of Cloud Computing-Advances Systems and Applications",
-    "shortTitle": "Journal of Cloud Computing",
-    "source": "title",
-    "sourceUrl": "https://link.springer.com/article/10.1186/s13677-021-00263-5"
+    "abbr": "JoCCASA",
+    "source": "community",
+    "sourceUrl": "https://clouds.cis.unimelb.edu.au/~rbuyya/cv.html",
+    "searchAliases": [
+      "JCC"
+    ]
+  },
+  "10775": {
+    "full": "Entertainment Computing",
+    "abbr": "ENTCOM",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=8",
+    "searchAliases": [
+      "EC"
+    ]
   },
   "10858": {
     "full": "Journal of Industrial Information Integration",
     "abbr": "JII",
     "source": "community",
     "sourceUrl": "https://didemgurdur.com/2025/01/13/a-new-chapter-appointed-as-editor-in-chief-of-the-journal-of-industrial-information-integration/"
+  },
+  "10865": {
+    "full": "Computer Science Review",
+    "abbr": "COSREV",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=5",
+    "searchAliases": [
+      "CSR"
+    ]
+  },
+  "10884": {
+    "full": "Digital Communications and Networks",
+    "abbr": "DCN",
+    "source": "official",
+    "sourceUrl": "https://www.keaipublishing.com/en/journals/digital-communications-and-networks/news/digital-communications-and-networks-is-indexed-in-science-citation-index-expanded-scie/"
   },
   "10891": {
     "full": "IEEE Transactions on Network Science and Engineering",
@@ -641,11 +944,47 @@
     "source": "official",
     "sourceUrl": "https://www.vldb.org/pvldb/vol20/FrontMatterVol20No1.pdf"
   },
+  "11004": {
+    "full": "International Journal of Interactive Multimedia and Artificial Intelligence",
+    "abbr": "IJIMAI",
+    "source": "official",
+    "sourceUrl": "https://drupal.ijimai.org/journal/"
+  },
   "11137": {
     "full": "Journal of King Saud University-Computer and Information Sciences",
     "abbr": "JKSUCI",
     "source": "official",
     "sourceUrl": "https://cs.ksu.edu.sa/en/node/2231"
+  },
+  "11172": {
+    "full": "Nature Machine Intelligence",
+    "abbr": "NMI",
+    "source": "community",
+    "sourceUrl": "https://www.ai.pku.edu.cn/kxyj1/kyjz/6.htm"
+  },
+  "11267": {
+    "full": "Journal of Artificial Intelligence and Soft Computing Research",
+    "abbr": "JAISCR",
+    "source": "official",
+    "sourceUrl": "https://jaiscr.online/"
+  },
+  "11288": {
+    "full": "Forensic Science International-Digital Investigation",
+    "abbr": "FSI Digital Investigation",
+    "source": "official",
+    "sourceUrl": "https://shop.elsevier.com/journals/forensic-science-international-digital-investigation/2666-2817",
+    "searchAliases": [
+      "FSIDI"
+    ]
+  },
+  "11510": {
+    "full": "SOCIAL NETWORKS",
+    "abbr": "SON",
+    "source": "official",
+    "sourceUrl": "https://ethz.ch/content/dam/ethz/associates/services/News/service-news/2020/20200415-Elsevier/Elsevier_titlelist_publication_2020.pdf#page=22",
+    "searchAliases": [
+      "SN"
+    ]
   },
   "12520": {
     "full": "Foundations and Trends in Machine Learning",
@@ -659,11 +998,26 @@
     "source": "official",
     "sourceUrl": "https://iaied.org/journal"
   },
+  "14445": {
+    "full": "Journal of Cognitive Engineering and Decision Making",
+    "abbr": "JCEDM",
+    "source": "official",
+    "sourceUrl": "https://journals.sagepub.com/home/edm"
+  },
   "14628": {
     "full": "CAAI Transactions on Intelligence Technology",
     "abbr": "CAAI TIT",
     "source": "community",
     "sourceUrl": "https://jsjkx.wust.edu.cn/__local/F/6E/EE/6B8610756C2D57DC2845F4A6B85_C11D3DA1_704E6.pdf#page=14"
+  },
+  "15372": {
+    "full": "International Journal of Data Science and Analytics",
+    "abbr": "JDSA",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/article/10.1007/s41060-021-00253-5",
+    "searchAliases": [
+      "IJDSA"
+    ]
   },
   "15378": {
     "full": "Foundations and Trends in Computer Graphics and Vision",
@@ -671,17 +1025,50 @@
     "source": "community",
     "sourceUrl": "https://khainb.com/publications/"
   },
+  "15912": {
+    "full": "Foundations and Trends in Communications and Information Theory",
+    "abbr": "FTCIT",
+    "source": "official",
+    "sourceUrl": "https://www.emeraldgrouppublishing.com/explore-our-content/foundations-and-trends/discover-foundations-and-trends"
+  },
+  "16236": {
+    "full": "International Journal of Information and Learning Technology",
+    "abbr": "IJILT",
+    "source": "official",
+    "sourceUrl": "https://www.emeraldgrouppublishing.com/journal/ijilt"
+  },
+  "16422": {
+    "full": "Unmanned Systems",
+    "abbr": "US",
+    "source": "official",
+    "sourceUrl": "https://www.sciopen.com/journal/2301-3850"
+  },
   "16724": {
     "full": "Journal of Data and Information Science",
     "abbr": "JDIS",
     "source": "official",
     "sourceUrl": "https://english.las.cas.cn/aca/pub/202201/t20220111_295979.html"
   },
+  "16973": {
+    "full": "Machine Translation",
+    "abbr": "MT",
+    "source": "community",
+    "sourceUrl": "https://www.ncbi.nlm.nih.gov/nlmcatalog/9884454"
+  },
   "17055": {
     "full": "ACM Transactions on Accessible Computing",
     "abbr": "TACCESS",
     "source": "community",
     "sourceUrl": "https://dl.acm.org/journal/taccess"
+  },
+  "18544": {
+    "full": "Foundations and Trends in Systems and Control",
+    "abbr": "FTSYS",
+    "source": "official",
+    "sourceUrl": "https://www.emeraldgrouppublishing.com/explore-our-content/foundations-and-trends/discover-foundations-and-trends",
+    "searchAliases": [
+      "FTSC"
+    ]
   },
   "20709": {
     "full": "Foundations and Trends in Programming Languages",
@@ -719,6 +1106,12 @@
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-May-2025.pdf"
   },
+  "27031": {
+    "full": "Multimodal Technologies and Interaction",
+    "abbr": "MTI",
+    "source": "official",
+    "sourceUrl": "https://www.mdpi.com/journal/MTI/about"
+  },
   "27111": {
     "full": "IEEE Transactions on Intelligent Vehicles",
     "abbr": "T-IV",
@@ -742,6 +1135,12 @@
     "abbr": "PACMPL",
     "source": "official",
     "sourceUrl": "https://www.sigplan-pages.sigplan.hosting.acm.org/PACMPL/"
+  },
+  "27334": {
+    "full": "Big Data and Cognitive Computing",
+    "abbr": "BDCC",
+    "source": "official",
+    "sourceUrl": "https://www.mdpi.com/journal/BDCC/news-and-conferences/news/4272"
   },
   "27501": {
     "full": "Big Data Mining and Analytics",
@@ -791,6 +1190,12 @@
     "source": "official",
     "sourceUrl": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf"
   },
+  "32381": {
+    "full": "Advanced Intelligent Systems",
+    "abbr": "AIS",
+    "source": "community",
+    "sourceUrl": "https://ece.snu.ac.kr/en/community/news?bbsidx=56391&md=v"
+  },
   "39336": {
     "full": "Internet of Things",
     "abbr": "IoT",
@@ -809,11 +1214,35 @@
     "source": "official",
     "sourceUrl": "https://www.mdpi.com/journal/informatics/imprint"
   },
+  "39437": {
+    "full": "Journal of Membrane Computing",
+    "abbr": "JMC",
+    "source": "official",
+    "sourceUrl": "https://link.springer.com/content/pdf/10.1007/s41965-019-00010-5.pdf"
+  },
   "39813": {
     "full": "Proceedings of the ACM on Interactive Mobile Wearable and Ubiquitous Technologies-IMWUT",
     "abbr": "IMWUT",
     "source": "official",
     "sourceUrl": "https://ubicomp.hosting.acm.org/ubicompiswc2025_wp/imwut_papers/"
+  },
+  "39973": {
+    "full": "Machine Intelligence Research",
+    "abbr": "MIR",
+    "source": "official",
+    "sourceUrl": "https://www.ia.cas.cn/qtgn/tzgg/202511/t20251112_8011013.html"
+  },
+  "42972": {
+    "full": "Digital Discovery",
+    "abbr": "DD",
+    "source": "official",
+    "sourceUrl": "https://www.nationalacademies.org/cdn/materials/9fba08d0-9073-4319-8ffe-1845adf58182#page=19"
+  },
+  "44038": {
+    "full": "Neuromorphic Computing and Engineering",
+    "abbr": "NCE",
+    "source": "official",
+    "sourceUrl": "https://publishingsupport.iopscience.iop.org/journals/neuromorphic-computing-engineering/about-neuromorphic-computing-engineering/"
   },
   "44867": {
     "full": "ACM Distributed Ledger Technologies: Research and Practice",
