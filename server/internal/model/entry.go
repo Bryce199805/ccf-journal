@@ -95,6 +95,7 @@ type EntryListItem struct {
 	JournalAbbrSource    *string  `json:"journal_abbr_source,omitempty"`
 	JournalAbbrSourceURL *string  `json:"-"` // For exports. Detail responses include the link.
 	AmbiguousAbbr        bool     `json:"ambiguous_abbr,omitempty"`
+	MatchedAbbrAlias     *string  `json:"matched_abbr_alias,omitempty"`
 	SubjectQuartile      *string  `json:"subject_quartile,omitempty"`
 	CASSubjectZone       *string  `json:"cas_subject_zone,omitempty"`
 	SubmissionStatus     string   `json:"submission_status"`

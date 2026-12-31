@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { RequestError } from '@/components/shared/RequestError'
 import { LevelBadge, ZoneBadge, TopBadge } from '@/components/shared/ZoneBadge'
-import { CCFAbbreviation, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { AbbreviationNotes, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { ABBREVIATION_SOURCES } from '@/lib/constants'
 import { catalogLabel, isHistorical } from '@/lib/ccf'
 import { ShareLink } from './ShareLink'
@@ -102,7 +102,7 @@ function EntryIdentity({ entry, aside }: { entry: Entry; aside?: ReactNode }) {
         {entry.type === 'journal' && latestCAS(entry)?.isTop && <TopBadge />}
         {journalIndexes(entry) && <Badge variant="secondary" className="text-xs">{journalIndexes(entry)}</Badge>}
         {abbreviation && abbreviation !== title && <span className="min-w-0 text-sm font-semibold text-muted-foreground [overflow-wrap:anywhere]">{abbreviation}</span>}
-        <CCFAbbreviation entry={entry} />
+        <AbbreviationNotes entry={entry} />
         {entry.journal_abbr && <AbbreviationSource entry={entry} />}
       </div>
       <DialogTitle className="max-w-4xl text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{title}</DialogTitle>

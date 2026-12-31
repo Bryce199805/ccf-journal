@@ -232,7 +232,8 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 	}
 	for _, term := range []string{"old", "O.L.D.", "IEEE OLD", "ＯＬＤ", "O-L-D IEEE"} {
 		matches, count, err := repo.List(&model.ListQuery{Q: term, Page: 1, PerPage: 20})
-		if err != nil || count != 1 || *matches[0].JournalAbbr != "T-RO" {
+		if err != nil || count != 1 || *matches[0].JournalAbbr != "T-RO" ||
+			matches[0].MatchedAbbrAlias == nil || *matches[0].MatchedAbbrAlias != "OLD" {
 			t.Fatalf("alias lookup %q: %+v, %v", term, matches, err)
 		}
 	}
@@ -241,11 +242,23 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 			t.Fatalf("unexpected alias match %q: %d, %v", term, count, err)
 		}
 	}
-	matches, count, err := repo.List(&model.ListQuery{Q: "ABC", Page: 1, PerPage: 20})
-	if err != nil || count != 2 || *matches[0].JournalAbbr != "ABC" || *matches[1].JournalAbbr != "T-RO" {
-		t.Fatalf("exact display abbreviation should win: %+v, %v", matches, err)
+	if _, err := database.Exec(`UPDATE entries SET ccf_publisher='IEEE' WHERE journal_abbr='ABC'`); err != nil {
+		t.Fatal(err)
 	}
-	detail, err := repo.GetByID(matches[1].ID)
+	for _, term := range []string{"ABC", "IEEE ABC", "A B C IEEE"} {
+		matches, count, err := repo.List(&model.ListQuery{Q: term, Page: 1, PerPage: 20})
+		if err != nil || count != 2 || *matches[0].JournalAbbr != "ABC" || matches[0].MatchedAbbrAlias != nil ||
+			*matches[1].JournalAbbr != "T-RO" || matches[1].MatchedAbbrAlias == nil || *matches[1].MatchedAbbrAlias != "A-BC" {
+			t.Fatalf("exact display abbreviation should win for %q: %+v, %v", term, matches, err)
+		}
+	}
+	for _, term := range []string{"", "TR", "TRO", "Robotics"} {
+		matches, _, err := repo.List(&model.ListQuery{Q: term, Sort: "name", Page: 1, PerPage: 20})
+		if err != nil || len(matches) == 0 || matches[len(matches)-1].MatchedAbbrAlias != nil {
+			t.Fatalf("unrelated alias for %q: %+v, %v", term, matches, err)
+		}
+	}
+	detail, err := repo.GetByID(items[1].ID)
 	if err != nil || strings.Join(detail.JournalAbbrAliases, ",") != "OLD,A-BC" {
 		t.Fatalf("alias detail: %+v, %v", detail, err)
 	}

@@ -6,8 +6,8 @@ import (
 )
 
 type searchSQL struct {
-	where, rank    string
-	args, rankArgs []any
+	where, rank, alias        string
+	args, rankArgs, aliasArgs []any
 }
 
 func normalizeSpaces(s string) string {
@@ -81,9 +81,11 @@ func serialSearch(term string) (searchSQL, bool) {
 const previousSerialSQL = `(e.previous_issns IS NOT NULL AND EXISTS
 	(SELECT 1 FROM json_each(e.previous_issns) old WHERE old.value = ? COLLATE NOCASE))`
 
-const aliasSQL = `(e.journal_abbr_aliases IS NOT NULL AND EXISTS
-	(SELECT 1 FROM json_each(e.journal_abbr_aliases) a
-	WHERE replace(replace(replace(a.value,'-',''),' ',''),'.','') = ? COLLATE NOCASE))`
+// Return the catalog spelling, even when the query used different punctuation.
+const aliasValueSQL = `(SELECT a.value FROM json_each(e.journal_abbr_aliases) a
+	WHERE replace(replace(replace(a.value,'-',''),' ',''),'.','') = ? COLLATE NOCASE LIMIT 1)`
+
+const aliasSQL = `(e.journal_abbr_aliases IS NOT NULL AND ` + aliasValueSQL + ` IS NOT NULL)`
 
 const compactAbbrSQL = `replace(replace(replace(e.journal_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE
 	OR replace(replace(replace(e.ccf_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE`
@@ -175,12 +177,14 @@ func keywordSearch(raw string) searchSQL {
 	if id := compactID.Replace(term); id != "" {
 		fields = append(fields, compactIDSQL, aliasSQL)
 		q.args = append(q.args, id, id, id, id, id)
+		q.alias = aliasValueSQL
+		q.aliasArgs = []any{id}
 		q.rank = `CASE
 			WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE
 				OR e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0
 			WHEN ` + compactIDSQL + ` THEN 1
 			WHEN replace(replace(e.ccf_abbr, '（', '('), '）', ')') LIKE ? ESCAPE '\' THEN 1
-			WHEN ` + aliasSQL + ` THEN 2
+			WHEN matched_abbr_alias IS NOT NULL THEN 2
 			WHEN replace(e.ccf_full, ' & ', ' and ') = ? COLLATE NOCASE
 				OR replace(e.name, ' & ', ' and ') = ? COLLATE NOCASE THEN 2
 			WHEN e.journal_abbr LIKE ? ESCAPE '\' OR e.ccf_abbr LIKE ? ESCAPE '\' THEN 3
@@ -189,7 +193,7 @@ func keywordSearch(raw string) searchSQL {
 			ELSE 5 END`
 		prefix := escapeLike(term) + "%"
 		titlePrefix := strings.TrimPrefix(pattern, "%")
-		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")", id,
+		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")",
 			title, title, prefix, prefix, titlePrefix, titlePrefix}
 	}
 	words := strings.Fields(term)
@@ -204,6 +208,11 @@ func keywordSearch(raw string) searchSQL {
 			fields = append(fields, "("+publisher+" AND ("+compactAbbrSQL+" OR "+aliasSQL+"))")
 			q.args = append(q.args, args...)
 			q.args = append(q.args, abbr, abbr, abbr)
+			q.alias = "COALESCE(" + q.alias + ", CASE WHEN " + publisher + " THEN " + aliasValueSQL + " END)"
+			q.aliasArgs = append(q.aliasArgs, args...)
+			q.aliasArgs = append(q.aliasArgs, abbr)
+			q.rank = "CASE WHEN " + publisher + " AND (" + compactAbbrSQL + ") THEN 0 ELSE " + q.rank + " END"
+			q.rankArgs = append(append(args, abbr, abbr), q.rankArgs...)
 		}
 	}
 	q.where = "(" + strings.Join(fields, " OR ") + ")"

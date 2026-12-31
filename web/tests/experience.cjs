@@ -31,6 +31,7 @@ async function main() {
         if (delay) await new Promise(resolve => setTimeout(resolve, delay))
         status = listFailure ? 503 : 200
         body = { data: query === 'missing' ? [] : [{ ...entry, type, ccf_abbr: type === 'conference' ? 'CONF' : 'CATALOG', journal_abbr: type === 'conference' ? null : 'TEST', note, is_favorite: favorite }], total: query === 'missing' ? 0 : 999, page: pageNumber, total_pages: 50 }
+        if (query === 'old') body.data[0].matched_abbr_alias = 'OLD'
       } else if (path === '/api/entries/1') {
         status = detailFailure ? 503 : 200
         body = { entry: { ...entry, note, is_favorite: favorite } }
@@ -58,6 +59,15 @@ async function main() {
       await page.getByRole('button', { name: '查看 TEST 详情', exact: true }).waitFor()
     }
     const check = async (name, test) => { await test(); console.log('PASS', name) }
+    await check('cards and table explain only a matched abbreviation alias', async () => {
+      await openList('?query=old')
+      await page.getByText('检索别名 OLD', { exact: true }).waitFor()
+      await page.getByRole('button', { name: '表格视图' }).click()
+      await page.locator('table').getByText('检索别名 OLD', { exact: true }).waitFor()
+      await page.getByRole('button', { name: '卡片视图' }).click()
+      await openList()
+      assert.equal(await page.getByText('检索别名 OLD', { exact: true }).count(), 0)
+    })
     await check('hidden favorite tag is removed; view switch keeps page; URL restores filters', async () => {
       await openList('?favOnly=true&tag=研究&page=3')
       await page.getByText('CCF 标注 CATALOG', { exact: true }).waitFor()

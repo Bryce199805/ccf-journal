@@ -40,6 +40,7 @@ export interface EntryListItem {
   journal_abbr: string | null
   journal_abbr_source?: 'ccf' | 'official' | 'community' | 'generated'
   ambiguous_abbr?: boolean
+  matched_abbr_alias?: string
   issn: string | null
   eissn: string | null
   publisher: string | null

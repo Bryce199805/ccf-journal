@@ -3,10 +3,14 @@ import { LevelBadge } from './ZoneBadge'
 import { cn } from '@/lib/utils'
 import { ccfRelations } from '@/lib/ccf'
 
-export function CCFAbbreviation({ entry }: { entry: EntryListItem }) {
+export function AbbreviationNotes({ entry }: { entry: EntryListItem }) {
+  if (entry.type !== 'journal' || !entry.journal_abbr) return null
   const catalog = entry.ccf_abbr?.trim()
-  if (!entry.is_ccf || entry.type !== 'journal' || !catalog || !entry.journal_abbr || catalog === entry.journal_abbr.trim()) return null
-  return <span className="block min-w-0 text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">CCF 标注 {catalog}</span>
+  const noteClass = 'block min-w-0 text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere]'
+  return <>
+    {entry.is_ccf && catalog && catalog !== entry.journal_abbr.trim() && <span className={noteClass}>CCF 标注 {catalog}</span>}
+    {entry.matched_abbr_alias && <span className={noteClass}>检索别名 {entry.matched_abbr_alias}</span>}
+  </>
 }
 
 export function CCFGrade({ entry }: { entry: EntryListItem }) {

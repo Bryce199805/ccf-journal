@@ -263,6 +263,11 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	} else {
 		subjectColumn += ", NULL"
 	}
+	aliasColumn := ", NULL"
+	if search.alias != "" {
+		aliasColumn = ", CASE WHEN e.journal_abbr_aliases IS NOT NULL THEN " + search.alias + " END AS matched_abbr_alias"
+		allArgs = append(allArgs, search.aliasArgs...)
+	}
 	if owner != nil {
 		allArgs = append(allArgs, owner, owner, owner)
 	}
@@ -274,8 +279,8 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	allArgs = append(allArgs, q.PerPage, offset)
 
 	query := prefix + fmt.Sprintf(
-		"SELECT %s%s%s FROM entries e %s %s ORDER BY %s %s LIMIT ? OFFSET ?",
-		listColumns, personal, subjectColumn, joins, whereClause, sortCol, order,
+		"SELECT %s%s%s%s FROM entries e %s %s ORDER BY %s %s LIMIT ? OFFSET ?",
+		listColumns, personal, subjectColumn, aliasColumn, joins, whereClause, sortCol, order,
 	)
 	rows, err := r.db.Query(query, allArgs...)
 	if err != nil {
@@ -298,6 +303,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.LatestCASYear, &item.LatestCAS, &item.PartitionCheckedAt,
 			&item.ImpactFactorReview, &item.AmbiguousAbbr,
 			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile, &item.CASSubjectZone,
+			&item.MatchedAbbrAlias,
 		)
 		if err != nil {
 			return nil, 0, err
