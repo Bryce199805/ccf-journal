@@ -250,6 +250,12 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		subjectColumn = ", (SELECT group_concat(DISTINCT json_extract(j.value,'$.quartile'))" + subjectRows + ")"
 		allArgs = append(allArgs, strings.TrimSpace(q.Subject))
 	}
+	if q.CASSubject != "" {
+		subjectColumn += ", (SELECT group_concat(DISTINCT " + casSubjectZone + ")" + casSubjectRows + ")"
+		allArgs = append(allArgs, q.CASSubject)
+	} else {
+		subjectColumn += ", NULL"
+	}
 	if owner != nil {
 		allArgs = append(allArgs, owner, owner, owner)
 	}
@@ -283,7 +289,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			&item.SCIType, &item.IndexTypes, &item.ArticleCount, &item.LetPubScore,
 			&item.IsCCF, &item.CatalogSource, &item.InclusionReason, &item.LastScrapedAt, &item.LatestCASYear, &item.LatestCAS, &item.PartitionCheckedAt,
 			&item.ImpactFactorReview, &item.AmbiguousAbbr,
-			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile,
+			&tagsJSON, &item.Note, &item.IsFavorite, &item.SubmissionStatus, &item.SubjectQuartile, &item.CASSubjectZone,
 		)
 		if err != nil {
 			return nil, 0, err
@@ -360,22 +366,35 @@ func (r *EntryRepo) GetStats() (*model.Stats, error) {
 		GROUP BY zone ORDER BY zone`, stats.ByCASZone); err != nil {
 		return nil, err
 	}
-	rows, err := r.db.Query(`SELECT DISTINCT json_extract(j.value,'$.subject') AS subject
+	var err error
+	stats.Subjects, err = r.readSubjects(`SELECT DISTINCT json_extract(j.value,'$.subject') AS subject
     FROM entries e, json_each(` + jifJSON + `) j
     WHERE e.type = 'journal' AND e.catalog_source NOT IN ('historical_ccf','historical_non_ccf')
     AND CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') != '' ELSE 0 END ORDER BY subject`)
 	if err != nil {
 		return nil, err
 	}
+	stats.CASSubjects, err = r.readSubjects(`SELECT ` + casSubject + ` AS subject FROM entries e, ` + casPairs + `
+		WHERE e.type='journal' AND e.catalog_source NOT IN ('historical_ccf','historical_non_ccf') AND ` + validCASPair + `
+		GROUP BY subject COLLATE NOCASE ORDER BY COUNT(DISTINCT e.id) DESC, subject`)
+	return stats, err
+}
+
+func (r *EntryRepo) readSubjects(query string) ([]string, error) {
+	rows, err := r.db.Query(query)
+	if err != nil {
+		return nil, err
+	}
 	defer rows.Close()
+	subjects := []string{}
 	for rows.Next() {
 		var subject string
 		if err := rows.Scan(&subject); err != nil {
 			return nil, err
 		}
-		stats.Subjects = append(stats.Subjects, subject)
+		subjects = append(subjects, subject)
 	}
-	return stats, rows.Err()
+	return subjects, rows.Err()
 }
 
 func (r *EntryRepo) readCounts(query string, counts map[string]int) error {

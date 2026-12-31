@@ -93,6 +93,7 @@ type Entry struct {
 type EntryListItem struct {
 	AmbiguousAbbr    bool     `json:"ambiguous_abbr,omitempty"`
 	SubjectQuartile  *string  `json:"subject_quartile,omitempty"`
+	CASSubjectZone   *string  `json:"cas_subject_zone,omitempty"`
 	SubmissionStatus string   `json:"submission_status"`
 	CCFRelations     *string  `json:"ccf_relations"`
 	ID               int      `json:"id"`
@@ -199,6 +200,8 @@ type ListQuery struct {
 	OA             string   `form:"oa" binding:"omitempty,oneof=Yes No Hybrid"`
 	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`
 	Subject        string   `form:"subject" binding:"max=200"`
+	CASSubject     string   `form:"cas_subject" binding:"max=200"`
+	CASSubjectZone string   `form:"cas_subject_zone" binding:"max=11"`
 	Publisher      string   `form:"publisher" binding:"max=150"`
 	IFReview       string   `form:"if_review" binding:"omitempty,oneof=reviewed unverified missing"`
 	MinIF          *float64 `form:"min_if" binding:"omitempty,gte=0,lte=10000"`
@@ -239,6 +242,10 @@ func (q *ListQuery) Levels() []string {
 // CASZones returns the list of CAS zones (comma-separated)
 func (q *ListQuery) CASZones() []string {
 	return splitMulti(q.CASZone)
+}
+
+func (q *ListQuery) CASSubjectZones() []string {
+	return splitMulti(q.CASSubjectZone)
 }
 
 // WoSZones returns the list of WOS zones (comma-separated)
@@ -285,6 +292,7 @@ type Stats struct {
 	Coverage         JournalCoverage `json:"coverage"`
 	CatalogStale     bool            `json:"catalog_stale,omitempty"`
 	Subjects         []string        `json:"subjects"`
+	CASSubjects      []string        `json:"cas_subjects"`
 	JournalCatalog   json.RawMessage `json:"journal_catalog,omitempty"`
 	TotalJournals    int             `json:"total_journals"`
 	TotalConferences int             `json:"total_conferences"`

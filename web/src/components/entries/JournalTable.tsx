@@ -55,7 +55,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
           <col className="w-28" />
           <col />
           <col className="w-32" />
-          <col className="w-16" />
+          <col className={entries.some(entry => entry.cas_subject_zone) ? 'w-20' : 'w-16'} />
           <col className="w-16" />
           <col className="w-14" />
           <col className="w-28" />
@@ -107,7 +107,10 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 </TableCell>
                 <TableCell className="text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={displayFullName}>{displayFullName}</TableCell>
                 <TableCell className="text-muted-foreground text-xs whitespace-normal"><CCFRelations entry={e} /></TableCell>
-                <TableCell className="text-center">{cas ? <ZoneBadge zone={cas} variant="cas" /> : '-'}</TableCell>
+                <TableCell className="text-center">
+                  {cas ? <ZoneBadge zone={cas} label={e.cas_subject_zone ? `大类 ${cas}` : undefined} variant="cas" className={e.cas_subject_zone ? 'px-1 tracking-normal' : ''} /> : '-'}
+                  {e.cas_subject_zone && <div className="mt-1 text-xs font-medium whitespace-normal">小类 {e.cas_subject_zone.replaceAll(',', '、')}</div>}
+                </TableCell>
                 <TableCell className="text-center">{xin ? <ZoneBadge zone={xin} variant="xinrui" /> : '-'}</TableCell>
                 <TableCell className="text-center">{top ? <TopBadge /> : '-'}</TableCell>
                 <TableCell className="text-center text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]" title={wosExplanation(e)}>

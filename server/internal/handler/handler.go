@@ -3,6 +3,7 @@ package handler
 import (
 	"database/sql"
 	"net/http"
+	"strings"
 
 	"ccf-directory/internal/middleware"
 	"ccf-directory/internal/model"
@@ -50,6 +51,20 @@ func bindListQuery(c *gin.Context) *model.ListQuery {
 		return nil
 	}
 
+	q.CASSubject = strings.TrimSpace(q.CASSubject)
+	if q.CASSubjectZone != "" {
+		zones := q.CASSubjectZones()
+		if q.CASSubject == "" || len(zones) == 0 || len(zones) > 4 || strings.Join(zones, ",") != q.CASSubjectZone {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "expected a CAS subject and one or more subject zones"})
+			return nil
+		}
+		for _, zone := range zones {
+			if zone != "1区" && zone != "2区" && zone != "3区" && zone != "4区" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "invalid CAS subject zone"})
+				return nil
+			}
+		}
+	}
 	if q.IFReview == "missing" && (q.MinIF != nil || q.MaxIF != nil) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "missing IF cannot be combined with an IF range"})
 		return nil

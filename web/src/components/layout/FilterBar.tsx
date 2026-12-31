@@ -160,7 +160,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
             {/* CAS zone chips + TOP filter */}
             {isJournal && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">中科院</span>
+                <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">中科院大类</span>
                 {ZONES.map(z => (
                   <FilterChip
                     key={z.key}

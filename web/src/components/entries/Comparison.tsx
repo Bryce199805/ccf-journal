@@ -35,10 +35,11 @@ interface ComparisonProps {
   historyKey: string
   visible: boolean
   subject?: string
+  casSubject?: string
   children: ReactNode
 }
 
-export function Comparison({ deviceId, historyKey, visible, subject, children }: ComparisonProps) {
+export function Comparison({ deviceId, historyKey, visible, subject, casSubject, children }: ComparisonProps) {
   const storageKey = historyKey + ':comparison'
   const [selected, setSelected] = useState(() => restoreChoices(storageKey))
   useEffect(() => {
@@ -69,7 +70,7 @@ export function Comparison({ deviceId, historyKey, visible, subject, children }:
       </aside>
     </div>}
     {visible && open && <Suspense fallback={<p className="fixed bottom-24 left-4 rounded bg-card p-2" role="status">正在加载对比…</p>}>
-      <CompareDialog subject={subject} choices={selected} historyKey={historyKey} deviceId={deviceId} onClose={() => setOpen(false)} />
+      <CompareDialog subject={subject} casSubject={casSubject} choices={selected} historyKey={historyKey} deviceId={deviceId} onClose={() => setOpen(false)} />
     </Suspense>}
   </ComparisonContext>
 }

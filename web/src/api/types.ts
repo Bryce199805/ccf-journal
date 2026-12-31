@@ -57,6 +57,7 @@ export interface EntryListItem {
   partition_checked_at?: string
   xinrui: string | null
   subject_quartile?: string
+  cas_subject_zone?: string
   wos_zone: string | null
   wos_status: 'available' | 'not_indexed' | 'partition_unavailable' | 'source_missing' | 'auth_required' | 'detail_not_found' | null
   wos_reason: string | null
@@ -125,6 +126,7 @@ export interface StatsResponse {
   }
   catalog_stale?: boolean
   subjects?: string[]
+  cas_subjects?: string[]
   journal_catalog?: { edition: string; publishedAt: string; officialAnnouncement: string }
   total_journals: number
   total_conferences: number
@@ -152,6 +154,7 @@ export interface FavoritesResponse {
 }
 
 export type Advanced = Partial<Record<'sci_type' | 'oa' | 'xinrui_zone' | 'if_review' | 'publisher' | 'subject' |
+  'cas_subject' | 'cas_subject_zone' |
   'min_if' | 'max_if' | 'min_articles' | 'max_articles' | 'min_self' | 'max_self' | 'max_weeks', string>>
 
 export interface FilterState {

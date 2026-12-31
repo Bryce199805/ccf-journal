@@ -73,6 +73,7 @@ export default function FilterLibrary({ historyKey, deviceId, filter, restore, s
               <span className="block text-sm font-medium [overflow-wrap:anywhere]">{item.name}</span>
               <span className="block truncate text-xs text-muted-foreground">{item.choices.map(c => c.name).join('、')}</span>
               {item.subject && <span className="block truncate text-xs text-muted-foreground">{item.subject}</span>}
+              {item.casSubject && <span className="block truncate text-xs text-muted-foreground">中科院小类 · {item.casSubject}</span>}
             </button>
             <Button variant="ghost" size="icon" className="size-11" aria-label={`删除对比 ${item.name}`} onClick={() => save({
               comparisons: readHistory(historyKey).comparisons.filter(c => c.name !== item.name),
@@ -97,7 +98,7 @@ export default function FilterLibrary({ historyKey, deviceId, filter, restore, s
           title={item.title} onClick={() => { close(); view(item.id) }}>{item.title}</button>)}
       </section>}
     </DialogContent>
-    {comparison && <CompareDialog choices={comparison.choices} subject={comparison.subject} saved={comparison}
+    {comparison && <CompareDialog choices={comparison.choices} subject={comparison.subject} casSubject={comparison.casSubject} saved={comparison}
       historyKey={historyKey} deviceId={deviceId} onClose={() => setComparison(null)} />}
   </Dialog>
 }

@@ -6,6 +6,7 @@ export interface SavedComparison {
   name: string
   choices: ComparisonChoice[]
   subject?: string
+  casSubject?: string
   onlyDifferences: boolean
 }
 
@@ -35,6 +36,7 @@ function readComparisons(value: unknown): SavedComparison[] {
     if (choices.length < 2 || choices.length !== row.choices.length) continue
     names.add(row.name)
     items.push({ name: row.name, choices, subject: typeof row.subject === 'string' ? row.subject : undefined,
+      casSubject: typeof row.casSubject === 'string' ? row.casSubject : undefined,
       onlyDifferences: row.onlyDifferences === true })
   }
   return items

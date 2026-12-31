@@ -1,4 +1,5 @@
 import type { Advanced } from '@/api/types'
+import { ZONES } from './constants'
 
 export const ranges = [
   { name: '影响因子', min: 'min_if', max: 'max_if', limit: 10000, step: 'any' },
@@ -16,7 +17,7 @@ export const options = {
 const selectKeys = Object.keys(options) as (keyof typeof options)[]
 
 export const advancedKeys = [
-  ...selectKeys, 'publisher', 'subject', 'max_weeks',
+  ...selectKeys, 'publisher', 'subject', 'cas_subject', 'cas_subject_zone', 'max_weeks',
   ...ranges.flatMap(r => [r.min, r.max]),
 ] as const
 
@@ -26,8 +27,13 @@ export function readAdvanced(params: URLSearchParams | FormData): Advanced {
   for (const key of selectKeys) {
     if (Object.prototype.hasOwnProperty.call(options[key], get(key))) result[key] = get(key)
   }
-  for (const key of ['publisher', 'subject'] as const) {
+  for (const key of ['publisher', 'subject', 'cas_subject'] as const) {
     if (get(key)) result[key] = get(key).slice(0, key === 'publisher' ? 150 : 200)
+  }
+  if (result.cas_subject) {
+    const selected = params.getAll('cas_subject_zone').flatMap(value => String(value).split(','))
+    const zones = ZONES.map(z => z.key).filter(zone => selected.includes(zone))
+    if (zones.length) result.cas_subject_zone = zones.join(',')
   }
   const weeks = Number(get('max_weeks'))
   if (weeks > 0 && weeks <= 10000) result.max_weeks = String(weeks)
@@ -45,6 +51,12 @@ export function readAdvanced(params: URLSearchParams | FormData): Advanced {
   return result
 }
 
+// Put the Chinese name first on narrow screens, keeping the original
+// bilingual value (including any commas) for exact matching and sharing.
+export function casSubjectLabel(subject: string) {
+  return subject.replace(/^([^\p{Script=Han}]+?)\s+(\p{Script=Han}.*)$/u, '$2 · $1')
+}
+
 export function advancedLabels(f: Advanced) {
   const labels: { label: string; keys: (keyof Advanced)[] }[] = []
   if (f.sci_type) labels.push({ label: f.sci_type, keys: ['sci_type'] })
@@ -53,6 +65,11 @@ export function advancedLabels(f: Advanced) {
   if (f.if_review) labels.push({ label: options.if_review[f.if_review as keyof typeof options.if_review], keys: ['if_review'] })
   if (f.publisher) labels.push({ label: '出版商 ' + f.publisher, keys: ['publisher'] })
   if (f.subject) labels.push({ label: 'JIF ' + f.subject, keys: ['subject'] })
+  if (f.cas_subject) {
+    const zones = f.cas_subject_zone?.replaceAll(',', '、')
+    labels.push({ label: ['中科院小类', casSubjectLabel(f.cas_subject), zones].filter(Boolean).join(' · '),
+      keys: ['cas_subject', 'cas_subject_zone'] })
+  }
   if (f.max_weeks) labels.push({ label: '审稿 ≤ ' + f.max_weeks + ' 周', keys: ['max_weeks'] })
   for (const { name, min, max } of ranges) {
     const a = f[min], b = f[max]

@@ -11,6 +11,7 @@ async function main() {
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     let stale = false, exportParams, missingRef
+    const casSubject = 'CS, ML 计算机：人工智能'
     const entries = Array.from({ length: 5 }, (_, i) => ({
       id: i + 1, type: 'journal', ccf_abbr: 'J' + i, ccf_full: 'Journal ' + i, is_ccf: true,
       index_types: ['SCIE', 'SSCI'], ccf_level: 'B', ccf_domain: '人工智能', journalid: String(i + 1), impact_factor: i,
@@ -29,6 +30,7 @@ async function main() {
       }
       if (url.pathname === '/api/stats') json = {
         catalog_stale: stale, subjects: ['CS, ML', 'MULTIDISCIPLINARY APPLICATIONS'.repeat(3)],
+        cas_subjects: [casSubject, 'OTHER 其他'],
         total_journals: 5, total_conferences: 20, ccf_journals: 4, non_ccf_journals: 1,
         data_updated_at: '2026-10-22T18:00:00Z',
         coverage: { scraped: 4, first_scraped_at: '2026-09-03T10:30:00Z', older_than_90_days: 2,
@@ -36,7 +38,11 @@ async function main() {
           cas_zones: 3, cas_reviewed: 2, last_cas_check: '2026-12-24T05:00:00Z', jcr_zones: 4 },
       }
       if (url.pathname === '/api/entries') json = {
-        data: entries.map(e => url.searchParams.get('subject') ? { ...e, subject_quartile: 'Q3', wos_zone: '1区' } : e),
+        data: entries.map(e => ({
+          ...e,
+          ...(url.searchParams.get('subject') && { subject_quartile: 'Q3', wos_zone: '1区' }),
+          ...(url.searchParams.get('cas_subject') && { cas_subject_zone: '2区', latest_cas: '{"bigZone":"4区"}' }),
+        })),
         total: 5, page: 1, total_pages: 1,
       }
       if (url.pathname.startsWith('/api/entries/')) {
@@ -68,6 +74,16 @@ async function main() {
     await page.waitForFunction(() => document.activeElement?.textContent === '数据说明')
     console.log('PASS independent coverage dates, compact data dialog and keyboard focus restoration')
     await button('高级筛选').click()
+    const casSelect = page.locator('[name=cas_subject]')
+    const two = page.getByLabel('中科院小类 2区')
+    assert.ok(await two.isDisabled())
+    await casSelect.selectOption(casSubject)
+    await two.check()
+    await casSelect.selectOption('')
+    assert.ok(!(await two.isChecked()))
+    await casSelect.selectOption(casSubject)
+    await two.check()
+    await page.getByLabel('中科院小类 1区').check()
     await page.locator('[name=subject]').selectOption('CS, ML')
     await page.locator('[name=sci_type]').selectOption('SSCI')
     await page.locator('[name=oa]').selectOption('Hybrid')
@@ -87,6 +103,10 @@ async function main() {
     await button('应用筛选').click()
     const query = new URL((await fetch).url()).searchParams
     assert.equal(query.get('subject'), 'CS, ML')
+    assert.equal(query.get('cas_subject'), casSubject)
+    assert.equal(query.get('cas_subject_zone'), '1区,2区')
+    await page.getByText('中科院大类 4区').first().waitFor()
+    await page.getByText('所选小类 2区').first().waitFor()
     assert.equal(query.get('if_review'), 'unverified')
     await page.getByText('所选学科 Q3').first().waitFor()
     await page.getByText('最高 JCR Q1').first().waitFor()
@@ -110,6 +130,8 @@ async function main() {
     const results = await download('导出结果 Excel')
     assert.equal(results.suggestedFilename(), 'ccf-results.xlsx')
     assert.equal(exportParams.get('subject'), 'CS, ML')
+    assert.equal(exportParams.get('cas_subject'), casSubject)
+    assert.equal(exportParams.get('cas_subject_zone'), '1区,2区')
     assert.equal(exportParams.get('max_if'), '0')
     assert.equal(exportParams.get('if_review'), 'unverified')
     assert.equal(exportParams.get('sort'), 'cite_score')
@@ -118,12 +140,15 @@ async function main() {
     await page.reload()
     await page.getByText('SCIE · SSCI', { exact: true }).first().waitFor()
     assert.equal(new URL(page.url()).searchParams.get('sci_type'), 'SSCI')
+    await button('移除中科院小类 · 计算机：人工智能 · CS, ML · 1区、2区').click()
+    for (const key of ['cas_subject', 'cas_subject_zone']) assert.ok(!new URL(page.url()).searchParams.has(key))
     await button('移除IF 发布版待核对').click()
     assert.ok(!new URL(page.url()).searchParams.has('if_review'))
     await button('移除SSCI').click()
     await button('移除Hybrid').click()
     assert.ok(!new URL(page.url()).searchParams.has('oa'))
     await page.getByRole('button', { name: /^高级筛选/ }).click()
+    await casSelect.selectOption(casSubject)
     await review.selectOption('missing')
     const missing = page.waitForRequest(req => req.url().includes('if_review=missing'))
     await button('应用筛选').click()
@@ -131,6 +156,7 @@ async function main() {
     for (const key of ['min_if', 'max_if']) assert.ok(!missingParams.has(key))
     await button('移除暂无 IF').waitFor()
     await button('会议').click()
+    assert.ok(!new URL(page.url()).searchParams.has('cas_subject'))
     assert.ok(!new URL(page.url()).searchParams.has('if_review'))
     assert.ok(!new URL(page.url()).searchParams.has('subject'))
     await button('期刊').click()
@@ -176,15 +202,19 @@ async function main() {
       journal_abbr: 'SR', ambiguous_abbr: true, issn: '0000-000' + i,
       impact_factor_review: i === 2 ? { edition: 2026, previous: 1.2, checkedAt: '2026-12-29T00:00:00Z', sourceUrl: 'https://example.org/jcr' } : undefined,
       publisher: i === 2 ? '=3+4' : 'A, "B"', note: 'private note',
+      latest_cas: JSON.stringify({ bigZone: '1区', smallCategories: [
+        { category: 'OTHER 其他', zone: '1区' }, { category: casSubject, zone: i + '区' },
+      ] }),
       wos_zone: '1区', jif: JSON.stringify([{ subject: 'OTHER', quartile: 'Q1' },
         { subject: 'cs, ml', quartile: 'Q' + i }, { subject: 'CS, ML', quartile: 'Q' + i }]),
     })
-    await page.goto(origin + '/?subject=CS%2C+ML')
+    await page.goto(origin + '/?subject=CS%2C+ML&cas_subject=' + encodeURIComponent(casSubject))
     for (const i of [2, 3]) await button('加入对比 SR · 0000-000' + i).click()
     await page.reload()
     await button('移除对比 SR · 0000-0002').waitFor()
     await button('开始对比').click()
     await comparison.getByText('所选学科 JCR').waitFor()
+    assert.deepEqual(await comparison.getByRole('row', { name: /所选小类分区/ }).getByRole('cell').allTextContents(), ['2区', '3区'])
     assert.deepEqual(await comparison.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
     assert.deepEqual(await comparison.getByRole('row', { name: /最高 JCR/ }).getByRole('cell').allTextContents(), ['Q1', 'Q1'])
     assert.deepEqual(await comparison.getByRole('row', { name: /IF 发布版/ }).getByRole('cell').allTextContents(), ['JCR 2026', '待核对'])
@@ -198,6 +228,8 @@ async function main() {
     const text = await readFile(await csv.path(), 'utf8')
     assert.ok(text.startsWith('\uFEFF"指标","SR · 0000-0002","SR · 0000-0003"'))
     assert.ok(text.includes('"所选 JIF 学科","CS, ML","CS, ML"'))
+    assert.ok(text.includes(`"所选中科院小类","${casSubject}","${casSubject}"`))
+    assert.ok(text.includes('"所选小类分区","2区","3区"'))
     assert.ok(text.includes('"所选学科 JCR","Q2","Q3"'))
     assert.ok(text.includes('"IF 发布版","JCR 2026","待核对"'))
     assert.ok(text.includes(`"出版商","'=3+4","A, ""B"""`))
@@ -256,6 +288,7 @@ async function main() {
     await saved.getByText('8.9', { exact: true }).waitFor()
     assert.ok(await saved.getByLabel('只看差异').isChecked())
     assert.deepEqual(await saved.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
+    assert.deepEqual(await saved.getByRole('row', { name: /所选小类分区/ }).getByRole('cell').allTextContents(), ['2区', '3区'])
     assert.equal(await saved.getByText('最高 JCR', { exact: true }).count(), 0)
     assert.ok(await saved.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
     await page.keyboard.press('Escape')

@@ -11,10 +11,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { downloadBlob } from '@/lib/download'
 import { ccfRelations } from '@/lib/ccf'
-import { acceptance, casYear, formatDataDate, impactReview, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
+import { acceptance, casSubjectZones, casYear, formatDataDate, impactReview, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
-function metrics(entry: Entry, subject?: string) {
+function metrics(entry: Entry, subject?: string, casSubject?: string) {
   const cas = latestCAS(entry)
   const xinrui = parseCAS(entry.xinrui)
   const rates = acceptance(entry.acceptance_rate)
@@ -22,7 +22,8 @@ function metrics(entry: Entry, subject?: string) {
   return {
     '全称': entry.ccf_full || entry.name,
     'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
-    '中科院': cas?.bigZone && [cas.bigZone, cas.isTop && 'TOP', casYear(entry)].filter(Boolean).join(' · '),
+    '中科院大类': cas?.bigZone && [cas.bigZone, cas.isTop && 'TOP', casYear(entry)].filter(Boolean).join(' · '),
+    '所选小类分区': casSubjectZones(entry, casSubject),
     '新锐': xinrui?.bigZone && [xinrui.bigZone, xinrui.year].filter(Boolean).join(' · '),
     '所选学科 JCR': subjectQuartiles(entry, subject),
     '最高 JCR': entry.wos_zone ? 'Q' + entry.wos_zone.replace('区', '') : wosStatusLabel(entry.wos_status),
@@ -60,13 +61,14 @@ function csvCell(value: string | number | null) {
 interface Props {
   choices: ComparisonChoice[]
   subject?: string
+  casSubject?: string
   deviceId: string
   historyKey: string
   saved?: SavedComparison
   onClose: () => void
 }
 
-export default function CompareDialog({ choices, deviceId, historyKey, subject, saved, onClose }: Props) {
+export default function CompareDialog({ choices, deviceId, historyKey, subject, casSubject, saved, onClose }: Props) {
   const ids = choices.map(choice => choice.id)
   const [onlyDifferences, setOnlyDifferences] = useState(saved?.onlyDifferences ?? false)
   const [editing, setEditing] = useState(false)
@@ -90,7 +92,7 @@ export default function CompareDialog({ choices, deviceId, historyKey, subject, 
     entries.some((entry, index) => entry.type !== 'journal' || (typeof ids[index] === 'number' &&
       choices[index].title !== (entry.ccf_full || entry.name || choices[index].name))))
   const ready = !loading && !mismatched && !failures.length
-  const columns = entries.map(entry => metrics(entry, subject))
+  const columns = entries.map(entry => metrics(entry, subject, casSubject))
   const labels = Object.keys(columns[0] ?? {}) as (keyof ReturnType<typeof metrics>)[]
   const names = entries.map(e => journalLabel(e, entries.some(other => other.id !== e.id &&
     journalLabel(other, false).toUpperCase() === journalLabel(e, false).toUpperCase())))
@@ -111,7 +113,7 @@ export default function CompareDialog({ choices, deviceId, historyKey, subject, 
     const refs = entries.map((entry, i) => ({
       id: entryRef(entry), name: names[i], title: entry.ccf_full || entry.name || names[i],
     }))
-    data.comparisons.unshift({ name: label, choices: refs, subject, onlyDifferences })
+    data.comparisons.unshift({ name: label, choices: refs, subject, casSubject, onlyDifferences })
     if (!writeHistory(historyKey, data)) {
       setError('无法保存，请检查浏览器的本地存储设置。')
       return
@@ -125,6 +127,7 @@ export default function CompareDialog({ choices, deviceId, historyKey, subject, 
     const table = [
       ['指标', ...names],
       ...(subject ? [['所选 JIF 学科', ...names.map(() => subject)]] : []),
+      ...(casSubject ? [['所选中科院小类', ...names.map(() => casSubject)]] : []),
       ...rows.map(row => [row.label, ...row.values]),
     ]
     const csv = table.map(row => row.map(csvCell).join(',')).join('\r\n')
@@ -155,6 +158,7 @@ export default function CompareDialog({ choices, deviceId, historyKey, subject, 
       </form>}
       {confirmation && <p role="status" className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{confirmation}</p>}
       {subject && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">所选 JIF 学科 · {subject}</p>}
+      {casSubject && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">所选中科院小类 · {casSubject}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={onlyDifferences} onChange={event => setOnlyDifferences(event.target.checked)} />只看差异</label>
         <Button variant="outline" size="sm" className="min-h-10 text-xs" onClick={exportComparison}

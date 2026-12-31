@@ -31,12 +31,13 @@ func (h *Handler) ExportResults(c *gin.Context) {
 	if !q.Favorites {
 		q.UserID, q.DeviceID = nil, ""
 	}
-	h.exportEntries(c, q, exportOptions{subject: strings.TrimSpace(q.Subject)})
+	h.exportEntries(c, q, exportOptions{subject: strings.TrimSpace(q.Subject), casSubject: q.CASSubject})
 }
 
 type exportOptions struct {
-	personal bool
-	subject  string
+	personal   bool
+	subject    string
+	casSubject string
 }
 
 func (h *Handler) exportEntries(c *gin.Context, q *model.ListQuery, opts exportOptions) {
@@ -157,6 +158,9 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 	if opts.subject != "" {
 		row = append(row, opts.subject, strings.ReplaceAll(textValue(e.SubjectQuartile), ",", "、"))
 	}
+	if opts.casSubject != "" {
+		row = append(row, opts.casSubject, strings.ReplaceAll(textValue(e.CASSubjectZone), ",", "、"))
+	}
 	if review := e.ImpactFactorReview; review != nil {
 		previousEdition := ""
 		if review.Previous != nil {
@@ -181,6 +185,9 @@ func (opts exportOptions) headers() []any {
 		"中科院大类名称", "中科院小类分区", "新锐大类名称", "新锐小类分区", "目录链接")
 	if opts.subject != "" {
 		headers = append(headers, "所选 JIF 学科", "所选学科 JCR")
+	}
+	if opts.casSubject != "" {
+		headers = append(headers, "所选中科院小类", "所选小类分区")
 	}
 	return append(headers, "IF 发布版", "上版 IF 发布版", "上版 IF", "IF 核对时间", "IF 核对来源")
 }
@@ -222,7 +229,7 @@ func catalogWorkbook(items []model.EntryListItem, opts exportOptions) ([]byte, e
 	headers := opts.headers()
 	widths := map[string]int{"类型": 10, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
 		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50,
-		"IF 核对时间": 28, "IF 核对来源": 60}
+		"所选中科院小类": 60, "IF 核对时间": 28, "IF 核对来源": 60}
 	for i, name := range headers {
 		if width := widths[name.(string)]; width > 0 {
 			fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)

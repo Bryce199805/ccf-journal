@@ -126,6 +126,18 @@ func TestResultsExport(t *testing.T) {
 	get("if_review=unknown", 400)
 	get("if_review=missing&min_if=0", 400)
 	get("if_review=missing&max_if=10", 400)
+	get("cas_subject_zone=1区", 400)
+	get("cas_subject=AA&cas_subject_zone=1区,5区", 400)
+	get("cas_subject=AA&cas_subject_zone=,2区", 400)
+	get("cas_subject=+&cas_subject_zone=2区", 400)
+	combined := get("subject=CS%2C+ML&cas_subject=AA&cas_subject_zone=2区,3区", 200)
+	for _, want := range []string{"Second", "所选中科院小类", "所选小类分区", "所选 JIF 学科",
+		`<c r="AD2" t="inlineStr"><is><t xml:space="preserve">AA</t>`,
+		`<c r="AE2" t="inlineStr"><is><t xml:space="preserve">3区</t>`, `autoFilter ref="A1:AJ2"`} {
+		if !strings.Contains(combined, want) {
+			t.Fatalf("missing CAS subject selection %q", want)
+		}
+	}
 	get("per_page=-1", 400)
 	missing := get("if_review=missing", 200)
 	if !strings.Contains(missing, "Fourth") || strings.Contains(missing, "Fifth") || strings.Contains(missing, "待核对") || !strings.Contains(missing, `autoFilter ref="A1:AF2"`) {

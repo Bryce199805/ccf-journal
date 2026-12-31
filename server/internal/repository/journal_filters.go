@@ -22,6 +22,16 @@ const journalIndexes = `',' || upper(replace(COALESCE(e.sci_type,'') || ',' || C
 // The projection and filter use the same JIF subject, including names with commas.
 const subjectRows = " FROM json_each(" + jifJSON + ") j WHERE CASE WHEN j.type='object' THEN json_extract(j.value,'$.subject') = ? COLLATE NOCASE ELSE 0 END"
 
+// Only use explicit category/zone pairs in the latest edition. In older
+// snapshots one smallZone may accompany several unpaired subject names.
+const casPairs = "json_each(" + casJSON + ",'$.smallCategories') s"
+const casPair = "CASE WHEN s.type='object' THEN s.value END"
+const casSubject = "trim(json_extract(" + casPair + ",'$.category'))"
+const casSubjectZone = "json_extract(" + casPair + ",'$.zone')"
+const validCASPair = "json_type(" + casJSON + ",'$.smallCategories') = 'array' AND json_type(" + casPair +
+	",'$.category') = 'text' AND " + casSubject + " != '' AND " + casSubjectZone + " IN ('1区','2区','3区','4区')"
+const casSubjectRows = " FROM " + casPairs + " WHERE " + validCASPair + " AND " + casSubject + " = ? COLLATE NOCASE"
+
 func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) {
 	var clauses []string
 	var args []any
@@ -45,6 +55,14 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
 	}
 	if z := zones("json_extract("+casJSON+", '$.bigZone')", q.CASZones(), false); z != "" {
 		add(z)
+	}
+	if q.CASSubject != "" {
+		sql := "e.type='journal' AND EXISTS (SELECT 1" + casSubjectRows
+		args = append(args, q.CASSubject)
+		if z := zones(casSubjectZone, q.CASSubjectZones(), false); z != "" {
+			sql += " AND " + z
+		}
+		add(sql + ")")
 	}
 	if q.XinruiZone != "" {
 		add("json_extract(CASE WHEN json_valid(e.xinrui) THEN e.xinrui END,'$.bigZone') = ?", q.XinruiZone)

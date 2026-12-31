@@ -282,9 +282,10 @@ func TestJournalFilters(t *testing.T) {
  ('journal','AI','A','Y','Y','AB','["bad"]','2区','ESCI','No LetPub','bad',NULL,NULL,'?%','>12周')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(`UPDATE entries SET cas2025='{"bigZone":"1区","isTop":false}',latest_cas_year='2027',
-		latest_cas='{"bigZone": "4区","isTop":true}',
-		impact_factor_review='{"edition":2026,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=1`); err != nil {
+	if _, err := db.Exec(`UPDATE entries SET cas2025='{"bigZone":"1区","isTop":false,"smallCategories":[{"category":"Old","zone":"1区"}]}',latest_cas_year='2027',
+		latest_cas='{"bigZone":"4区","isTop":true,"smallCategories":[{"category":"A, B 人工智能","zone":"2区"},{"category":"Networks","zone":"1区"},"bad",{"category":"Unknown","zone":"?"}]}',
+		impact_factor_review='{"edition":2026,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=1;
+		UPDATE entries SET cas2025='{"smallCategory":"A, B 人工智能    Networks","smallZone":"1区"}' WHERE id=2;`); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewEntryRepo(db)
@@ -293,7 +294,8 @@ func TestJournalFilters(t *testing.T) {
 		t.Fatalf("detail indexes: %#v %v", detail, err)
 	}
 	stats, err := repo.GetStats()
-	if err != nil || len(stats.Subjects) != 2 || stats.ByCASZone["4区"] != 1 || stats.ByCASZone["1区"] != 0 {
+	if err != nil || len(stats.Subjects) != 2 || strings.Join(stats.CASSubjects, "|") != "A, B 人工智能|Networks" ||
+		stats.ByCASZone["4区"] != 1 || stats.ByCASZone["1区"] != 0 {
 		t.Fatalf("subjects: %+v %v", stats, err)
 	}
 	zero, limit, weeks, count := 0.0, 2.5, 12.0, 200
@@ -304,6 +306,12 @@ func TestJournalFilters(t *testing.T) {
 		{model.ListQuery{IFReview: "reviewed", MinIF: &limit}, 1}, {model.ListQuery{IFReview: "unverified"}, 0},
 		{model.ListQuery{IFReview: "missing"}, 1}, {model.ListQuery{IFReview: "missing", SCIType: "SCIE"}, 0},
 		{model.ListQuery{CASZone: "4区", Top: true}, 1}, {model.ListQuery{CASZone: "1区"}, 0},
+		{model.ListQuery{CASSubject: "A, B 人工智能"}, 1},
+		{model.ListQuery{CASSubject: "A, B 人工智能", CASSubjectZone: "1区"}, 0},
+		{model.ListQuery{CASSubject: "A, B 人工智能", CASZone: "2区"}, 0},
+		{model.ListQuery{CASSubject: "Old"}, 0}, {model.ListQuery{CASSubject: "Unknown"}, 0},
+		{model.ListQuery{CASSubject: "a, b 人工智能", CASSubjectZone: "1区,2区", CASZone: "4区",
+			Subject: "AI, ML", WoSZone: "3区", DeviceID: "test", Q: "X"}, 1},
 		{model.ListQuery{SCIType: "SSCI"}, 1}, {model.ListQuery{SCIType: "AHCI"}, 1},
 		{model.ListQuery{SCIType: "ESCI"}, 1}, {model.ListQuery{SCIType: "SCI"}, 0},
 		{model.ListQuery{WoSZone: "1区"}, 1},
@@ -323,6 +331,9 @@ func TestJournalFilters(t *testing.T) {
 		}
 		if q.Subject != "" && len(items) > 0 && (items[0].SubjectQuartile == nil || *items[0].SubjectQuartile != "Q3" || *items[0].WoSZone != "1区") {
 			t.Fatal("subject quartile must be independent from the best quartile")
+		}
+		if q.CASSubject != "" && len(items) > 0 && (items[0].CASSubjectZone == nil || *items[0].CASSubjectZone != "2区") {
+			t.Fatal("must return the zone of the selected CAS subject")
 		}
 	}
 }

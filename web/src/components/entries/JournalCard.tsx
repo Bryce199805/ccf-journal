@@ -47,7 +47,8 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
               <button className="rounded-sm text-left hover:text-primary" onClick={e => { e.stopPropagation(); onClick() }} aria-label={`查看 ${journalLabel(entry)} 详情`}>{displayName}</button>
             </h2>
             {entry.ambiguous_abbr && (entry.issn || entry.eissn) && <span className="text-xs text-muted-foreground">ISSN {entry.issn || entry.eissn}</span>}
-            {cas && <ZoneBadge zone={cas} label={`中科院 ${cas}`} variant="cas" className="rounded-sm tracking-normal" />}
+            {cas && <ZoneBadge zone={cas} label={`${entry.cas_subject_zone ? '中科院大类' : '中科院'} ${cas}`} variant="cas" className="rounded-sm tracking-normal" />}
+            {entry.cas_subject_zone && <ZoneBadge zone={entry.cas_subject_zone} label={`所选小类 ${entry.cas_subject_zone.replaceAll(',', '、')}`} variant="cas" className="rounded-sm tracking-normal" />}
             {xin && <ZoneBadge zone={xin} label={`新锐 ${xin}`} variant="xinrui" className="rounded-sm tracking-normal" />}
             {entry.subject_quartile && <ZoneBadge zone={entry.subject_quartile} label={`所选学科 ${entry.subject_quartile}`} variant="jcr" className="rounded-sm tracking-normal" />}
             {entry.wos_zone && <ZoneBadge zone={entry.wos_zone} variant="jcr" className="rounded-sm tracking-normal" />}

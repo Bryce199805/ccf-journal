@@ -98,6 +98,15 @@ export function parseRows<T>(json: string | null): T[] {
   } catch { return [] }
 }
 
+export function casSubjectZones(entry: EntryListItem, subject?: string) {
+  if (!subject) return ''
+  const pairs = latestCAS(entry)?.smallCategories
+  if (!Array.isArray(pairs)) return ''
+  const name = subject.trim().toUpperCase()
+  return [...new Set(pairs.filter(row => typeof row?.category === 'string' &&
+    row.category.trim().toUpperCase() === name && /^[1-4]区$/.test(row.zone)).map(row => row.zone))].join('、')
+}
+
 export function subjectQuartiles(entry: Entry, subject?: string) {
   if (!subject) return ''
   const rows = parseRows<JIFRanking>(entry.jif)

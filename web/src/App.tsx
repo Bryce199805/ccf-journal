@@ -124,7 +124,8 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
       <OpenTagManager value={openTagManager}>
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-5">
           <NoteScope value={historyKey}>
-            <Comparison deviceId={deviceId} historyKey={historyKey} visible={filter.type === 'journal'} subject={filter.advanced.subject}>
+            <Comparison deviceId={deviceId} historyKey={historyKey} visible={filter.type === 'journal'}
+              subject={filter.advanced.subject} casSubject={filter.advanced.cas_subject}>
               <EntryList
                 entries={data?.data ?? []}
                 total={data?.total ?? 0}
