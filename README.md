@@ -127,10 +127,18 @@ npm run dev
 在有正式快照的本机仓库根目录执行以下命令。打包只读取本地文件，不会采集数据或修改正式快照。
 
 ```bash
+# 可选。先预览与上次打包的差异，保留现有包和备份
+npm --prefix scraper run bundle:data -- --preview
+
+# 生成可上传的目录包
 npm --prefix scraper run bundle:data
 ```
 
 命令读取 `data/letpub_full.json`、与快照匹配的退出名单（若已发布）、官方期刊目录和现有会议目录，校验后原子生成 **`data/releases/catalog.json`**，并输出内容摘要和条目数。只需将此文件传到服务器仓库的 **`data/releases/`** 目录。该目录已从 Git 和镜像构建上下文中排除，上传时请保持文件字节不变。
+
+预览结果保存在本机 `scraper/output/catalog-preview.json`。对照基准是本地已有的 `catalog.json`，首次打包时只统计覆盖情况。请特别查看 `removed` 中退出的期刊和 `changed` 中标有 `lost` 的期刊。即使总数相同，也会列出失去 IF 核对记录、小类区号、刊号或简称来源等信息的条目。`losses.casPairs` 按学科与区号的对应行数统计，其他覆盖项按期刊数统计。
+
+打包内容有变化时，差异写入 `scraper/output/catalog-changes.json`，通过格式、计数和摘要检查的旧包保存在 `scraper/output/catalog.previous.json`。内容相同会保留原包的生成时间和已有备份。上述文件仅供本地检查，服务器上的上一版由更新脚本单独保存。
 
 ### 首次部署或首次切换到单文件更新
 
