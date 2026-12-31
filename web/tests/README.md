@@ -38,7 +38,7 @@ and enlarged text. Set `CCF_SCREENSHOTS` to save homepage previews.
 If Chromium is already installed separately, `CCF_CHROMIUM_EXECUTABLE` selects
 its executable in all runners.
 
-Run `node web/tests/selection.cjs` for advanced filter bounds, IF review status,
+Run `node web/tests/selection.cjs` for advanced filter bounds, abbreviation sources, IF review status,
 independent CAS subject zones and JIF quartiles,
 submission progress, journal comparison, filtered workbook requests, comparison
 CSV contents, saved filters and comparisons, missing journal references, storage

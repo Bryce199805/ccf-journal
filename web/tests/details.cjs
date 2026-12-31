@@ -85,6 +85,7 @@ async function main() {
     await page.locator('summary').filter({ hasText: '期刊信息' }).click()
     for (const text of ['50%', '20%（Elsevier官网）', '非 OA', '历史视觉']) await page.getByText(text, { exact: true }).waitFor()
     assert.equal(await page.getByRole('link', { name: '简称来源 · 官方用法' }).getAttribute('href'), 'https://example.org/title')
+    assert.equal(await page.getByText('CCF 标注 TEST', { exact: true }).count(), 0)
     for (const text of ['跨年测试', '2027', '另一年度', '2024 · 历史', '2025 · 历史', '中科院小类核对日期 2026-12-29', '1111-1111、2222-2222']) await page.getByText(text, { exact: true }).waitFor()
     assert.equal(await page.getByText('待核对', { exact: true }).count(), 2)
     assert.equal(await page.getByText('partition_present').count(), 0)

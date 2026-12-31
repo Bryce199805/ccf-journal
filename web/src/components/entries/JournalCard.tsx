@@ -10,7 +10,7 @@ import { TagPicker } from './TagPicker'
 import { TagBadge } from '@/components/tags/TagBadge'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
-import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { CCFAbbreviation, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
 import { impactEditionLabel, journalIndexes, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
@@ -46,6 +46,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             <h2 className="min-w-0 max-w-full text-base font-semibold leading-snug tracking-tight [overflow-wrap:anywhere]">
               <button className="rounded-sm text-left hover:text-primary" onClick={e => { e.stopPropagation(); onClick() }} aria-label={`查看 ${journalLabel(entry)} 详情`}>{displayName}</button>
             </h2>
+            <CCFAbbreviation entry={entry} />
             {entry.ambiguous_abbr && (entry.issn || entry.eissn) && <span className="text-xs text-muted-foreground">ISSN {entry.issn || entry.eissn}</span>}
             {cas && <ZoneBadge zone={cas} label={`${entry.cas_subject_zone ? '中科院大类' : '中科院'} ${cas}`} variant="cas" className="rounded-sm tracking-normal" />}
             {entry.cas_subject_zone && <ZoneBadge zone={entry.cas_subject_zone} label={`所选小类 ${entry.cas_subject_zone.replaceAll(',', '、')}`} variant="cas" className="rounded-sm tracking-normal" />}

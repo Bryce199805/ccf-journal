@@ -60,6 +60,7 @@ async function main() {
     const check = async (name, test) => { await test(); console.log('PASS', name) }
     await check('hidden favorite tag is removed; view switch keeps page; URL restores filters', async () => {
       await openList('?favOnly=true&tag=研究&page=3')
+      await page.getByText('CCF 标注 CATALOG', { exact: true }).waitFor()
       assert.equal(lastParams.get('tag'), '研究')
       await page.locator('header').getByRole('button', { name: '收藏', exact: true }).click()
       await page.waitForFunction(() => !location.search.includes('tag='))
@@ -67,7 +68,7 @@ async function main() {
       assert.equal(lastParams.get('tag'), null)
       await openList('?page=3')
       await page.getByRole('button', { name: '表格视图' }).click()
-      await page.locator('table').waitFor()
+      await page.locator('table').getByText('CCF 标注 CATALOG', { exact: true }).waitFor()
       assert.equal(new URL(page.url()).searchParams.get('page'), '3')
       await page.reload()
       await page.locator('table').waitFor()
@@ -82,6 +83,7 @@ async function main() {
       const listUrl = page.url()
       await page.getByRole('button', { name: '查看 TEST 详情' }).click()
       await page.getByRole('dialog').getByText('TEST', { exact: true }).waitFor()
+      await page.getByRole('dialog').getByText('CCF 标注 CATALOG', { exact: true }).waitFor()
       await page.getByRole('button', { name: '复制链接' }).click()
       await page.getByRole('button', { name: '已复制' }).waitFor()
       const link = await page.evaluate(() => navigator.clipboard.readText())

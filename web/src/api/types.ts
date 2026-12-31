@@ -38,6 +38,7 @@ export interface EntryListItem {
   journalid: string | null
   name: string | null
   journal_abbr: string | null
+  journal_abbr_source?: 'ccf' | 'official' | 'community' | 'generated'
   ambiguous_abbr?: boolean
   issn: string | null
   eissn: string | null
@@ -77,7 +78,6 @@ export interface EntryListItem {
 
 export interface Entry extends EntryListItem {
   previous_issns?: string[]
-  journal_abbr_source?: 'ccf' | 'official' | 'community' | 'generated'
   journal_abbr_source_url?: string
   cas_partitions?: string
   country: string | null
@@ -154,7 +154,7 @@ export interface FavoritesResponse {
 }
 
 export type Advanced = Partial<Record<'sci_type' | 'oa' | 'xinrui_zone' | 'if_review' | 'publisher' | 'subject' |
-  'cas_subject' | 'cas_subject_zone' |
+  'cas_subject' | 'cas_subject_zone' | 'abbr_source' |
   'min_if' | 'max_if' | 'min_articles' | 'max_articles' | 'min_self' | 'max_self' | 'max_weeks', string>>
 
 export interface FilterState {

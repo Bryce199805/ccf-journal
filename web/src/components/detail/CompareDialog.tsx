@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { downloadBlob } from '@/lib/download'
 import { ccfRelations } from '@/lib/ccf'
+import { ABBREVIATION_SOURCES } from '@/lib/constants'
 import { acceptance, casSubjectZones, casYear, formatDataDate, impactReview, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
 
@@ -21,6 +22,8 @@ function metrics(entry: Entry, subject?: string, casSubject?: string) {
   const review = impactReview(entry)
   return {
     '全称': entry.ccf_full || entry.name,
+    'CCF 目录标注': entry.is_ccf ? entry.ccf_abbr : null,
+    '简称来源': entry.journal_abbr_source ? ABBREVIATION_SOURCES[entry.journal_abbr_source] : null,
     'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
     '中科院大类': cas?.bigZone && [cas.bigZone, cas.isTop && 'TOP', casYear(entry)].filter(Boolean).join(' · '),
     '所选小类分区': casSubjectZones(entry, casSubject),

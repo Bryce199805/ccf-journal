@@ -3,6 +3,12 @@ import { LevelBadge } from './ZoneBadge'
 import { cn } from '@/lib/utils'
 import { ccfRelations } from '@/lib/ccf'
 
+export function CCFAbbreviation({ entry }: { entry: EntryListItem }) {
+  const catalog = entry.ccf_abbr?.trim()
+  if (!entry.is_ccf || entry.type !== 'journal' || !catalog || !entry.journal_abbr || catalog === entry.journal_abbr.trim()) return null
+  return <span className="block min-w-0 text-xs font-normal whitespace-normal text-muted-foreground [overflow-wrap:anywhere]">CCF 标注 {catalog}</span>
+}
+
 export function CCFGrade({ entry }: { entry: EntryListItem }) {
   if (!entry.is_ccf) return null
   const levels = [...new Set(ccfRelations(entry).map(r => r.level).filter(level => ['A', 'B', 'C'].includes(level)))]

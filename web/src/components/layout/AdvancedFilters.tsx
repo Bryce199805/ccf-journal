@@ -66,6 +66,12 @@ export function AdvancedFilters({ value, apply }: { value: Advanced; apply: (nex
           {subjects.map(subject => <option key={subject}>{subject}</option>)}
         </select>
       </label>
+      <label className="grid min-w-0 gap-1.5">简称来源
+        <select name="abbr_source" defaultValue={value.abbr_source} className={selectClass}>
+          <option value="">不限</option>
+          {Object.entries(options.abbr_source).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </label>
       <label className="grid min-w-0 gap-1.5">影响因子核对状态
         <select name="if_review" value={ifReview} onChange={event => setIFReview(event.target.value)} className={selectClass}>
           <option value="">不限</option>

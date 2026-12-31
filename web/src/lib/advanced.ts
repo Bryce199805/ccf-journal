@@ -1,5 +1,5 @@
 import type { Advanced } from '@/api/types'
-import { ZONES } from './constants'
+import { ABBREVIATION_SOURCES, ZONES } from './constants'
 
 export const ranges = [
   { name: '影响因子', min: 'min_if', max: 'max_if', limit: 10000, step: 'any' },
@@ -8,6 +8,7 @@ export const ranges = [
 ] as const
 
 export const options = {
+  abbr_source: ABBREVIATION_SOURCES,
   sci_type: { SCIE: 'SCIE', SSCI: 'SSCI', AHCI: 'AHCI', ESCI: 'ESCI' },
   oa: { Yes: 'OA', No: '非 OA', Hybrid: 'Hybrid' },
   xinrui_zone: { '1区': '1区', '2区': '2区', '3区': '3区', '4区': '4区' },
@@ -60,6 +61,7 @@ export function casSubjectLabel(subject: string) {
 export function advancedLabels(f: Advanced) {
   const labels: { label: string; keys: (keyof Advanced)[] }[] = []
   if (f.sci_type) labels.push({ label: f.sci_type, keys: ['sci_type'] })
+  if (f.abbr_source) labels.push({ label: '简称来源 · ' + options.abbr_source[f.abbr_source as keyof typeof options.abbr_source], keys: ['abbr_source'] })
   if (f.oa) labels.push({ label: options.oa[f.oa as keyof typeof options.oa], keys: ['oa'] })
   if (f.xinrui_zone) labels.push({ label: '新锐 ' + f.xinrui_zone, keys: ['xinrui_zone'] })
   if (f.if_review) labels.push({ label: options.if_review[f.if_review as keyof typeof options.if_review], keys: ['if_review'] })

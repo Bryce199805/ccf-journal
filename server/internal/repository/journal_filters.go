@@ -80,6 +80,9 @@ func (r *EntryRepo) journalFilters(q *model.ListQuery) ([]string, []any, error) 
 	if q.SCIType != "" {
 		add("instr("+journalIndexes+", ?) > 0", ","+q.SCIType+",")
 	}
+	if q.AbbrSource != "" {
+		add("e.type = 'journal' AND e.journal_abbr_source = ?", q.AbbrSource)
+	}
 	if q.OA != "" {
 		add(`CASE WHEN e.is_oa LIKE '%Hybrid%' THEN 'Hybrid'
         WHEN e.is_oa = 'No' OR e.is_oa LIKE 'No LetPub%' THEN 'No'

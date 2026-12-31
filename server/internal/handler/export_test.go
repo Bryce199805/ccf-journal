@@ -28,7 +28,7 @@ func TestFavoritesWorkbook(t *testing.T) {
 		t.Fatal(err)
 	}
 	sheet := workbookSheet(t, b)
-	for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`, `autoFilter ref="A1:AI116"`} {
+	for _, want := range []string{"A &amp; B", "2区", "返修", "&lt;tag&gt;", `<c r="M116"><v>0</v>`, `<c r="T116" t="inlineStr"><is><t xml:space="preserve">=1+1`, `autoFilter ref="A1:AL116"`} {
 		if !strings.Contains(sheet, want) {
 			t.Fatal(want)
 		}
@@ -96,6 +96,8 @@ func TestResultsExport(t *testing.T) {
 	('journal','','','J2','Second',3,'[{"subject":"CS, ML","quartile":"Q2"}]','2区','{"smallCategories":[{"category":"AA","zone":"3区"},{"category":"BB","zone":"4区"}]}'),
 	('journal','','','J3','Third',8,'[{"subject":"OTHER","quartile":"Q2"}]','1区',NULL);
 	UPDATE entries SET impact_factor_review='{"edition":2026,"previous":1.5,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=2;
+	UPDATE entries SET journal_abbr='OFF',journal_abbr_source='official',journal_abbr_source_url='https://example.org/abbr' WHERE id=2;
+	UPDATE entries SET journal_abbr='T',journal_abbr_source='generated',journal_abbr_source_url='https://example.org/title' WHERE id=3;
 	INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full) VALUES
 	('journal','','','J4','Fourth'), ('conference','','','C5','Fifth');
 	INSERT INTO favorites (device_id,entry_id,tags) VALUES ('a',1,'["private-tag"]'),('b',2,'[]');
@@ -124,6 +126,18 @@ func TestResultsExport(t *testing.T) {
 	get("favorites=1", 400)
 	get("min_if=3&max_if=0", 400)
 	get("if_review=unknown", 400)
+	get("abbr_source=unknown", 400)
+	official := get("abbr_source=official", 200)
+	for _, want := range []string{"CCF 目录标注", "简称来源", "简称来源链接", ">OFF</t>", ">J2</t>", "官方用法", "https://example.org/abbr"} {
+		if !strings.Contains(official, want) {
+			t.Fatalf("missing abbreviation provenance %q", want)
+		}
+	}
+	generated := get("abbr_source=generated", 200)
+	if !strings.Contains(generated, "实词首字母生成") || strings.Contains(generated, "https://example.org/title") ||
+		strings.Contains(generated, "Second") || strings.Contains(official, "Third") {
+		t.Fatal("abbreviation filters or source links do not match their provenance")
+	}
 	get("if_review=missing&min_if=0", 400)
 	get("if_review=missing&max_if=10", 400)
 	get("cas_subject_zone=1区", 400)
@@ -133,14 +147,14 @@ func TestResultsExport(t *testing.T) {
 	combined := get("subject=CS%2C+ML&cas_subject=AA&cas_subject_zone=2区,3区", 200)
 	for _, want := range []string{"Second", "所选中科院小类", "所选小类分区", "所选 JIF 学科",
 		`<c r="AD2" t="inlineStr"><is><t xml:space="preserve">AA</t>`,
-		`<c r="AE2" t="inlineStr"><is><t xml:space="preserve">3区</t>`, `autoFilter ref="A1:AJ2"`} {
+		`<c r="AE2" t="inlineStr"><is><t xml:space="preserve">3区</t>`, `autoFilter ref="A1:AM2"`} {
 		if !strings.Contains(combined, want) {
 			t.Fatalf("missing CAS subject selection %q", want)
 		}
 	}
 	get("per_page=-1", 400)
 	missing := get("if_review=missing", 200)
-	if !strings.Contains(missing, "Fourth") || strings.Contains(missing, "Fifth") || strings.Contains(missing, "待核对") || !strings.Contains(missing, `autoFilter ref="A1:AF2"`) {
+	if !strings.Contains(missing, "Fourth") || strings.Contains(missing, "Fifth") || strings.Contains(missing, "待核对") || !strings.Contains(missing, `autoFilter ref="A1:AI2"`) {
 		t.Fatal("missing IF export must only include journals without a value")
 	}
 	verified := get("if_review=reviewed&min_if=3", 200)
@@ -155,7 +169,7 @@ func TestResultsExport(t *testing.T) {
 		t.Fatal("unverified IF export should respect a zero upper limit")
 	}
 	sheet := get("device_id=a&subject=CS%2C+ML&sort=impact_factor&order=desc&page=2&per_page=1", 200)
-	for _, want := range []string{"CS, ML", "Q1", "Q2", "AA · 3区", "BB · 4区", "A · 待核对 / B · 待核对", `autoFilter ref="A1:AH3"`, `<c r="M3"><v>0</v>`,
+	for _, want := range []string{"CS, ML", "Q1", "Q2", "AA · 3区", "BB · 4区", "A · 待核对 / B · 待核对", `autoFilter ref="A1:AK3"`, `<c r="M3"><v>0</v>`,
 		"JCR 2026", "JCR 2025", "https://example.org/annual", "2026-12-20T00:00:00Z", `<c r="AF2"><v>1.5</v>`} {
 		if !strings.Contains(sheet, want) {
 			t.Fatalf("missing %q", want)
@@ -165,7 +179,7 @@ func TestResultsExport(t *testing.T) {
 		t.Fatal("unexpected row order or filter")
 	}
 	favs := get("device_id=a&favorites=1&tag=private-tag&status=返修", 200)
-	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AF2"`) {
+	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AI2"`) {
 		t.Fatal("wrong favorites or column count")
 	}
 	for _, private := range []string{"private-note", "private-tag", "返修", "备注", "标签", "投稿状态"} {

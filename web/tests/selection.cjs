@@ -86,6 +86,7 @@ async function main() {
     await page.getByLabel('中科院小类 1区').check()
     await page.locator('[name=subject]').selectOption('CS, ML')
     await page.locator('[name=sci_type]').selectOption('SSCI')
+    await page.locator('[name=abbr_source]').selectOption('official')
     await page.locator('[name=oa]').selectOption('Hybrid')
     await page.locator('[name=min_if]').fill('3')
     await page.locator('[name=max_if]').fill('0')
@@ -102,6 +103,7 @@ async function main() {
     const fetch = page.waitForRequest(req => req.url().includes('max_if=0'))
     await button('应用筛选').click()
     const query = new URL((await fetch).url()).searchParams
+    assert.equal(query.get('abbr_source'), 'official')
     assert.equal(query.get('subject'), 'CS, ML')
     assert.equal(query.get('cas_subject'), casSubject)
     assert.equal(query.get('cas_subject_zone'), '1区,2区')
@@ -130,6 +132,7 @@ async function main() {
     const results = await download('导出结果 Excel')
     assert.equal(results.suggestedFilename(), 'ccf-results.xlsx')
     assert.equal(exportParams.get('subject'), 'CS, ML')
+    assert.equal(exportParams.get('abbr_source'), 'official')
     assert.equal(exportParams.get('cas_subject'), casSubject)
     assert.equal(exportParams.get('cas_subject_zone'), '1区,2区')
     assert.equal(exportParams.get('max_if'), '0')
@@ -140,6 +143,8 @@ async function main() {
     await page.reload()
     await page.getByText('SCIE · SSCI', { exact: true }).first().waitFor()
     assert.equal(new URL(page.url()).searchParams.get('sci_type'), 'SSCI')
+    await button('移除简称来源 · 官方用法').click()
+    assert.ok(!new URL(page.url()).searchParams.has('abbr_source'))
     await button('移除中科院小类 · 计算机：人工智能 · CS, ML · 1区、2区').click()
     for (const key of ['cas_subject', 'cas_subject_zone']) assert.ok(!new URL(page.url()).searchParams.has(key))
     await button('移除IF 发布版待核对').click()
@@ -150,12 +155,14 @@ async function main() {
     await page.getByRole('button', { name: /^高级筛选/ }).click()
     await casSelect.selectOption(casSubject)
     await review.selectOption('missing')
+    await page.locator('[name=abbr_source]').selectOption('generated')
     const missing = page.waitForRequest(req => req.url().includes('if_review=missing'))
     await button('应用筛选').click()
     const missingParams = new URL((await missing).url()).searchParams
     for (const key of ['min_if', 'max_if']) assert.ok(!missingParams.has(key))
     await button('移除暂无 IF').waitFor()
     await button('会议').click()
+    assert.ok(!new URL(page.url()).searchParams.has('abbr_source'))
     assert.ok(!new URL(page.url()).searchParams.has('cas_subject'))
     assert.ok(!new URL(page.url()).searchParams.has('if_review'))
     assert.ok(!new URL(page.url()).searchParams.has('subject'))
@@ -200,6 +207,7 @@ async function main() {
     console.log('PASS comparison across views, 2–4 limit, zero metric and differences')
     for (const i of [2, 3]) Object.assign(entries[i], {
       journal_abbr: 'SR', ambiguous_abbr: true, issn: '0000-000' + i,
+      journal_abbr_source: i === 2 ? 'community' : 'generated',
       impact_factor_review: i === 2 ? { edition: 2026, previous: 1.2, checkedAt: '2026-12-29T00:00:00Z', sourceUrl: 'https://example.org/jcr' } : undefined,
       publisher: i === 2 ? '=3+4' : 'A, "B"', note: 'private note',
       latest_cas: JSON.stringify({ bigZone: '1区', smallCategories: [
@@ -214,6 +222,8 @@ async function main() {
     await button('移除对比 SR · 0000-0002').waitFor()
     await button('开始对比').click()
     await comparison.getByText('所选学科 JCR').waitFor()
+    assert.deepEqual(await comparison.getByRole('row', { name: /CCF 目录标注/ }).getByRole('cell').allTextContents(), ['J2', 'J3'])
+    assert.deepEqual(await comparison.getByRole('row', { name: /简称来源/ }).getByRole('cell').allTextContents(), ['社区惯用', '实词首字母生成'])
     assert.deepEqual(await comparison.getByRole('row', { name: /所选小类分区/ }).getByRole('cell').allTextContents(), ['2区', '3区'])
     assert.deepEqual(await comparison.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
     assert.deepEqual(await comparison.getByRole('row', { name: /最高 JCR/ }).getByRole('cell').allTextContents(), ['Q1', 'Q1'])
@@ -228,6 +238,8 @@ async function main() {
     const text = await readFile(await csv.path(), 'utf8')
     assert.ok(text.startsWith('\uFEFF"指标","SR · 0000-0002","SR · 0000-0003"'))
     assert.ok(text.includes('"所选 JIF 学科","CS, ML","CS, ML"'))
+    assert.ok(text.includes('"CCF 目录标注","J2","J3"'))
+    assert.ok(text.includes('"简称来源","社区惯用","实词首字母生成"'))
     assert.ok(text.includes(`"所选中科院小类","${casSubject}","${casSubject}"`))
     assert.ok(text.includes('"所选小类分区","2区","3区"'))
     assert.ok(text.includes('"所选学科 JCR","Q2","Q3"'))

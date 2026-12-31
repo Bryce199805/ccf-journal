@@ -161,19 +161,36 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 	if opts.casSubject != "" {
 		row = append(row, opts.casSubject, strings.ReplaceAll(textValue(e.CASSubjectZone), ",", "、"))
 	}
+	var edition, previousEdition, checkedAt, reviewURL string
+	var previous *float64
 	if review := e.ImpactFactorReview; review != nil {
-		previousEdition := ""
+		edition = fmt.Sprintf("JCR %d", review.Edition)
+		checkedAt, reviewURL = review.CheckedAt.UTC().Format(time.RFC3339Nano), review.SourceURL
 		if review.Previous != nil {
 			previousEdition = fmt.Sprintf("JCR %d", review.Edition-1)
+			previous = review.Previous
 		}
-		return append(row, fmt.Sprintf("JCR %d", review.Edition), previousEdition, review.Previous,
-			review.CheckedAt.UTC().Format(time.RFC3339Nano), review.SourceURL)
-	}
-	edition := ""
-	if e.ImpactFactor != nil {
+	} else if e.ImpactFactor != nil {
 		edition = "待核对"
 	}
-	return append(row, edition, "", nil, "", "")
+	row = append(row, edition, previousEdition, previous, checkedAt, reviewURL)
+	var catalogAbbr, source, sourceURL string
+	if e.Type == "journal" {
+		if e.IsCCF {
+			catalogAbbr = e.CCFAbbr
+		}
+		key := textValue(e.JournalAbbrSource)
+		source = abbreviationSources[key]
+		// A title reference alone does not establish use of an acronym.
+		if source != "" && key != "generated" {
+			sourceURL = textValue(e.JournalAbbrSourceURL)
+		}
+	}
+	return append(row, catalogAbbr, source, sourceURL)
+}
+
+var abbreviationSources = map[string]string{
+	"ccf": "CCF 目录", "official": "官方用法", "community": "社区惯用", "generated": "实词首字母生成",
 }
 
 func (opts exportOptions) headers() []any {
@@ -189,7 +206,8 @@ func (opts exportOptions) headers() []any {
 	if opts.casSubject != "" {
 		headers = append(headers, "所选中科院小类", "所选小类分区")
 	}
-	return append(headers, "IF 发布版", "上版 IF 发布版", "上版 IF", "IF 核对时间", "IF 核对来源")
+	return append(headers, "IF 发布版", "上版 IF 发布版", "上版 IF", "IF 核对时间", "IF 核对来源",
+		"CCF 目录标注", "简称来源", "简称来源链接")
 }
 
 func columnName(index int) string {
@@ -229,7 +247,7 @@ func catalogWorkbook(items []model.EntryListItem, opts exportOptions) ([]byte, e
 	headers := opts.headers()
 	widths := map[string]int{"类型": 10, "全称": 60, "CCF 领域与等级": 38, "出版商": 30, "标签": 28, "备注": 56, "LetPub 链接": 42, "目录链接": 42,
 		"指标采集时间": 28, "中科院小类核对时间": 28, "中科院小类分区": 80, "新锐小类分区": 80, "所选 JIF 学科": 50,
-		"所选中科院小类": 60, "IF 核对时间": 28, "IF 核对来源": 60}
+		"所选中科院小类": 60, "IF 核对时间": 28, "IF 核对来源": 60, "简称来源链接": 60}
 	for i, name := range headers {
 		if width := widths[name.(string)]; width > 0 {
 			fmt.Fprintf(&sheet, `<col min="%d" max="%d" width="%d" customWidth="1"/>`, i+1, i+1, width)

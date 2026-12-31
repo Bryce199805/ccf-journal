@@ -14,7 +14,7 @@ import { SubmissionStatus } from './SubmissionStatus'
 import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
-import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { CCFAbbreviation, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { impactEditionLabel, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
@@ -102,6 +102,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                   <div className="flex items-center gap-1 min-w-0">
                     <button className="font-medium block max-w-full truncate text-left hover:text-primary" title={journalLabel(e)} aria-label={`查看 ${journalLabel(e)} 详情`} onClick={event => { event.stopPropagation(); onSelect(entryRef(e)) }}>{displayName}</button>
                   </div>
+                  <CCFAbbreviation entry={e} />
                   {e.ambiguous_abbr && (e.issn || e.eissn) && <div className="text-xs text-muted-foreground">{e.issn || e.eissn}</div>}
                   <CompareButton entry={e} />
                 </TableCell>

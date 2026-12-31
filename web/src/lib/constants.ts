@@ -17,6 +17,10 @@ export const LEVELS = [
   { key: 'C', label: 'C' },
 ] as const
 
+export const ABBREVIATION_SOURCES = {
+  ccf: 'CCF 目录', official: '官方用法', community: '社区惯用', generated: '实词首字母生成',
+} as const
+
 export const ZONES = [
   { key: '1区', label: '1区' },
   { key: '2区', label: '2区' },
