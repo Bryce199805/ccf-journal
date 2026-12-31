@@ -165,7 +165,11 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 		return append(row, fmt.Sprintf("JCR %d", review.Edition), previousEdition, review.Previous,
 			review.CheckedAt.UTC().Format(time.RFC3339Nano), review.SourceURL)
 	}
-	return append(row, "", "", nil, "", "")
+	edition := ""
+	if e.ImpactFactor != nil {
+		edition = "待核对"
+	}
+	return append(row, edition, "", nil, "", "")
 }
 
 func (opts exportOptions) headers() []any {

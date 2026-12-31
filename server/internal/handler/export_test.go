@@ -128,7 +128,7 @@ func TestResultsExport(t *testing.T) {
 	get("if_review=missing&max_if=10", 400)
 	get("per_page=-1", 400)
 	missing := get("if_review=missing", 200)
-	if !strings.Contains(missing, "Fourth") || strings.Contains(missing, "Fifth") || !strings.Contains(missing, `autoFilter ref="A1:AF2"`) {
+	if !strings.Contains(missing, "Fourth") || strings.Contains(missing, "Fifth") || strings.Contains(missing, "待核对") || !strings.Contains(missing, `autoFilter ref="A1:AF2"`) {
 		t.Fatal("missing IF export must only include journals without a value")
 	}
 	verified := get("if_review=reviewed&min_if=3", 200)
@@ -136,6 +136,9 @@ func TestResultsExport(t *testing.T) {
 		t.Fatal("verified IF export included a journal without an edition")
 	}
 	pending := get("if_review=unverified&max_if=0", 200)
+	if !strings.Contains(pending, `<c r="AB2" t="inlineStr"><is><t xml:space="preserve">待核对</t>`) {
+		t.Fatal("an unverified numeric IF should have an explicit edition label")
+	}
 	if !strings.Contains(pending, "First") || strings.Contains(pending, "Second") || strings.Contains(pending, "Third") {
 		t.Fatal("unverified IF export should respect a zero upper limit")
 	}

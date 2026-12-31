@@ -17,6 +17,10 @@ const entries = [
   { ...base, id: 3, ccf_abbr: 'TNNLS', ccf_full: 'IEEE Transactions on Neural Networks and Learning Systems', tags: ['神经网络', '需要精读', '投稿备选', '长期跟进', '知识蒸馏', '模型压缩'], note: '很长的中文备注。'.repeat(18) },
   { ...base, id: 4, ccf_abbr: 'AI', ccf_full: 'Artificial Intelligence', ccf_relations: JSON.stringify([{ domain: '人工智能', level: 'A' }, { domain: '交叉/综合/新兴', level: 'B' }]) },
 ]
+entries[0].impact_factor_review = { edition: 2026, checkedAt: '2026-12-01T08:00:00Z', sourceUrl: 'https://example.com/table' }
+entries[1].impact_factor = null
+entries[2].impact_factor = 0
+entries[3].impact_factor_review = { ...entries[0].impact_factor_review, sourceUrl: 'bad' }
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
@@ -53,6 +57,17 @@ async function main() {
     assert.equal(await page.getByRole('button', { name: '查看标识说明' }).count(), 0)
     assert.equal(await page.locator('header .brand-mark').count(), 0)
     const first = cards.first()
+    const labels = cards.locator('.metric-cell[data-tone=blue] dt')
+    assert.deepEqual(await labels.allTextContents(), ['IF 2026', 'IF', 'IF 待核对', 'IF 待核对'])
+    await page.getByRole('button', { name: '表格视图' }).click()
+    const editions = page.locator('tbody td[data-tone=blue]')
+    await editions.first().waitFor()
+    assert.deepEqual(await editions.locator('span').allTextContents(), ['2026', '待核对', '待核对'])
+    assert.equal(await editions.nth(1).textContent(), '-')
+    assert.match(await editions.nth(2).textContent(), /^0/)
+    await page.getByRole('button', { name: '卡片视图' }).click()
+    await first.waitFor()
+    console.log('PASS IF edition, unverified, zero and absent values across layouts')
     for (const label of ['中科院 1区', '新锐 1区', '最高 JCR Q1']) {
       const badge = first.locator('[data-card-heading]').getByText(label, { exact: true })
       await badge.waitFor()
@@ -103,10 +118,17 @@ async function main() {
     }
     // Long unbroken names and larger text must wrap without hiding the partitions.
     entries[1].ccf_abbr = 'LongJournalAbbreviation'.repeat(8)
-    await page.setViewportSize({ width: 375, height: 900 })
+    await page.setViewportSize({ width: 320, height: 900 })
     await page.reload(); await cards.first().waitFor()
     await page.addStyleTag({ content: 'html { font-size: 20px; }' })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    assert.ok(await cards.locator('.metric-cell dt').evaluateAll(labels => labels.every(label =>
+      label.scrollWidth <= label.clientWidth + 1 && label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) + 1
+    )), 'metric labels should fit a single line at 320px and 125% text')
+    assert.ok(await cards.evaluateAll(elements => elements.every(card => {
+      const values = Array.from(card.querySelectorAll('.metric-strip dd'))
+      return values.every(v => Math.abs(v.getBoundingClientRect().top - values[0].getBoundingClientRect().top) < 1)
+    })), 'metric values align even with a wrapping label')
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await cards.first().getByRole('button', { name: '查看 TPAMI 详情', exact: true }).focus()
     await page.keyboard.press('Enter')

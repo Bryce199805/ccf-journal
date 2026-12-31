@@ -12,7 +12,7 @@ import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
-import { journalIndexes, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
+import { impactEditionLabel, journalIndexes, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
 interface JournalCardProps {
@@ -26,6 +26,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
   const cas = partition?.bigZone
   const xin = parseCAS(entry.xinrui)?.bigZone
   const isTopJournal = partition?.isTop
+  const edition = impactEditionLabel(entry)
   const displayName = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
   const displayFullName = entry.ccf_full || entry.name || ''
   const displayPublisher = entry.ccf_publisher || entry.publisher || ''
@@ -90,15 +91,17 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
             </div>
           )}
         </div>
-        <dl className="metric-strip grid grid-cols-4 gap-px border-y">
+        <dl className="metric-strip grid grid-cols-[1.05fr_1.12fr_.97fr_.86fr] gap-px border-y sm:grid-cols-4">
           {[
-            ['IF', entry.impact_factor != null ? fmt(entry.impact_factor) : '—', 'blue'],
+            [edition ? `IF ${edition}` : 'IF', entry.impact_factor != null ? fmt(entry.impact_factor) : '—', 'blue'],
             ['CiteScore', entry.cite_score != null ? fmt(entry.cite_score) : '—', 'emerald'],
             ['H-index', entry.h_index ?? '—', 'violet'],
             ['文章数', entry.article_count ?? '—', 'orange'],
           ].map(([label, value, tone]) => (
-            <div key={label} data-tone={tone} className="metric-cell min-w-0 px-2 py-2.5 text-center">
-              <dt className="mb-1 text-xs text-muted-foreground">{label}</dt>
+            <div key={label} data-tone={tone} className="metric-cell flex min-w-0 flex-col justify-between px-0.5 py-2.5 text-center">
+              <dt className="mb-1 text-xs break-keep text-muted-foreground [overflow-wrap:anywhere]">
+                {label === 'CiteScore' ? <>Cite<wbr />Score</> : label}
+              </dt>
               <dd className="text-sm font-semibold tabular-nums [overflow-wrap:anywhere]">{value}</dd>
             </div>
           ))}

@@ -23,6 +23,11 @@ export function impactReview(entry: EntryListItem) {
   return { ...review, previous: previous != null && Number.isFinite(previous) && previous > 0 ? previous : null }
 }
 
+export function impactEditionLabel(entry: EntryListItem) {
+  if (entry.impact_factor == null) return ''
+  return String(impactReview(entry)?.edition ?? '待核对')
+}
+
 export function parseCAS(json: string | null): CASPartition | null {
   if (!json) return null
   try {

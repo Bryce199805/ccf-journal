@@ -15,7 +15,7 @@ import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
-import { journalLabel, latestCAS, parseCAS } from '@/lib/journal'
+import { impactEditionLabel, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
 function TableActions({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
@@ -86,6 +86,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
             const cas = partition?.bigZone
             const xin = parseCAS(e.xinrui)?.bigZone
             const top = partition?.isTop
+            const edition = impactEditionLabel(e)
             const displayName = e.journal_abbr || e.ccf_abbr || e.name || '未命名期刊'
             const displayFullName = e.ccf_full || e.name || ''
             return (
@@ -113,7 +114,10 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                   {e.subject_quartile && <div className="mb-1 text-xs font-medium text-foreground">所选学科 {e.subject_quartile}</div>}
                   {e.wos_zone ? <ZoneBadge zone={`JCR${e.wos_zone}`} variant="jcr" /> : wosStatusLabel(e.wos_status) || '-'}
                 </TableCell>
-                <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.impact_factor != null ? fmt(e.impact_factor) : '-'}</TableCell>
+                <TableCell data-tone="blue" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">
+                  {e.impact_factor != null ? fmt(e.impact_factor) : '-'}
+                  {edition && <span className="block text-xs font-normal text-muted-foreground" title={`IF 发布版 ${edition}`}>{edition}</span>}
+                </TableCell>
                 <TableCell data-tone="emerald" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.cite_score != null ? fmt(e.cite_score) : '-'}</TableCell>
                 <TableCell data-tone="violet" className="metric-value text-center font-semibold tabular-nums whitespace-normal [overflow-wrap:anywhere]">{e.h_index ?? '-'}</TableCell>
                 <TableCell className="text-center">
