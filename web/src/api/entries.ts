@@ -19,7 +19,8 @@ export function entryParams(f: FilterState, deviceId: string) {
     device_id: deviceId,
     favorites: f.favOnly ? '1' : undefined,
     top: f.topOnly ? '1' : undefined,
-    status: f.favOnly && f.type === 'journal' ? f.status || undefined : undefined,
+    status: f.type === 'journal' ? f.status || undefined : undefined,
+    has_note: f.hasNote ? '1' : undefined,
     tag: f.favOnly ? f.tag || undefined : undefined,
   }
 }
@@ -29,7 +30,8 @@ export function fetchEntries(params: ReturnType<typeof entryParams>, signal?: Ab
 }
 
 export function downloadResults(filter: FilterState, deviceId: string) {
-  const params = entryParams(filter, filter.favOnly ? deviceId : '')
+  const personal = filter.favOnly || filter.hasNote || filter.status
+  const params = entryParams(filter, personal ? deviceId : '')
   return downloadWorkbook('/entries/export', { ...params, page: undefined, per_page: undefined }, 'ccf-results.xlsx')
 }
 

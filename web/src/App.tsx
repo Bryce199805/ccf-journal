@@ -97,7 +97,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
         favCount={favCount}
         isAuthenticated={isAuthenticated}
         username={user?.username ?? null}
-        onToggleFav={() => updateFilter({ favOnly: !filter.favOnly, status: '', tag: '', page: 1 })}
+        onToggleFav={() => updateFilter({ favOnly: !filter.favOnly, tag: '', page: 1 })}
         onToggleLayout={layout => updateFilter({ layout })}
         onLoginClick={() => setAuthOpen(true)}
         onLogout={logout}

@@ -99,7 +99,7 @@ func escapeLike(s string) string {
 	return s
 }
 
-var ErrFavoriteOwnerRequired = errors.New("device_id or auth required")
+var ErrOwnerRequired = errors.New("device_id or auth required")
 
 // Include legacy primary memberships and all catalog relations. Filtering and
 // statistics use the same pairs so a level must match within its own domain.
@@ -112,13 +112,13 @@ const memberships = `WITH memberships(entry_id, domain, level) AS (
 ) `
 
 func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, error) {
-	if q.Favorites && q.UserID == nil && q.DeviceID == "" {
-		return nil, 0, ErrFavoriteOwnerRequired
+	if q.RequiresOwner() && q.UserID == nil && q.DeviceID == "" {
+		return nil, 0, ErrOwnerRequired
 	}
 	var conditions []string
 	var args []interface{}
-	// Archived rows remain addressable for existing favorites and notes.
-	if !q.Favorites {
+	// Archived entries remain accessible through their owner's personal records.
+	if !q.RequiresOwner() {
 		conditions = append(conditions, "e.catalog_source NOT IN ('historical_ccf','historical_non_ccf')")
 	}
 
@@ -164,7 +164,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 		args = append(args, search.args...)
 	}
 
-	// Unique partial indexes guarantee at most one favorite and note for this owner.
+	// Each personal table has at most one row per owner and entry.
 	personal := ", '[]', '', 0, ''"
 	var joins string
 	var owner any
@@ -178,12 +178,18 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 			" LEFT JOIN notes n ON n.entry_id=e.id AND " + ownerPredicate("n", q.UserID) +
 			" LEFT JOIN submissions s ON s.entry_id=e.id AND " + ownerPredicate("s", q.UserID) + " "
 	}
-	if q.Favorites {
-		conditions = append(conditions, "f.id IS NOT NULL")
-		if q.Status != "" {
+	if q.HasNote {
+		conditions = append(conditions, "n.content <> ''")
+	}
+	if q.Status != "" {
+		conditions = append(conditions, "e.type='journal' AND s.entry_id IS NOT NULL")
+		if q.Status != "any" {
 			conditions = append(conditions, "s.status=?")
 			args = append(args, q.Status)
 		}
+	}
+	if q.Favorites {
+		conditions = append(conditions, "f.id IS NOT NULL")
 		if q.Tag != "" {
 			conditions = append(conditions, "EXISTS (SELECT 1 FROM json_each(f.tags) tag WHERE tag.value = ?)")
 			args = append(args, q.Tag)
@@ -205,7 +211,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	if q.PerPage != -1 {
 		countArgs := args
 		countJoins := ""
-		if q.Favorites {
+		if q.RequiresOwner() {
 			countJoins = joins
 			countArgs = append([]any{owner, owner, owner}, args...)
 		}

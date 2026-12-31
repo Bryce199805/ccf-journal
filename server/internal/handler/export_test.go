@@ -101,8 +101,8 @@ func TestResultsExport(t *testing.T) {
 	INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full) VALUES
 	('journal','','','J4','Fourth'), ('conference','','','C5','Fifth');
 	INSERT INTO favorites (device_id,entry_id,tags) VALUES ('a',1,'["private-tag"]'),('b',2,'[]');
-	INSERT INTO notes(device_id,entry_id,content) VALUES ('a',1,'private-note');
-	INSERT INTO submissions(device_id,entry_id,status) VALUES ('a',1,'返修');`)
+	INSERT INTO notes(device_id,entry_id,content) VALUES ('a',1,'private-note'),('a',3,'private-note'),('b',2,'other-note');
+	INSERT INTO submissions(device_id,entry_id,status) VALUES ('a',1,'返修'),('a',3,'审稿中'),('b',2,'审稿中');`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +124,10 @@ func TestResultsExport(t *testing.T) {
 		return workbookSheet(t, w.Body.Bytes())
 	}
 	get("favorites=1", 400)
+	get("status=any", 400)
+	get("status=已投稿", 400)
+	get("has_note=1", 400)
+	get("device_id=a&status=unknown", 400)
 	get("min_if=3&max_if=0", 400)
 	get("if_review=unknown", 400)
 	get("abbr_source=unknown", 400)
@@ -182,8 +186,21 @@ func TestResultsExport(t *testing.T) {
 	if !strings.Contains(favs, "First") || strings.Contains(favs, "Second") || !strings.Contains(favs, `autoFilter ref="A1:AI2"`) {
 		t.Fatal("wrong favorites or column count")
 	}
-	for _, private := range []string{"private-note", "private-tag", "返修", "备注", "标签", "投稿状态"} {
-		if strings.Contains(favs, private) || strings.Contains(sheet, private) {
+	tracked := get("device_id=a&status=any&per_page=1&page=2", 200)
+	notes := get("device_id=a&has_note=1", 200)
+	review := get("device_id=a&status=审稿中&has_note=1", 200)
+	for _, result := range []string{tracked, notes} {
+		if !strings.Contains(result, "Third") || strings.Contains(result, "Second") || strings.Contains(result, "Fourth") ||
+			!strings.Contains(result, "First") || !strings.Contains(result, `autoFilter ref="A1:AI3"`) {
+			t.Fatal("personal filters did not select the owner's rows")
+		}
+	}
+	if !strings.Contains(review, "Third") || !strings.Contains(review, `autoFilter ref="A1:AI2"`) {
+		t.Fatal("combined personal filters did not match the unfavorited journal")
+	}
+	sheets := strings.Join([]string{favs, sheet, tracked, notes, review}, "\n")
+	for _, private := range []string{"private-note", "other-note", "private-tag", "返修", "审稿中", "备注", "标签", "投稿状态"} {
+		if strings.Contains(sheets, private) {
 			t.Fatalf("leaked %q", private)
 		}
 	}

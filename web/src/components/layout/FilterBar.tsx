@@ -29,6 +29,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
   const { data: tags } = useTags(deviceId, filter.favOnly)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const activeFilterCount = filter.domains.length + filter.levels.length + filter.casZones.length + filter.wosZones.length + Number(filter.topOnly)
+    + (filter.favOnly ? 0 : Number(filter.hasNote) + Number(Boolean(filter.status)))
 
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const advanced = advancedLabels(filter.advanced)
@@ -44,9 +45,23 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
     ...filter.wosZones.map(value => ({ label: `JCR ${value}`, clear: () => onFilterChange({ wosZones: filter.wosZones.filter(d => d !== value), page: 1 }) })),
     ...(filter.topOnly ? [{ label: '中科院 TOP', clear: () => onFilterChange({ topOnly: false, page: 1 }) }] : []),
     ...(filter.catalog !== 'all' ? [{ label: filter.catalog === 'ccf' ? 'CCF 目录' : 'Non-CCF 目录', clear: () => onFilterChange({ catalog: 'all', page: 1 }) }] : []),
-    ...(filter.status ? [{ label: filter.status, clear: () => onFilterChange({ status: '', page: 1 }) }] : []),
+    ...(filter.status ? [{ label: filter.status === 'any' ? '有投稿记录' : filter.status, clear: () => onFilterChange({ status: '', page: 1 }) }] : []),
+    ...(filter.hasNote ? [{ label: '有备注', clear: () => onFilterChange({ hasNote: false, page: 1 }) }] : []),
     ...(filter.tag && filter.favOnly ? [{ label: `标签：${filter.tag}`, clear: () => onFilterChange({ tag: '', page: 1 }) }] : []),
   ]
+
+  const personalFilters = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="text-xs font-semibold text-muted-foreground">个人</span>
+      {isJournal && <select aria-label="筛选投稿状态" className="min-h-11 rounded-md border bg-background px-2 text-xs sm:min-h-8"
+        value={filter.status} onChange={e => onFilterChange({ status: e.target.value, page: 1 })}>
+        <option value="">投稿状态不限</option>
+        <option value="any">有投稿记录</option>
+        {SUBMISSION_STATUSES.map(status => <option key={status}>{status}</option>)}
+      </select>}
+      <FilterChip label="有备注" active={filter.hasNote} onClick={() => onFilterChange({ hasNote: !filter.hasNote, page: 1 })} />
+    </div>
+  )
 
   return (
     <div className="filter-surface border-b">
@@ -201,6 +216,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
                 ))}
               </div>
             )}
+            {!filter.favOnly && personalFilters}
           </div>
         </div>
 
@@ -278,11 +294,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
         {/* Tag filter - only in favOnly mode */}
         {filter.favOnly && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {isJournal && <select aria-label="筛选投稿状态" className="mr-2 min-h-11 rounded-md border bg-background px-2 text-xs sm:min-h-9"
-              value={filter.status} onChange={e => onFilterChange({ status: e.target.value, page: 1 })}>
-              <option value="">全部投稿状态</option>
-              {SUBMISSION_STATUSES.map(status => <option key={status}>{status}</option>)}
-            </select>}
+            {personalFilters}
             <span className="text-xs text-muted-foreground font-semibold tracking-wider uppercase shrink-0">标签</span>
             {tags?.map(tag => (
                 <FilterChip

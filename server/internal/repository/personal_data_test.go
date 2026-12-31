@@ -178,6 +178,58 @@ func TestSubmissionScopeAndMerge(t *testing.T) {
 	check(&owner, 0)
 }
 
+func TestPersonalFiltersOutsideFavorites(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = dbpkg.Migrate(db, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,is_ccf,catalog_source) VALUES
+		('journal','','','A','active',1,'ccf'), ('journal','','','B','old',0,'historical_ccf'),
+		('journal','','','C','other',0,'historical_non_ccf'), ('conference','','','D','conf',1,'ccf');
+		INSERT INTO users(username,password_hash) VALUES ('owner','hash');
+		INSERT INTO favorites(device_id,entry_id) VALUES ('user:1',1);
+		INSERT INTO submissions(device_id,user_id,entry_id,status) VALUES
+			('user:1',NULL,1,'返修'), ('user:1',NULL,2,'已投稿'), ('user:1',1,3,'已投稿');
+		INSERT INTO notes(device_id,user_id,entry_id,content) VALUES
+			('user:1',NULL,1,''), ('user:1',NULL,2,'guest'), ('user:1',NULL,4,'conf'), ('user:1',1,3,'account')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	owner := 1
+	check := func(q model.ListQuery, total int64, wantID int) {
+		t.Helper()
+		q.DeviceID, q.PerPage, q.Sort, q.Order = "user:1", 1, "name", "asc"
+		if q.Page == 0 {
+			q.Page = 1
+		}
+		items, n, err := repo.List(&q)
+		if err != nil || n != total || (wantID == 0 && len(items) != 0) || (wantID != 0 && (len(items) != 1 || items[0].ID != wantID)) {
+			t.Fatalf("filter %+v: total=%d items=%+v err=%v", q, n, items, err)
+		}
+	}
+	check(model.ListQuery{Type: "journal"}, 1, 1)
+	check(model.ListQuery{Status: "any"}, 2, 1)
+	check(model.ListQuery{Status: "any", Page: 2}, 2, 2)
+	check(model.ListQuery{Status: "any", Favorites: true}, 1, 1)
+	check(model.ListQuery{Status: "已投稿", Favorites: true}, 0, 0)
+	check(model.ListQuery{Status: "已投稿", HasNote: true}, 1, 2)
+	check(model.ListQuery{Status: "返修", HasNote: true}, 0, 0)
+	check(model.ListQuery{HasNote: true}, 2, 2)
+	check(model.ListQuery{HasNote: true, Type: "conference"}, 1, 4)
+	check(model.ListQuery{HasNote: true, Catalog: "non_ccf"}, 0, 0)
+	check(model.ListQuery{HasNote: true, Status: "any", UserID: &owner}, 1, 3)
+	check(model.ListQuery{Status: "返修", UserID: &owner}, 0, 0)
+}
+
 func TestUnfavoritePreservesSubmissionAndChecksTags(t *testing.T) {
 	db, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
 	if err != nil {

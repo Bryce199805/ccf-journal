@@ -13,6 +13,7 @@ import (
 
 	"ccf-directory/internal/middleware"
 	"ccf-directory/internal/model"
+	"ccf-directory/internal/repository"
 
 	"github.com/gin-gonic/gin"
 )
@@ -27,8 +28,8 @@ func (h *Handler) ExportResults(c *gin.Context) {
 	if q == nil {
 		return
 	}
-	// Only a favorites filter needs the owner's data to select the rows.
-	if !q.Favorites {
+	// Personal filters can select rows without including private columns.
+	if !q.RequiresOwner() {
 		q.UserID, q.DeviceID = nil, ""
 	}
 	h.exportEntries(c, q, exportOptions{subject: strings.TrimSpace(q.Subject), casSubject: q.CASSubject})
@@ -41,12 +42,12 @@ type exportOptions struct {
 }
 
 func (h *Handler) exportEntries(c *gin.Context, q *model.ListQuery, opts exportOptions) {
-	if q.Favorites && q.UserID == nil && q.DeviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
-		return
-	}
 	q.Page, q.PerPage = 1, -1
 	items, _, err := h.entryRepo.List(q)
+	if err == repository.ErrOwnerRequired {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
 	if err != nil {
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return

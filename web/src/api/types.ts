@@ -172,6 +172,7 @@ export interface FilterState {
   perPage: number
   status: string
   favOnly: boolean
+  hasNote: boolean
   topOnly: boolean
   tag: string
   layout: 'card' | 'table'

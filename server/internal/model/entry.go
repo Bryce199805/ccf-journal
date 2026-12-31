@@ -198,7 +198,7 @@ type UpdateFavoriteTagsRequest struct {
 // ListQuery represents query parameters for listing entries
 type ListQuery struct {
 	AbbrSource     string   `form:"abbr_source" binding:"omitempty,oneof=ccf official community generated"`
-	Status         string   `form:"status" binding:"omitempty,oneof=待投稿 已投稿 审稿中 返修 录用 拒稿"`
+	Status         string   `form:"status" binding:"omitempty,oneof=any 待投稿 已投稿 审稿中 返修 录用 拒稿"`
 	SCIType        string   `form:"sci_type" binding:"omitempty,oneof=SCIE SSCI AHCI ESCI"`
 	OA             string   `form:"oa" binding:"omitempty,oneof=Yes No Hybrid"`
 	XinruiZone     string   `form:"xinrui_zone" binding:"omitempty,oneof=1区 2区 3区 4区"`
@@ -226,10 +226,16 @@ type ListQuery struct {
 	PerPage        int      `form:"per_page" binding:"min=1,max=100"`
 	DeviceID       string   `form:"device_id"`
 	Favorites      bool     `form:"favorites"`
+	HasNote        bool     `form:"has_note"`
 	Top            bool     `form:"top"`
 	Tag            string   `form:"tag"`
 	Catalog        string   `form:"catalog" binding:"omitempty,oneof=ccf non_ccf"`
 	UserID         *int     `form:"-"` // injected from JWT, not from query params
+}
+
+// RequiresOwner reports whether selecting rows depends on personal records.
+func (q *ListQuery) RequiresOwner() bool {
+	return q.Favorites || q.HasNote || q.Status != ""
 }
 
 // Domains returns the list of domains (comma-separated)

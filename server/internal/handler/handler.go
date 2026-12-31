@@ -89,7 +89,7 @@ func (h *Handler) ListEntries(c *gin.Context) {
 		return
 	}
 	items, total, err := h.entryRepo.List(q)
-	if err == repository.ErrFavoriteOwnerRequired {
+	if err == repository.ErrOwnerRequired {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}

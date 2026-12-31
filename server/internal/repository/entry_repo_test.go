@@ -93,8 +93,10 @@ func TestDomainAndLevelMustMatchSameRelation(t *testing.T) {
 		t.Fatal(err)
 	}
 	repo := NewEntryRepo(database)
-	if _, _, err := repo.List(&model.ListQuery{Favorites: true}); err != ErrFavoriteOwnerRequired {
-		t.Fatalf("unexpected ownerless favorites result: %v", err)
+	for _, q := range []model.ListQuery{{Favorites: true}, {Status: "any"}, {Status: "审稿中"}, {HasNote: true}} {
+		if _, _, err := repo.List(&q); err != ErrOwnerRequired {
+			t.Fatalf("unexpected ownerless filter result: %v", err)
+		}
 	}
 	for _, testcase := range []struct {
 		domain, level string
