@@ -10,7 +10,7 @@ import { RequestError } from '@/components/shared/RequestError'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { downloadBlob } from '@/lib/download'
-import { ccfRelations } from '@/lib/ccf'
+import { catalogLabel, ccfRelations, isHistorical } from '@/lib/ccf'
 import { ABBREVIATION_SOURCES } from '@/lib/constants'
 import { acceptance, casSubjectZones, casYear, formatDataDate, impactReview, journalIndexes, journalLabel, latestCAS, oaLabel, parseCAS, subjectQuartiles } from '@/lib/journal'
 import { wosStatusLabel } from '@/lib/wos'
@@ -24,7 +24,7 @@ function metrics(entry: Entry, subject?: string, casSubject?: string) {
     '全称': entry.ccf_full || entry.name,
     'CCF 目录标注': entry.is_ccf ? entry.ccf_abbr : null,
     '简称来源': entry.journal_abbr_source ? ABBREVIATION_SOURCES[entry.journal_abbr_source] : null,
-    'CCF': entry.is_ccf ? ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') : 'Non-CCF',
+    'CCF': ccfRelations(entry).map(r => r.domain + ' ' + r.level).join('、') || catalogLabel(entry),
     '中科院大类': cas?.bigZone && [cas.bigZone, cas.isTop && 'TOP', casYear(entry)].filter(Boolean).join(' · '),
     '所选小类分区': casSubjectZones(entry, casSubject),
     '新锐': xinrui?.bigZone && [xinrui.bigZone, xinrui.year].filter(Boolean).join(' · '),
@@ -97,8 +97,12 @@ export default function CompareDialog({ choices, deviceId, historyKey, subject, 
   const ready = !loading && !mismatched && !failures.length
   const columns = entries.map(entry => metrics(entry, subject, casSubject))
   const labels = Object.keys(columns[0] ?? {}) as (keyof ReturnType<typeof metrics>)[]
-  const names = entries.map(e => journalLabel(e, entries.some(other => other.id !== e.id &&
-    journalLabel(other, false).toUpperCase() === journalLabel(e, false).toUpperCase())))
+  const names = entries.map(entry => {
+    const duplicate = entries.some(other => other.id !== entry.id &&
+      journalLabel(other, false).toUpperCase() === journalLabel(entry, false).toUpperCase())
+    const name = journalLabel(entry, duplicate)
+    return isHistorical(entry) ? name + ' · 历史条目' : name
+  })
   const rows = labels.flatMap(label => {
     const values = columns.map(col => col[label] === '' ? null : col[label] ?? null)
     const differs = new Set(values).size > 1

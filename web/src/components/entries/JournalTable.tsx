@@ -15,6 +15,7 @@ import { FavoriteStar } from './FavoriteStar'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFAbbreviation, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { catalogLabel } from '@/lib/ccf'
 import { impactEditionLabel, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
 
@@ -96,7 +97,7 @@ export function JournalTable({ entries, deviceId, onSelect }: JournalTableProps)
                 onClick={() => onSelect(entryRef(e))}
               >
                 <TableCell className="text-center">
-                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{e.catalog_source?.startsWith('historical_') ? '历史条目' : 'Non-CCF'}</Badge>}
+                  {e.is_ccf ? <CCFGrade entry={e} /> : <Badge variant="outline" className="text-[9px] px-1">{catalogLabel(e)}</Badge>}
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 min-w-0">

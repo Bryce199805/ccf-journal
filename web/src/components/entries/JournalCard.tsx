@@ -11,6 +11,7 @@ import { TagBadge } from '@/components/tags/TagBadge'
 import { fmt } from '@/lib/utils'
 import { wosExplanation, wosStatusLabel } from '@/lib/wos'
 import { CCFAbbreviation, CCFGrade, CCFRelations } from '@/components/shared/CCFRelations'
+import { catalogLabel } from '@/lib/ccf'
 import { PencilLine, ArrowUpRight } from 'lucide-react'
 import { impactEditionLabel, journalIndexes, journalLabel, latestCAS, parseCAS } from '@/lib/journal'
 import type { EntryListItem } from '@/api/types'
@@ -65,7 +66,7 @@ export function JournalCard({ entry, deviceId, onClick }: JournalCardProps) {
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <div data-card-classification className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
               {entry.is_ccf ? <><CCFGrade entry={entry} /><CCFRelations entry={entry} compact /></> : (
-                <Badge variant="outline" className="rounded-sm px-2 text-xs">{entry.catalog_source?.startsWith('historical_') ? '历史条目' : 'Non-CCF'}</Badge>
+                <Badge variant="outline" className="rounded-sm px-2 text-xs">{catalogLabel(entry)}</Badge>
               )}
             </div>
             {(entry.is_favorite || entry.submission_status) && <SubmissionStatus entry={entry} deviceId={deviceId} />}

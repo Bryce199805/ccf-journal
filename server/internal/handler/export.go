@@ -133,6 +133,8 @@ func (opts exportOptions) fields(e model.EntryListItem) []any {
 		if len(domains) == 0 {
 			domains = append(domains, strings.TrimSpace(e.CCFDomain+" "+e.CCFLevel))
 		}
+	} else if strings.HasPrefix(e.CatalogSource, "historical_") {
+		domains = append(domains, "历史条目")
 	} else {
 		domains = append(domains, "Non-CCF")
 	}

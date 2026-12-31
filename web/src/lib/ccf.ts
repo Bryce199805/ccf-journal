@@ -5,6 +5,15 @@ export interface CCFRelation {
   level: string
 }
 
+export function isHistorical(entry: EntryListItem) {
+  return entry.catalog_source?.startsWith('historical_') ?? false
+}
+
+export function catalogLabel(entry: EntryListItem) {
+  if (isHistorical(entry)) return '历史条目'
+  return entry.is_ccf ? 'CCF' : 'Non-CCF'
+}
+
 export function ccfRelations(entry: EntryListItem): CCFRelation[] {
   if (!entry.is_ccf) return []
   let parsed: unknown

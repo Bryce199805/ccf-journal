@@ -18,6 +18,21 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+func TestHistoricalExportLabel(t *testing.T) {
+	for _, source := range []string{"historical_ccf", "historical_non_ccf", "non_ccf"} {
+		want := "历史条目"
+		if source == "non_ccf" {
+			want = "Non-CCF"
+		}
+		for _, personal := range []bool{false, true} {
+			row := exportOptions{personal: personal}.fields(model.EntryListItem{Type: "journal", CatalogSource: source})
+			if row[3] != want {
+				t.Errorf("source %q exported as %v", source, row[3])
+			}
+		}
+	}
+}
+
 func TestAbbreviationColumnAndSource(t *testing.T) {
 	abbr, source, link := "FSI Digital Investigation", "official", "https://user:secret@example.org/source"
 	item := model.EntryListItem{Type: "journal", JournalAbbr: &abbr, JournalAbbrSource: &source, JournalAbbrSourceURL: &link}
