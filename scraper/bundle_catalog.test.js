@@ -100,3 +100,42 @@ test('identity matching ignores order and refuses namesakes, changed IDs and amb
   assert.equal(compare([journal], [journal, withID]).removed, 1);
   assert.equal(compare(data.journals, [...data.journals].reverse()).changed, 0);
 });
+
+test('first and unchanged previews distinguish generated titles and shared abbreviations from identity errors', () => {
+  const journals = [
+    { journalid: '1868', isCCF: false, journalAbbr: 'CC', journalAbbrSource: 'generated',
+      name: require('./journal_abbr_overrides.json')['1868'].full, issn: '1386-7857' },
+    { isCCF: true, journalAbbr: 'cc', journalAbbrSource: 'ccf', ccfFull: 'Computer Communications',
+      ccfAbbr: 'cc', issn: '0140-3664', journalAbbrSourceUrl: 'https://example.org/catalog' },
+  ];
+  const bundle = buildBundle({ ...data, journals });
+  for (const previous of [null, bundle]) {
+    const { summary, review } = catalogChanges(previous, bundle);
+    assert.deepEqual(summary.abbreviationSources, { ccf: 1, official: 0, community: 0, generated: 1 });
+    assert.equal(summary.sharedAbbreviations, 1);
+    assert.equal(summary.identityIssues, 0);
+    assert.deepEqual(review.shared[0].map(row => row.issn), ['1386-7857', '0140-3664']);
+    assert.equal(review.generated[0].fromTitle, 'Cluster Computing');
+  }
+});
+
+test('local review flags duplicate serials, changed rule identities and invalid abbreviation sources', () => {
+  const old = { isCCF: true, journalid: '3417', ccfFull: 'IEEE Transactions on Robotics', journalAbbr: 'T-RO',
+    journalAbbrSource: 'official', journalAbbrSourceUrl: 'https://example.org/robotics', issn: '1552-3098' };
+  const bundle = journals => buildBundle({ ...data, journals });
+  const report = catalogChanges(bundle([old]), bundle([
+    { ...old, ccfFull: 'Another Title', journalAbbr: 'AT', journalAbbrSource: 'generated', issn: '1530-9312', eissn: '1530-9312' },
+    { ...old, journalid: '1234567', journalAbbrSourceUrl: 'https://user:secret@example.org/unsafe' },
+    { isCCF: true, journalAbbr: '', journalAbbrSource: 'unverified', eissn: 'bad', previousISSNs: ['1552-3098'] },
+  ]));
+  assert.equal(report.summary.identityIssues, 8);
+  assert.deepEqual(report.review.issues.map(row => row.code).sort(), [
+    'abbreviation_id_changed', 'abbreviation_title_changed', 'invalid_abbreviation_link', 'invalid_serial',
+    'missing_abbreviation', 'repeated_serial', 'repeated_serial', 'unknown_abbreviation_source',
+  ]);
+  assert.equal(report.changed[0].previousISSN, '1552-3098');
+  assert.equal(report.changed[0].previousEISSN, null);
+  assert.equal(report.changed[0].previousSource, 'official');
+  assert.equal(report.changed[0].source, 'generated');
+  assert.doesNotMatch(JSON.stringify(report), /secret/);
+});

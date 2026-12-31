@@ -144,6 +144,8 @@ npm --prefix scraper run bundle:data
 
 预览结果保存在本机 `scraper/output/catalog-preview.json`。对照基准是本地已有的 `catalog.json`，首次打包时只统计覆盖情况。请特别查看 `removed` 中退出的期刊和 `changed` 中标有 `lost` 的期刊。即使总数相同，也会列出失去 IF 核对记录、小类区号、刊号或简称来源等信息的条目。`losses.casPairs` 按学科与区号的对应行数统计，其他覆盖项按期刊数统计。
 
+预览报告中的 `review` 每次都会重新检查当前期刊，包括首次打包和内容未变时。查看 `review.issues` 可定位刊号重复、校验位不符、简称规则与刊名或 ID 不符、来源链接缺失或格式异常的条目。`review.generated` 列出用于生成简称的刊名，`review.shared` 按相同简称分组并附刊号。多刊共用简称不会被判为数据错误。链接检查在本地完成，网页内容仍需人工核对。
+
 打包内容有变化时，差异写入 `scraper/output/catalog-changes.json`，通过格式、计数和摘要检查的旧包保存在 `scraper/output/catalog.previous.json`。内容相同会保留原包的生成时间和已有备份。上述文件仅供本地检查，服务器上的上一版由更新脚本单独保存。
 
 ### 首次部署或首次切换到单文件更新

@@ -1,20 +1,12 @@
 // Review a single field against two sources. A public page is never a
 // replacement snapshot for a journal that already has metrics.
-const { normalizeName, validISSN } = require('./identity');
+const { normalizeName, validISSN, validSourceURL } = require('./identity');
 const { journalFields } = require('./journal_fields');
 const { detailUrl } = require('./partition_evidence');
 const { snapshotDigest } = require('./snapshot_digest');
 
 function positive(value) {
   return typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value)) && Number(value) > 0;
-}
-
-function publicUrl(value) {
-  if (typeof value !== 'string') return false;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && !url.username && !url.password;
-  } catch { return false; }
 }
 
 function sameTitle(row, name) {
@@ -80,7 +72,7 @@ function initialMetrics(row, page, ranking) {
   if (row.wosStatus !== 'source_missing' || row.lastScrapedAt || row.fetchedAt || row.impactFactor != null ||
       row.metricsAudit || row.jif?.length || !row.isCCF || !validISSN(row.issn) || !validISSN(row.eissn) ||
       row.issn !== page.issn || row.eissn !== page.eissn ||
-      !Array.isArray(ranking?.sources) || !ranking.sources.every(publicUrl) ||
+      !Array.isArray(ranking?.sources) || !ranking.sources.every(validSourceURL) ||
       new Set(ranking.sources.map(url => new URL(url).hostname)).size < 2 ||
       !Array.isArray(ranking.rows) || !ranking.rows.length ||
       !ranking.rows.every(item => validRank(item, page.sciType)) ||
@@ -100,7 +92,7 @@ function initialMetrics(row, page, ranking) {
 function reviewedJournal(row, record, corrections) {
   const { page, annual, checkedAt, serialLink, ranking } = record;
   if (!verifyPage(row, page, checkedAt, corrections) || !matchesAnnualTitle(row, annual, corrections) ||
-      !verifySerial(row, annual.serial, serialLink) || !publicUrl(annual.sourceUrl) ||
+      !verifySerial(row, annual.serial, serialLink) || !validSourceURL(annual.sourceUrl) ||
       !Number.isInteger(annual.edition) || annual.edition < 2000 || annual.edition > new Date(checkedAt).getUTCFullYear() ||
       !positive(annual.impactFactor) || !positive(page.impactFactor) || Number(page.impactFactor) !== Number(annual.impactFactor) ||
       ((row.metricsAudit || row.detailAccessMode === 'authenticated') && Number(row.impactFactor) !== Number(page.impactFactor)) ||

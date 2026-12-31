@@ -1,5 +1,6 @@
 const { isDeepStrictEqual } = require('node:util');
-const { normalizeISSN } = require('./identity');
+const { normalizeISSN, validISSN, validSourceURL } = require('./identity');
+const { abbreviationContext } = require('./journal_abbreviations');
 const { getLatestCASPartition } = require('./catalog_policy');
 
 // Compare only the public catalog. A stable total can hide a loss of
@@ -47,14 +48,58 @@ function uniqueSerials(rows) {
   return index;
 }
 
+// Review the final public rows even on first publication or a repeated preview.
+// A shared abbreviation is a useful lookup group, not an identity conflict.
+function reviewIdentities(rows) {
+  const sources = { ccf: 0, official: 0, community: 0, generated: 0 };
+  const generated = [], issues = [];
+  const abbreviations = new Map();
+  const seenSerials = new Map();
+  for (const row of rows) {
+    const item = reference(row);
+    const issue = (code, details = {}) => issues.push({ code, ...item, ...details });
+    for (const serial of [row.issn, row.eissn, ...(row.previousISSNs || [])].filter(Boolean)) {
+      if (!validISSN(serial)) issue('invalid_serial', { serial });
+      const previous = seenSerials.get(serial);
+      if (previous) issue('repeated_serial', { serial, previous });
+      else seenSerials.set(serial, item);
+    }
+    const { title, rule, matches, titleID } = abbreviationContext(row);
+    if (rule && !matches) issue('abbreviation_title_changed', { expectedTitle: rule.full });
+    if (titleID && row.journalid && titleID !== row.journalid) {
+      issue('abbreviation_id_changed', { expectedID: titleID });
+    }
+    const source = row.journalAbbrSource;
+    if (!Object.hasOwn(sources, source)) issue('unknown_abbreviation_source');
+    else {
+      sources[source]++;
+      if (source === 'generated') {
+        generated.push({ ...item, fromTitle: (matches && rule.shortTitle) || title });
+      } else if (!validSourceURL(row.journalAbbrSourceUrl)) {
+        issue('invalid_abbreviation_link', { source });
+      }
+    }
+    const key = row.journalAbbr?.trim().toUpperCase();
+    if (!key) issue('missing_abbreviation');
+    else {
+      if (!abbreviations.has(key)) abbreviations.set(key, []);
+      abbreviations.get(key).push({ ...item, source });
+    }
+  }
+  const shared = [...abbreviations.values()].filter(group => group.length > 1);
+  return { sources, generated, shared, issues };
+}
+
 function catalogChanges(before, after) {
+  const review = reviewIdentities(after.payload.journals);
   const summary = {
     previous: before?.sha256 ?? null, sha256: after.sha256,
     previousCoverage: before ? coverage(before.payload.journals) : null,
     coverage: coverage(after.payload.journals),
+    abbreviationSources: review.sources, sharedAbbreviations: review.shared.length, identityIssues: review.issues.length,
     added: 0, removed: 0, changed: 0, losses: {},
   };
-  const report = { summary, added: [], removed: [], changed: [] };
+  const report = { summary, review, added: [], removed: [], changed: [] };
   if (!before || before.sha256 === after.sha256) return report;
 
   // Never pair different LetPub IDs just because their titles or abbreviations
@@ -88,6 +133,9 @@ function catalogChanges(before, after) {
     }
     report.changed.push({ ...reference(row), fields, lost,
       ...(fields.includes('journalAbbr') && { previousAbbr: old.journalAbbr }),
+      ...(fields.includes('journalAbbrSource') && { previousSource: old.journalAbbrSource, source: row.journalAbbrSource }),
+      ...(fields.includes('issn') && { previousISSN: old.issn || null }),
+      ...(fields.includes('eissn') && { previousEISSN: old.eissn || null }),
       ...(fields.includes('impactFactor') && { oldImpactFactor: old.impactFactor ?? null, impactFactor: row.impactFactor ?? null }) });
   }
   report.removed = [...remaining].map(reference);

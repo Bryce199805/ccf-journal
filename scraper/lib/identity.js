@@ -9,6 +9,14 @@ function validISSN(value) {
   return digits.reduce((sum, d, i) => sum + (d === 'X' ? 10 : Number(d)) * (8 - i), 0) % 11 === 0;
 }
 
+function validSourceURL(value) {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch { return false; }
+}
+
 function normalizeName(value) {
   return String(value || '')
     .normalize('NFKC')
@@ -47,4 +55,4 @@ function findStrongMatches(target, entries) {
     .filter(item => item.match.matched);
 }
 
-module.exports = { findStrongMatches, identityKeys, normalizeISSN, normalizeName, strongMatch, validISSN };
+module.exports = { findStrongMatches, identityKeys, normalizeISSN, normalizeName, strongMatch, validISSN, validSourceURL };

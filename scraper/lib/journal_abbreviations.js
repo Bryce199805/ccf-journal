@@ -5,7 +5,7 @@ const overrides = require('../journal_abbr_overrides.json');
 
 // Catalog-only journals have no metrics ID. Resolve them by exact normalized
 // title, but never reuse a rule for a different title after an ID correction.
-const byTitle = new Map(Object.values(overrides).map(rule => [normalizeName(rule.full), rule]));
+const byTitle = new Map(Object.entries(overrides).map(([id, rule]) => [normalizeName(rule.full), id]));
 
 const stopWords = new Set([
   'a', 'an', 'the', 'and', 'or', 'nor', 'but', 'as', 'at', 'by', 'for', 'from',
@@ -22,14 +22,19 @@ function constructJournalAbbreviation(fullName) {
 
 // Keep the audited CCF fields verbatim. Historical labels are search aliases,
 // never the display name of the current journal.
-function journalAbbreviation(entry, rules = overrides) {
+function abbreviationContext(entry, rules = overrides) {
   const current = value => String(value || '').replace(/[（(]原[^）)]*[）)]/g, '').trim();
   const title = current(entry.ccfFull || entry.full || entry.name);
   const ccf = current(entry.ccfAbbr);
-  const rule = !entry.journalid && rules === overrides
-    ? byTitle.get(normalizeName(title))
-    : rules[String(entry.journalid || '')];
-  const matches = rule && (!rule.full || normalizeName(rule.full) === normalizeName(title));
+  const key = normalizeName(title);
+  const titleID = rules === overrides ? byTitle.get(key) : undefined;
+  const rule = rules[String(entry.journalid || titleID || '')];
+  const matches = rule && (!rule.full || normalizeName(rule.full) === key);
+  return { title, ccf, titleID, rule, matches };
+}
+
+function journalAbbreviation(entry, rules = overrides) {
+  const { title, ccf, rule, matches } = abbreviationContext(entry, rules);
   const result = (journalAbbr, journalAbbrSource, journalAbbrSourceUrl = '') =>
     ({ journalAbbr, journalAbbrSource, journalAbbrSourceUrl });
 
@@ -46,4 +51,4 @@ function resolveCandidateJournalAbbreviations(candidates, rules = overrides) {
   return candidates.map(candidate => ({ ...candidate, ...journalAbbreviation(candidate, rules) }));
 }
 
-module.exports = { constructJournalAbbreviation, journalAbbreviation, resolveCandidateJournalAbbreviations };
+module.exports = { abbreviationContext, constructJournalAbbreviation, journalAbbreviation, resolveCandidateJournalAbbreviations };

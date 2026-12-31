@@ -126,6 +126,10 @@ function main(args) {
   const bundle = buildBundle(importData);
   const result = prepareRelease(bundle, RELEASE_FILE, path.join(__dirname, 'output'), args.includes('--preview'));
   if (result.invalidPrevious) console.warn('本地旧包未通过格式、计数或摘要检查，无法对比。已有备份保持不变。');
+  if (result.identityIssues) {
+    console.warn('发现 ' + result.identityIssues + ' 个刊号或简称疑点。请在 ' +
+      (result.report || '本地 --preview 预览报告') + ' 的 review.issues 中核对。');
+  }
   if (result.removed || Object.keys(result.losses).length) {
     console.warn('上传前请在 ' + result.report + ' 中检查退出的期刊和指标覆盖减少的条目。');
   }
