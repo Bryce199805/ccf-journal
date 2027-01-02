@@ -11,7 +11,7 @@ type Note struct {
 
 type NoteRequest struct {
 	Base     *string `json:"base"`
-	DeviceID string  `json:"device_id"`
+	DeviceID string  `json:"device_id" binding:"max=64"`
 	EntryID  int     `json:"entry_id" binding:"required,min=1"`
 	Content  string  `json:"content"`
 }

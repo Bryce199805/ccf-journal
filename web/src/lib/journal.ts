@@ -1,4 +1,6 @@
 import type { CASPartition, Entry, EntryListItem, JIFRanking } from '@/api/types'
+import type { Locale } from './i18n'
+import { formatDifficulty, formatFormerName, formatZoneNumber } from './i18n-data'
 
 const dataDate = new Intl.DateTimeFormat('sv-SE', {
   year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
@@ -28,9 +30,11 @@ export function impactReview(entry: EntryListItem) {
   return { ...review, previous: previous != null && Number.isFinite(previous) && previous > 0 ? previous : null }
 }
 
-export function impactEditionLabel(entry: EntryListItem) {
+export function impactEditionLabel(entry: EntryListItem, locale: Locale = 'zh') {
   if (entry.impact_factor == null) return ''
-  return String(impactReview(entry)?.edition ?? '待核对')
+  const review = impactReview(entry)
+  if (review) return String(review.edition)
+  return locale === 'en' ? 'Pending' : '待核对'
 }
 
 export function parseCAS(json: string | null): CASPartition | null {
@@ -74,24 +78,35 @@ export function subcategories(data: CASPartition) {
   return names.map(category => ({ category, zone: names.length === 1 ? data.smallZone : '' }))
 }
 
-export function oaLabel(value: string | null) {
+export function oaLabel(value: string | null, locale: Locale = 'zh') {
   if (!value) return ''
-  if (/\bHybrid\b/i.test(value)) return 'Hybrid（可选 OA）'
-  if (/^No\b/i.test(value)) return '非 OA'
+  if (/\bHybrid\b/i.test(value)) return locale === 'en' ? 'Hybrid (Optional OA)' : 'Hybrid（可选 OA）'
+  if (/^No\b/i.test(value)) return locale === 'en' ? 'Non-OA' : '非 OA'
   if (/^Yes\b/i.test(value)) return 'OA'
   return ''
 }
 
-export function acceptance(value: string | null) {
+export function acceptance(value: string | null, locale: Locale = 'zh') {
   const [feedback, source, official] = (value || '').trim().split(/\s*来源\s*(.+?官网)\s*[：:]\s*/, 3)
   const percentage = (s: string) => {
     const n = s?.match(/^[约~≈]?\s*(\d+(?:\.\d+)?)\s*%$/)
     return n && Number(n[1]) <= 100 ? s : ''
   }
+  const formatPct = (raw: string) => {
+    if (!raw) return ''
+    return locale === 'en' ? raw.replace(/^约\s*/, '~') : raw
+  }
+  const formatSource = (raw: string) => {
+    if (!raw) return ''
+    return locale === 'en' ? raw.replace(/官网$/, ' Official') : raw
+  }
+  const officialPct = percentage(official)
   return {
-    difficulty: feedback && !feedback.includes('%') ? feedback : '',
-    estimated: percentage(feedback),
-    official: percentage(official) ? `${official}（${source}）` : '',
+    difficulty: feedback && !feedback.includes('%') ? formatDifficulty(feedback, locale) : '',
+    estimated: formatPct(percentage(feedback)),
+    official: officialPct
+      ? (locale === 'en' ? `${formatPct(officialPct)} (${formatSource(source)})` : `${officialPct}（${source}）`)
+      : '',
   }
 }
 
@@ -103,25 +118,29 @@ export function parseRows<T>(json: string | null): T[] {
   } catch { return [] }
 }
 
-export function casSubjectZones(entry: EntryListItem, subject?: string) {
+export function casSubjectZones(entry: EntryListItem, subject?: string, locale: Locale = 'zh') {
   if (!subject) return ''
   const pairs = latestCAS(entry)?.smallCategories
   if (!Array.isArray(pairs)) return ''
   const name = subject.trim().toUpperCase()
+  const sep = locale === 'en' ? ', ' : '、'
   return [...new Set(pairs.filter(row => typeof row?.category === 'string' &&
-    row.category.trim().toUpperCase() === name && /^[1-4]区$/.test(row.zone)).map(row => row.zone))].join('、')
+    row.category.trim().toUpperCase() === name && /^[1-4]区$/.test(row.zone)).map(row => formatZoneNumber(row.zone, locale)))].join(sep)
 }
 
-export function subjectQuartiles(entry: Entry, subject?: string) {
+export function subjectQuartiles(entry: Entry, subject?: string, locale: Locale = 'zh') {
   if (!subject) return ''
   const rows = parseRows<JIFRanking>(entry.jif)
+  const sep = locale === 'en' ? ', ' : '、'
   return [...new Set(rows.filter(row => typeof row.subject === 'string' && row.subject.toUpperCase() === subject.trim().toUpperCase())
-    .map(row => row.quartile).filter(zone => /^Q[1-4]$/.test(zone)))].join('、')
+    .map(row => row.quartile).filter(zone => /^Q[1-4]$/.test(zone)))].join(sep)
 }
 
-export function journalLabel(entry: EntryListItem, disambiguate = entry.ambiguous_abbr) {
-  const name = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || '未命名期刊'
-  const identifier = entry.issn || entry.eissn || entry.ccf_full || entry.name || '#' + entry.id
+export function journalLabel(entry: EntryListItem, disambiguate = entry.ambiguous_abbr, locale: Locale = 'zh') {
+  const rawName = entry.journal_abbr || entry.ccf_abbr || entry.ccf_full || entry.name || ''
+  const name = rawName ? formatFormerName(rawName, locale) : (locale === 'en' ? 'Unnamed Journal' : '未命名期刊')
+  const rawId = entry.issn || entry.eissn || entry.ccf_full || entry.name || '#' + entry.id
+  const identifier = formatFormerName(rawId, locale)
   return disambiguate && name !== identifier ? name + ' · ' + identifier : name
 }
 

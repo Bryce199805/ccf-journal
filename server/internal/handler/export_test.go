@@ -245,3 +245,50 @@ func TestResultsExport(t *testing.T) {
 		}
 	}
 }
+
+func TestFavoritesWorkbookEnglish(t *testing.T) {
+	zone := `{"bigZone":"1区","isTop":true}`
+	items := []model.EntryListItem{{
+		Type:             "journal",
+		IsCCF:            true,
+		CCFDomain:        "人工智能",
+		CCFLevel:         "A",
+		CCFAbbr:          "TPAMI",
+		CCFFull:          "IEEE TPAMI",
+		CAS2025:          &zone,
+		SubmissionStatus: "审稿中",
+		Tags:             []string{"vision", "core"},
+	}}
+	b, err := catalogWorkbook(items, exportOptions{personal: true, lang: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range z.File {
+		r, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(r)
+		r.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = xml.Unmarshal(data, new(struct{})); err != nil {
+			t.Fatal(f.Name, err)
+		}
+		if f.Name == "xl/workbook.xml" && !strings.Contains(string(data), `name="Favorites"`) {
+			t.Fatal("expected Favorites sheet name")
+		}
+		if f.Name == "xl/worksheets/sheet1.xml" {
+			for _, want := range []string{"CCF Domain &amp; Tier", "Journal", "Artificial Intelligence A", "Zone 1", "Under Review", "vision; core"} {
+				if !strings.Contains(string(data), want) {
+					t.Fatalf("missing %q in english export", want)
+				}
+			}
+		}
+	}
+}

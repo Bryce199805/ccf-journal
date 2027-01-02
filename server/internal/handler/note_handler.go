@@ -12,14 +12,16 @@ import (
 
 func (h *Handler) UpsertNote(c *gin.Context) {
 	var req model.NoteRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
 	userID := middleware.GetUserID(c)
-	if userID == nil && req.DeviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
+	if !validateGuestDevice(c, userID, req.DeviceID, true) {
+		return
+	}
+	if err := model.ValidateNoteText(req.Content, req.Base); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	if err := h.noteRepo.Save(req.DeviceID, userID, req.EntryID, req.Content, req.Base); err != nil {
@@ -27,7 +29,7 @@ func (h *Handler) UpsertNote(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": "备注已在其他页面更改"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "save note", err)
 		return
 	}
 
@@ -36,14 +38,16 @@ func (h *Handler) UpsertNote(c *gin.Context) {
 
 func (h *Handler) DeleteNote(c *gin.Context) {
 	var req model.NoteRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
 		return
 	}
 
 	userID := middleware.GetUserID(c)
-	if userID == nil && req.DeviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
+	if !validateGuestDevice(c, userID, req.DeviceID, true) {
+		return
+	}
+	if err := model.ValidateNoteText("", req.Base); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 	if err := h.noteRepo.Save(req.DeviceID, userID, req.EntryID, "", req.Base); err != nil {
@@ -51,7 +55,7 @@ func (h *Handler) DeleteNote(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": "备注已在其他页面更改"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "delete note", err)
 		return
 	}
 
@@ -65,7 +69,7 @@ func (h *Handler) ListNotes(c *gin.Context) {
 	if userID != nil {
 		items, err := h.noteRepo.ListByUserID(*userID)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			internalError(c, "list user notes", err)
 			return
 		}
 		if items == nil {
@@ -75,14 +79,13 @@ func (h *Handler) ListNotes(c *gin.Context) {
 		return
 	}
 
-	if deviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
+	if !validateGuestDevice(c, userID, deviceID, true) {
 		return
 	}
 
 	items, err := h.noteRepo.ListByDeviceID(deviceID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "list device notes", err)
 		return
 	}
 

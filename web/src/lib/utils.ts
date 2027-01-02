@@ -11,3 +11,12 @@ export function fmt(v: number | null | undefined, d = 2): string {
   if (isNaN(n)) return String(v)
   return n.toFixed(d)
 }
+
+export function formatDataDate(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
+  return new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai',
+  }).format(date)
+}

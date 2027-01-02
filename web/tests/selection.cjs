@@ -6,7 +6,7 @@ const origin = process.env.CCF_TEST_ORIGIN || 'http://127.0.0.1:5173'
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
-    const page = await browser.newPage({ viewport: { width: 320, height: 740 } })
+    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 320, height: 740 } })
     page.setDefaultTimeout(5000)
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
@@ -140,7 +140,7 @@ async function main() {
     await page.getByText('所选小类 2区').first().waitFor()
     assert.equal(query.get('if_review'), 'unverified')
     await page.getByText('所选学科 Q3').first().waitFor()
-    await page.getByText('最高 JCR Q1').first().waitFor()
+    await page.getByText('JCR Q1').first().waitFor()
     const sort = page.getByRole('combobox', { name: '排序方式' })
     const descending = button('当前降序，切换升序')
     const controls = [button('筛选方案与历史'), page.getByRole('button', { name: /^高级筛选/ }), sort, descending]
@@ -278,7 +278,7 @@ async function main() {
     assert.deepEqual(await comparison.getByRole('row', { name: /简称来源/ }).getByRole('cell').allTextContents(), ['社区惯用', '实词首字母生成'])
     assert.deepEqual(await comparison.getByRole('row', { name: /所选小类分区/ }).getByRole('cell').allTextContents(), ['2区', '3区'])
     assert.deepEqual(await comparison.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
-    assert.deepEqual(await comparison.getByRole('row', { name: /最高 JCR/ }).getByRole('cell').allTextContents(), ['Q1', 'Q1'])
+    assert.deepEqual(await comparison.getByRole('row', { name: /^JCR\b/ }).getByRole('cell').allTextContents(), ['Q1', 'Q1'])
     assert.deepEqual(await comparison.getByRole('row', { name: /IF 发布版/ }).getByRole('cell').allTextContents(), ['JCR 2026', '待核对'])
     assert.deepEqual(await comparison.getByRole('row', { name: /上版 IF/ }).getByRole('cell').allTextContents(), ['1.2（JCR 2025）', '—'])
     assert.deepEqual(await comparison.getByRole('columnheader').allTextContents(), ['指标', 'SR · 0000-0002', 'SR · 0000-0003'])
@@ -297,7 +297,7 @@ async function main() {
     assert.ok(text.includes('"所选学科 JCR","Q2","Q3"'))
     assert.ok(text.includes('"IF 发布版","JCR 2026","待核对"'))
     assert.ok(text.includes(`"出版商","'=3+4","A, ""B"""`))
-    assert.ok(!text.includes('最高 JCR') && !text.includes('private note'))
+    assert.ok(!text.includes('"JCR",') && !text.includes('private note'))
     console.log('PASS filtered export scope and comparison CSV with visible differences, quotes and safe text')
     await button('保存组合').click()
     const name = page.getByRole('textbox', { name: '对比组合名称', exact: true })
@@ -359,7 +359,7 @@ async function main() {
     assert.ok(updatedText.includes('"SR · 0000-0003 · 历史条目"') && !updatedText.includes('Non-CCF'))
     assert.deepEqual(await saved.getByRole('row', { name: /所选学科 JCR/ }).getByRole('cell').allTextContents(), ['Q2', 'Q3'])
     assert.deepEqual(await saved.getByRole('row', { name: /所选小类分区/ }).getByRole('cell').allTextContents(), ['2区', '3区'])
-    assert.equal(await saved.getByText('最高 JCR', { exact: true }).count(), 0)
+    assert.equal(await saved.getByText('JCR', { exact: true }).count(), 0)
     assert.ok(await saved.evaluate(e => e.scrollWidth <= e.clientWidth + 1))
     await page.keyboard.press('Escape')
     await button('查看对比 同名刊').waitFor()

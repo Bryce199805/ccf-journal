@@ -24,7 +24,7 @@ const entries = ['A', 'B', 'C'].map((level, index) => ({
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
-    const context = await browser.newContext({ colorScheme: 'light', viewport: { width: 1440, height: 1000 } })
+    const context = await browser.newContext({ locale: 'zh-CN', colorScheme: 'light', viewport: { width: 1440, height: 1000 } })
     await context.route(`${origin}/api/**`, async route => {
       const path = new URL(route.request().url()).pathname
       const body = path === '/api/entries' ? { data: entries, total: 452, page: 1, total_pages: 23 }
@@ -81,10 +81,15 @@ async function main() {
           const style = getComputedStyle(element)
           pairs.push([element.getAttribute('data-tone') || 'TOP', style.color, style.backgroundColor])
         }
-        for (const name of ['level-a', 'level-b', 'level-c', 'zone-1', 'zone-2', 'zone-3', 'zone-4', 'zone-jcr']) {
+        for (const name of ['level-a', 'level-b', 'level-c', 'zone-1', 'zone-2', 'zone-3', 'zone-4', 'zone-jcr', 'xinrui-1', 'xinrui-2', 'xinrui-3', 'xinrui-4']) {
           const el = document.createElement('span'); el.className = name; document.body.append(el)
           const style = getComputedStyle(el)
-          for (const stop of style.backgroundImage.match(/rgb\([^)]+\)/g) || []) pairs.push([name, style.color, stop])
+          const stops = style.backgroundImage.match(/rgb\([^)]+\)/g) || []
+          if (stops.length) {
+            for (const stop of stops) pairs.push([name, style.color, stop])
+          } else {
+            pairs.push([name, style.color, style.backgroundColor])
+          }
           el.remove()
         }
         return pairs.map(([name, a, b]) => [name, ratio(a, b)])

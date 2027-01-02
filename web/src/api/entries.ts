@@ -1,4 +1,5 @@
 import { type EntryRef } from '@/lib/entry-ref'
+import type { Locale } from '@/lib/i18n'
 import { apiGet, downloadWorkbook } from './client'
 import type { PaginatedResponse, EntryDetailResponse, FilterState } from './types'
 
@@ -30,10 +31,16 @@ export function fetchEntries(params: ReturnType<typeof entryParams>, signal?: Ab
   return apiGet<PaginatedResponse>('/entries', params, signal)
 }
 
-export function downloadResults(filter: FilterState, deviceId: string) {
+export function downloadResults(filter: FilterState, deviceId: string, locale: Locale = 'zh') {
   const personal = filter.favOnly || filter.hasNote || filter.status
   const params = entryParams(filter, personal ? deviceId : '')
-  return downloadWorkbook('/entries/export', { ...params, page: undefined, per_page: undefined }, 'ccf-results.xlsx')
+  const filename = locale === 'en' ? 'ccf-results-en.xlsx' : 'ccf-results.xlsx'
+  return downloadWorkbook('/entries/export', {
+    ...params,
+    page: undefined,
+    per_page: undefined,
+    lang: locale === 'en' ? 'en' : undefined,
+  }, filename)
 }
 
 export function fetchEntryDetail(id: EntryRef, deviceId: string, signal?: AbortSignal) {

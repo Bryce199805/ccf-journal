@@ -1,4 +1,5 @@
 import type { EntryListItem } from '@/api/types'
+import type { Locale } from './i18n'
 
 export interface CCFRelation {
   domain: string
@@ -9,8 +10,8 @@ export function isHistorical(entry: EntryListItem) {
   return entry.catalog_source?.startsWith('historical_') ?? false
 }
 
-export function catalogLabel(entry: EntryListItem) {
-  if (isHistorical(entry)) return '历史条目'
+export function catalogLabel(entry: EntryListItem, locale: Locale = 'zh') {
+  if (isHistorical(entry)) return locale === 'en' ? 'Historical' : '历史条目'
   return entry.is_ccf ? 'CCF' : 'Non-CCF'
 }
 

@@ -24,7 +24,7 @@ entries[3].impact_factor_review = { ...entries[0].impact_factor_review, sourceUr
 async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CCF_CHROMIUM_EXECUTABLE })
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
+    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1440, height: 1000 } })
     const errors = []
     page.on('pageerror', e => errors.push(e.message))
     await page.route(`${origin}/api/**`, async route => {
@@ -68,7 +68,7 @@ async function main() {
     await page.getByRole('button', { name: '卡片视图' }).click()
     await first.waitFor()
     console.log('PASS IF edition, unverified, zero and absent values across layouts')
-    for (const label of ['中科院 1区', '新锐 1区', '最高 JCR Q1']) {
+    for (const label of ['中科院 1区', '新锐 1区', 'JCR Q1']) {
       const badge = first.locator('[data-card-heading]').getByText(label, { exact: true })
       await badge.waitFor()
       const titleBox = await first.locator('h2').boundingBox(), badgeBox = await badge.boundingBox()

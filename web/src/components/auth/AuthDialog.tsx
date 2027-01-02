@@ -5,7 +5,8 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Loader2 } from 'lucide-react'
+import { useLocale } from '@/lib/locale-context'
+import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 interface AuthDialogProps {
   open: boolean
@@ -15,9 +16,11 @@ interface AuthDialogProps {
 }
 
 export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDialogProps) {
+  const { t } = useLocale()
   const [tab, setTab] = useState<'login' | 'register'>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -35,11 +38,14 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
       }
       setUsername('')
       setPassword('')
+      setShowPassword(false)
       onOpenChange(false)
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) setError('用户名或密码错误')
-      else if (error instanceof ApiError && error.status === 409) setError('用户名已存在')
-      else setError(tab === 'login' ? '登录未完成，请稍后重试。' : '注册未完成，请稍后重试。')
+      if (error instanceof ApiError && error.status === 401) setError(t('auth.invalidCredentials'))
+      else if (error instanceof ApiError && error.status === 409) setError(t('auth.usernameExists'))
+      else if (error instanceof ApiError && error.status === 429) setError(t('auth.tooManyRequests'))
+      else if (error instanceof ApiError && error.status === 400 && tab === 'register') setError(t('auth.invalidInput'))
+      else setError(tab === 'login' ? t('auth.loginFailed') : t('auth.registerFailed'))
     } finally {
       setLoading(false)
     }
@@ -49,7 +55,7 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent aria-describedby={undefined} className="max-w-[calc(100%-2rem)] sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{tab === 'login' ? '登录' : '注册'}</DialogTitle>
+          <DialogTitle>{tab === 'login' ? t('auth.login') : t('auth.register')}</DialogTitle>
         </DialogHeader>
         <div className="flex rounded-lg border p-0.5 bg-muted/50 mb-4">
           <button
@@ -59,7 +65,7 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
             }`}
             onClick={() => { setTab('login'); setError('') }}
           >
-            登录
+            {t('auth.login')}
           </button>
           <button
             type="button"
@@ -68,29 +74,49 @@ export function AuthDialog({ open, onOpenChange, onLogin, onRegister }: AuthDial
             }`}
             onClick={() => { setTab('register'); setError('') }}
           >
-            注册
+            {t('auth.register')}
           </button>
         </div>
         <form className="space-y-3" onSubmit={handleSubmit}>
-          <Input
-            aria-label="用户名"
-            placeholder="用户名"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            autoComplete="username"
-          />
-          <Input
-            type="password"
-            aria-label="密码"
-            placeholder="密码"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
-          />
+          <div className="space-y-1.5">
+            <label htmlFor="auth-username" className="block text-xs font-medium text-muted-foreground">{t('auth.username')}</label>
+            <Input
+              id="auth-username"
+              placeholder={t('auth.username')}
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              autoComplete="username"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="auth-password" className="block text-xs font-medium text-muted-foreground">{t('auth.password')}</label>
+            <div className="relative">
+              <Input
+                id="auth-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder={t('auth.password')}
+                className="pr-10"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                autoComplete={tab === 'register' ? 'new-password' : 'current-password'}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                onClick={() => setShowPassword(v => !v)}
+                className="absolute right-0 top-0 inline-flex h-full w-10 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </button>
+            </div>
+            {tab === 'register' && (
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t('auth.registerHint')}</p>
+            )}
+          </div>
           {error && <div role="alert" className="text-xs text-destructive">{error}</div>}
           <Button className="w-full" type="submit" disabled={loading || !username || !password}>
             {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {tab === 'login' ? '登录' : '注册'}
+            {tab === 'login' ? t('auth.login') : t('auth.register')}
           </Button>
         </form>
       </DialogContent>

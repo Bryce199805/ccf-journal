@@ -59,10 +59,17 @@ export function useAuth() {
   }, [])
 
   const logout = useCallback(() => {
+    const prevToken = localStorage.getItem('ccf_token')
     setSessionToken(null)
     setExpired(false)
     setUser(null)
     setSession(previous => previous + 1)
+    if (prevToken) {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${prevToken}` },
+      }).catch(() => {})
+    }
   }, [])
 
   return {

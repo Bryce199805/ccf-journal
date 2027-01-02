@@ -1,4 +1,6 @@
 import { cn } from '@/lib/utils'
+import { useLocale } from '@/lib/locale-context'
+import { formatZoneBadgeLabel, formatZoneNumber } from '@/lib/i18n-data'
 
 interface ZoneBadgeProps {
   zone: string
@@ -17,6 +19,7 @@ function extractZoneNum(zone: string): string {
 }
 
 export function ZoneBadge({ zone, label, variant = 'default', className }: ZoneBadgeProps) {
+  const { locale } = useLocale()
   const n = extractZoneNum(zone)
 
   let colorClass: string
@@ -25,16 +28,18 @@ export function ZoneBadge({ zone, label, variant = 'default', className }: ZoneB
   } else if (variant === 'jcr') {
     colorClass = 'zone-jcr'
   } else {
-    // CAS: solid, strong colors
+    // CAS: solid/tinted zone colors
     colorClass = ['1', '2', '3', '4'].includes(n) ? `zone-${n}` : 'zone-n'
   }
 
   // Display text: show the zone label cleanly
-  const displayText = variant === 'jcr' && n ? `最高 JCR Q${n}` : zone.replace('中科院', '').replace('新锐', '')
+  const displayText = variant === 'jcr' && n
+    ? formatZoneBadgeLabel(zone, 'jcr', locale)
+    : formatZoneNumber(zone.replace('中科院', '').replace('新锐', ''), locale)
 
   return (
     <span className={cn(
-      'inline-flex items-center justify-center min-h-6 shrink-0 px-2 py-0.5 rounded-md text-xs font-bold tracking-wide',
+      'inline-flex items-center justify-center min-h-6 shrink-0 px-2 py-0.5 rounded-md text-xs font-semibold tracking-normal',
       colorClass,
       className
     )}>

@@ -10,12 +10,12 @@ type Tag struct {
 
 type CreateTagRequest struct {
 	Name  string `json:"name" binding:"required,min=1,max=20"`
-	Color string `json:"color"`
+	Color string `json:"color" binding:"max=20"`
 }
 
 type UpdateTagRequest struct {
 	Name  string `json:"name" binding:"required,min=1,max=20"`
-	Color string `json:"color"`
+	Color string `json:"color" binding:"max=20"`
 }
 
 type TagDef struct {

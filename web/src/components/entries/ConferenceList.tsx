@@ -2,8 +2,12 @@ import { LevelBadge } from '@/components/shared/ZoneBadge'
 import { useRef, useState } from 'react'
 import { NoteEditor } from './NoteEditor'
 import { FavoriteStar } from './FavoriteStar'
-import { ExternalLink } from 'lucide-react'
+import { ArrowUpRight, PencilLine, Star } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useLocale } from '@/lib/locale-context'
+import { formatDomain, formatPublisher } from '@/lib/i18n-data'
 import type { EntryListItem } from '@/api/types'
 
 interface ConferenceListProps {
@@ -11,19 +15,47 @@ interface ConferenceListProps {
   deviceId: string
 }
 
-function ConferenceNote({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+function ConferenceNoteMobile({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+  const { t } = useLocale()
   const [editing, setEditing] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   return <div>
     {entry.note && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note}</p>}
     <button ref={trigger} type="button" hidden={editing} className="min-h-11 text-xs text-primary"
-      onClick={() => setEditing(true)}>{entry.note ? '编辑备注' : '添加备注'}</button>
+      onClick={() => setEditing(true)}>{entry.note ? t('card.editNoteTitle') : t('card.addNote')}</button>
     {editing && <NoteEditor entry={entry} deviceId={deviceId}
       onDone={() => { setEditing(false); requestAnimationFrame(() => trigger.current?.focus()) }} />}
   </div>
 }
 
+function ConferenceNoteCell({ entry, deviceId }: { entry: EntryListItem; deviceId: string }) {
+  const { t } = useLocale()
+  const [editing, setEditing] = useState(false)
+  return (
+    <div className="flex items-center gap-1.5 min-w-0">
+      {entry.note && <span className="line-clamp-1 min-w-0 flex-1 text-xs text-muted-foreground" title={entry.note}>{entry.note}</span>}
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            aria-label={t('card.note')}
+            title={entry.note || t('card.addNote')}
+          >
+            <PencilLine className={entry.note ? 'size-4 text-primary' : 'size-4'} />
+          </button>
+        </DialogTrigger>
+        <DialogContent aria-describedby={undefined} className="whitespace-normal text-foreground">
+          <DialogTitle className="pr-8">{t('table.noteTitle', { name: entry.ccf_abbr || entry.ccf_full })}</DialogTitle>
+          <NoteEditor entry={entry} deviceId={deviceId} onDone={() => setEditing(false)} />
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
 export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
+  const { locale, t } = useLocale()
   return (
     <>
       <div className="grid gap-3 md:hidden">
@@ -38,59 +70,62 @@ export function ConferenceList({ entries, deviceId }: ConferenceListProps) {
               {e.ccf_full !== e.ccf_abbr && <p className="text-sm leading-relaxed text-muted-foreground">{e.ccf_full}</p>}
             </div>
             <dl className="space-y-2 border-t pt-3 text-sm leading-relaxed">
-              {([['领域', e.ccf_domain], ['出版社', e.ccf_publisher]] as const).map(([label, value]) => value && (
+              {([[t('table.domain'), formatDomain(e.ccf_domain, locale)], [t('table.publisher'), formatPublisher(e.ccf_publisher, locale)]] as const).map(([label, value]) => value && (
                 <div key={label} className="flex gap-3">
-                  <dt className="w-12 shrink-0 text-muted-foreground">{label}</dt>
+                  <dt className="w-16 shrink-0 text-muted-foreground">{label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
                 </div>
               ))}
             </dl>
-            <ConferenceNote entry={e} deviceId={deviceId} />
-            {e.ccf_url && <a href={e.ccf_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm text-primary hover:underline">DBLP <ExternalLink className="h-4 w-4" /></a>}
+            <ConferenceNoteMobile entry={e} deviceId={deviceId} />
+            {e.ccf_url && <a href={e.ccf_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-primary hover:underline">DBLP <ArrowUpRight className="h-3.5 w-3.5" /></a>}
           </Card>
         ))}
       </div>
-      <Card className="hidden min-w-0 overflow-x-auto py-0 md:block">
-      <table className="data-table w-full text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="py-2 px-3 w-14 text-center font-medium text-muted-foreground text-xs">等级</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">简称</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs">全称</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap">领域</th>
-            <th className="py-2 px-2 font-medium text-muted-foreground text-xs whitespace-nowrap hidden md:table-cell">出版社</th>
-            <th className="py-2 px-2 w-16 font-medium text-muted-foreground text-xs">链接</th>
-            <th className="py-2 px-2 min-w-[80px] font-medium text-muted-foreground text-xs">备注</th>
-            <th className="py-2 px-2 w-12 text-center font-medium text-muted-foreground text-xs">★</th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map(e => (
-            <tr key={e.id} className="border-b last:border-0 hover:bg-accent/50 transition-colors">
-              <td className="py-2 px-3 text-center"><LevelBadge level={e.ccf_level} /></td>
-              <td className="py-2 px-2"><span className="font-semibold text-xs whitespace-nowrap">{e.ccf_abbr}</span></td>
-              <td className="py-2 px-2 text-xs text-muted-foreground truncate max-w-[400px]">{e.ccf_full}</td>
-              <td className="py-2 px-2 text-xs text-muted-foreground whitespace-nowrap">{e.ccf_domain}</td>
-              <td className="py-2 px-2 text-xs text-muted-foreground whitespace-nowrap hidden md:table-cell">{e.ccf_publisher || '-'}</td>
-              <td className="py-2 px-2">
-                {e.ccf_url && (
-                  <a href={e.ccf_url} target="_blank" rel="noopener"
-                     onClick={(ev) => ev.stopPropagation()}
-                     className="inline-flex items-center gap-0.5 text-xs text-primary hover:underline"
-                  >
-                    DBLP <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </td>
-              <td className="py-2 px-2 text-xs text-muted-foreground max-w-[200px]"><ConferenceNote entry={e} deviceId={deviceId} /></td>
-              <td className="py-2 px-2 text-center" onClick={(ev) => ev.stopPropagation()}>
-                <FavoriteStar entry={e} deviceId={deviceId} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </Card>
+      <div className="hidden min-w-0 rounded-xl border bg-card md:block">
+        <Table className="data-table w-full text-sm">
+          <TableHeader>
+            <TableRow className="bg-muted/40 hover:bg-muted/40">
+              <TableHead className="w-20 text-center">{t('table.level')}</TableHead>
+              <TableHead className="whitespace-nowrap">{t('table.abbr')}</TableHead>
+              <TableHead>{t('table.fullTitle')}</TableHead>
+              <TableHead className="whitespace-nowrap">{t('table.domain')}</TableHead>
+              <TableHead className="whitespace-nowrap hidden lg:table-cell">{t('table.publisher')}</TableHead>
+              <TableHead className="w-20">{t('table.link')}</TableHead>
+              <TableHead className="w-40">{t('card.note')}</TableHead>
+              <TableHead className="w-14 text-center">
+                <Star className="mx-auto size-3.5" aria-hidden="true" />
+                <span className="sr-only">{t('common.favorite')}</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map(e => (
+              <TableRow key={e.id} className="transition-colors hover:bg-primary/5">
+                <TableCell className="text-center"><LevelBadge level={e.ccf_level} label={`CCF ${e.ccf_level}`} /></TableCell>
+                <TableCell className="font-semibold text-xs whitespace-nowrap">{e.ccf_abbr}</TableCell>
+                <TableCell className="text-xs text-muted-foreground whitespace-normal [overflow-wrap:anywhere]">{e.ccf_full}</TableCell>
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{formatDomain(e.ccf_domain, locale, locale === 'en')}</TableCell>
+                <TableCell className="text-xs text-muted-foreground whitespace-nowrap hidden lg:table-cell">{formatPublisher(e.ccf_publisher, locale) || '-'}</TableCell>
+                <TableCell>
+                  {e.ccf_url && (
+                    <a href={e.ccf_url} target="_blank" rel="noopener noreferrer"
+                       onClick={(ev) => ev.stopPropagation()}
+                       className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    >
+                      DBLP <ArrowUpRight className="h-3 w-3" />
+                    </a>
+                  )}
+                </TableCell>
+                <TableCell className="max-w-[200px]"><ConferenceNoteCell entry={e} deviceId={deviceId} /></TableCell>
+                <TableCell className="text-center" onClick={(ev) => ev.stopPropagation()}>
+                  <FavoriteStar entry={e} deviceId={deviceId} className="m-0 size-8 p-0 [&_svg]:size-4" />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </>
   )
 }

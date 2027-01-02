@@ -40,7 +40,9 @@ RUN go mod tidy && \
 # Stage 4: Runtime
 FROM alpine:3.19
 
-RUN apk add --no-cache ca-certificates tzdata
+RUN apk add --no-cache ca-certificates tzdata su-exec && \
+    addgroup -S ccf && adduser -S -G ccf -h /app ccf && \
+    mkdir -p /app/data && chown -R ccf:ccf /app
 
 WORKDIR /app
 
@@ -54,6 +56,11 @@ COPY --from=catalog-builder /catalog/db/ /app/db/
 # Copy React build output as the frontend
 COPY --from=frontend-builder /web/dist/ /app/frontend/
 
+# Drop privileges after ensuring bind-mounted /app/data is writable by ccf
+RUN printf '#!/bin/sh\nset -e\nif [ "$(id -u)" = "0" ]; then\n  chown -R ccf:ccf /app/data 2>/dev/null || true\n  exec su-exec ccf "$@"\nfi\nexec "$@"\n' > /app/entrypoint.sh && \
+    chmod +x /app/entrypoint.sh && \
+    chown -R ccf:ccf /app
+
 EXPOSE 8080
 
 ENV DB_PATH=/app/data/ccf.db \
@@ -63,4 +70,5 @@ ENV DB_PATH=/app/data/ccf.db \
     IMPORT_PATH=/app/db/import_data.json \
     JWT_SECRET_FILE=/app/data/jwt_secret
 
+ENTRYPOINT ["/app/entrypoint.sh"]
 CMD ["/app/ccf-server"]

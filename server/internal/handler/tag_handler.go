@@ -19,7 +19,7 @@ func (h *Handler) ListTags(c *gin.Context) {
 	if userID != nil {
 		tags, err := h.tagRepo.ListByUserID(*userID)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			internalError(c, "list user tags", err)
 			return
 		}
 		if tags == nil {
@@ -29,14 +29,13 @@ func (h *Handler) ListTags(c *gin.Context) {
 		return
 	}
 
-	if deviceID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "device_id or auth required"})
+	if !validateGuestDevice(c, userID, deviceID, true) {
 		return
 	}
 
 	tagDefs, err := h.tagRepo.AggregateTagsFromFavorites(deviceID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "list device tags", err)
 		return
 	}
 	if tagDefs == nil {
@@ -53,8 +52,11 @@ func (h *Handler) CreateTag(c *gin.Context) {
 	}
 
 	var req model.CreateTagRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
+		return
+	}
+	if err := model.ValidateTags([]string{req.Name}); err != nil || !model.ValidTagColor(req.Color) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid tag"})
 		return
 	}
 
@@ -81,8 +83,11 @@ func (h *Handler) UpdateTag(c *gin.Context) {
 	}
 
 	var req model.UpdateTagRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
+		return
+	}
+	if err := model.ValidateTags([]string{req.Name}); err != nil || !model.ValidTagColor(req.Color) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid tag"})
 		return
 	}
 
@@ -92,7 +97,7 @@ func (h *Handler) UpdateTag(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "update tag", err)
 		return
 	}
 
@@ -122,7 +127,7 @@ func (h *Handler) DeleteTag(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		internalError(c, "delete tag", err)
 		return
 	}
 

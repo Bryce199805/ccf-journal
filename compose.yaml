@@ -9,7 +9,7 @@ services:
     container_name: ccf-directory
     network_mode: bridge
     ports:
-      - "${BIND_ADDRESS:-0.0.0.0}:${APP_PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8080}:8080"
     volumes:
       - ./docker/data:/app/data
       - ./data/releases:/app/releases:ro

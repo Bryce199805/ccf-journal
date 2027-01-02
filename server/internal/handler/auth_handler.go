@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"database/sql"
 	"log"
 	"net/http"
 
@@ -13,27 +14,37 @@ import (
 )
 
 type AuthHandler struct {
-	userRepo *repository.UserRepo
+	userRepo  *repository.UserRepo
+	dummyHash []byte
 }
 
 func NewAuthHandler(userRepo *repository.UserRepo) *AuthHandler {
-	return &AuthHandler{userRepo: userRepo}
+	dummyHash, _ := bcrypt.GenerateFromPassword([]byte("ccf-timing-guard-placeholder"), bcrypt.DefaultCost)
+	return &AuthHandler{userRepo: userRepo, dummyHash: dummyHash}
 }
 
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req model.RegisterRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
+		return
+	}
+	if !model.ValidUsername(req.Username) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid username format"})
+		return
+	}
+	deviceID := c.Query("device_id")
+	if deviceID != "" && !model.ValidDeviceID(deviceID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid device_id"})
 		return
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		internalError(c, "hash password", err)
 		return
 	}
 
-	user, err := h.userRepo.Create(req.Username, string(hash), c.Query("device_id"))
+	user, err := h.userRepo.Create(req.Username, string(hash), deviceID)
 	if err == repository.ErrUsernameTaken {
 		c.JSON(http.StatusConflict, gin.H{"error": "username already exists"})
 		return
@@ -47,7 +58,7 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 	token, err := middleware.GenerateToken(user.ID, user.Username)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		internalError(c, "generate register token", err)
 		return
 	}
 
@@ -56,14 +67,24 @@ func (h *AuthHandler) Register(c *gin.Context) {
 
 func (h *AuthHandler) Login(c *gin.Context) {
 	var req model.LoginRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if !bindJSON(c, &req) {
+		return
+	}
+	deviceID := c.Query("device_id")
+	if deviceID != "" && !model.ValidDeviceID(deviceID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid device_id"})
 		return
 	}
 
 	user, err := h.userRepo.GetByUsername(req.Username)
-	if err != nil {
+	if err == sql.ErrNoRows {
+		// Run a dummy bcrypt check so unknown usernames do not leak via response timing.
+		_ = bcrypt.CompareHashAndPassword(h.dummyHash, []byte(req.Password))
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid credentials"})
+		return
+	}
+	if err != nil {
+		internalError(c, "login lookup", err)
 		return
 	}
 
@@ -72,7 +93,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	if deviceID := c.Query("device_id"); deviceID != "" {
+	if deviceID != "" {
 		if err := h.userRepo.MergeDeviceData(deviceID, user.ID); err != nil {
 			log.Printf("Failed to merge device data: %v", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "device data merge failed"})
@@ -82,7 +103,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 
 	token, err := middleware.GenerateToken(user.ID, user.Username)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+		internalError(c, "generate login token", err)
 		return
 	}
 
@@ -97,8 +118,12 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	}
 
 	user, err := h.userRepo.GetByID(*userID)
-	if err != nil {
+	if err == sql.ErrNoRows {
 		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+	if err != nil {
+		internalError(c, "get current user", err)
 		return
 	}
 
@@ -106,5 +131,6 @@ func (h *AuthHandler) Me(c *gin.Context) {
 }
 
 func (h *AuthHandler) Logout(c *gin.Context) {
+	middleware.RevokeContextToken(c)
 	c.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }

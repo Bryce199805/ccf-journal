@@ -1,4 +1,5 @@
 import { downloadBlob } from '@/lib/download'
+import type { Locale } from '@/lib/i18n'
 
 export class ApiError extends Error {
   readonly status: number
@@ -61,8 +62,12 @@ export async function downloadWorkbook(path: string, params: QueryParams, filena
   downloadBlob(file, filename)
 }
 
-export function downloadFavorites(deviceId: string) {
-  return downloadWorkbook('/favorites/export', { device_id: deviceId }, 'ccf-favorites.xlsx')
+export function downloadFavorites(deviceId: string, locale: Locale = 'zh') {
+  const filename = locale === 'en' ? 'ccf-favorites-en.xlsx' : 'ccf-favorites.xlsx'
+  return downloadWorkbook('/favorites/export', {
+    device_id: deviceId,
+    lang: locale === 'en' ? 'en' : undefined,
+  }, filename)
 }
 
 export function apiGet<T>(path: string, params?: QueryParams, signal?: AbortSignal): Promise<T> {
