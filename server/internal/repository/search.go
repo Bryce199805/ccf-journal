@@ -90,6 +90,20 @@ const aliasSQL = `(e.journal_abbr_aliases IS NOT NULL AND ` + aliasValueSQL + ` 
 const compactAbbrSQL = `replace(replace(replace(e.journal_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE
 	OR replace(replace(replace(e.ccf_abbr,'-',''),' ',''),'.','') = ? COLLATE NOCASE`
 
+// CCF may provide only a former abbreviation, e.g. （原 IR）.
+const formerAbbrSQL = `replace(replace(replace(replace(replace(e.ccf_abbr,
+	'（','('),'）',')'),'-',''),' ',''),'.','') LIKE ? ESCAPE '\'`
+
+func formerAbbrPattern(id string) string {
+	return "%(原" + escapeLike(id) + ")"
+}
+
+const abbreviationMatch = "(" + compactAbbrSQL + " OR " + formerAbbrSQL + " OR " + aliasSQL + ")"
+
+func abbreviationArgs(id string) []any {
+	return []any{id, id, formerAbbrPattern(id), id}
+}
+
 const compactIDSQL = compactAbbrSQL + `
 	OR replace(replace(e.issn,'-',''),' ','') = ? COLLATE NOCASE
 	OR replace(replace(e.eissn,'-',''),' ','') = ? COLLATE NOCASE`
@@ -138,7 +152,7 @@ func qualifiedPublisher(word string) (string, []any) {
 	return "", nil
 }
 
-func keywordSearch(raw string) searchSQL {
+func keywordSearch(raw string, abbrOnly bool) searchSQL {
 	// Fold full-width keyboard input without changing the CCF's original
 	// parenthesized labels, e.g. EITEE（原 FITEE）.
 	term := normalizeSpaces(strings.Map(func(r rune) rune {
@@ -150,9 +164,53 @@ func keywordSearch(raw string) searchSQL {
 	if term == "" {
 		return searchSQL{}
 	}
-	if q, ok := serialSearch(term); ok {
+	if !abbrOnly {
+		if q, ok := serialSearch(term); ok {
+			return q
+		}
+	}
+	id := compactID.Replace(term)
+	var q searchSQL
+	if abbrOnly {
+		if id == "" {
+			return searchSQL{where: "0"}
+		}
+		q.where = abbreviationMatch
+		q.args = abbreviationArgs(id)
+		q.rank = `CASE WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE THEN 0
+			WHEN matched_abbr_alias IS NOT NULL THEN 2 ELSE 1 END`
+		q.rankArgs = []any{term, term}
+	} else {
+		q = generalSearch(term, id)
+	}
+	if id == "" {
 		return q
 	}
+	q.alias = aliasValueSQL
+	q.aliasArgs = []any{id}
+	words := strings.Fields(term)
+	if len(words) > 1 {
+		publisher, args := qualifiedPublisher(words[0])
+		rest := words[1:]
+		if publisher == "" {
+			publisher, args = qualifiedPublisher(words[len(words)-1])
+			rest = words[:len(words)-1]
+		}
+		if abbr := compactID.Replace(strings.Join(rest, "")); abbr != "" && publisher != "" {
+			q.where = "(" + q.where + " OR (" + publisher + " AND " + abbreviationMatch + "))"
+			q.args = append(q.args, args...)
+			q.args = append(q.args, abbreviationArgs(abbr)...)
+			q.alias = "COALESCE(" + q.alias + ", CASE WHEN " + publisher + " THEN " + aliasValueSQL + " END)"
+			q.aliasArgs = append(q.aliasArgs, args...)
+			q.aliasArgs = append(q.aliasArgs, abbr)
+			q.rank = "CASE WHEN " + publisher + " AND (" + compactAbbrSQL + ") THEN 0 ELSE " + q.rank + " END"
+			q.rankArgs = append(append(args, abbr, abbr), q.rankArgs...)
+		}
+	}
+	return q
+}
+
+func generalSearch(term, id string) searchSQL {
 	var fields []string
 	var q searchSQL
 	contains := "%" + escapeLike(term) + "%"
@@ -174,16 +232,14 @@ func keywordSearch(raw string) searchSQL {
 			q.args = append(q.args, literal)
 		}
 	}
-	if id := compactID.Replace(term); id != "" {
-		fields = append(fields, compactIDSQL, aliasSQL)
-		q.args = append(q.args, id, id, id, id, id)
-		q.alias = aliasValueSQL
-		q.aliasArgs = []any{id}
+	if id != "" {
+		fields = append(fields, compactIDSQL, formerAbbrSQL, aliasSQL)
+		q.args = append(q.args, id, id, id, id, formerAbbrPattern(id), id)
 		q.rank = `CASE
 			WHEN e.journal_abbr = ? COLLATE NOCASE OR e.ccf_abbr = ? COLLATE NOCASE
 				OR e.issn = ? COLLATE NOCASE OR e.eissn = ? COLLATE NOCASE THEN 0
 			WHEN ` + compactIDSQL + ` THEN 1
-			WHEN replace(replace(e.ccf_abbr, '（', '('), '）', ')') LIKE ? ESCAPE '\' THEN 1
+			WHEN ` + formerAbbrSQL + ` THEN 1
 			WHEN matched_abbr_alias IS NOT NULL THEN 2
 			WHEN replace(e.ccf_full, ' & ', ' and ') = ? COLLATE NOCASE
 				OR replace(e.name, ' & ', ' and ') = ? COLLATE NOCASE THEN 2
@@ -193,27 +249,8 @@ func keywordSearch(raw string) searchSQL {
 			ELSE 5 END`
 		prefix := escapeLike(term) + "%"
 		titlePrefix := strings.TrimPrefix(pattern, "%")
-		q.rankArgs = []any{term, term, term, term, id, id, id, id, "%(原 " + escapeLike(term) + ")",
+		q.rankArgs = []any{term, term, term, term, id, id, id, id, formerAbbrPattern(id),
 			title, title, prefix, prefix, titlePrefix, titlePrefix}
-	}
-	words := strings.Fields(term)
-	if len(words) > 1 {
-		publisher, args := qualifiedPublisher(words[0])
-		rest := words[1:]
-		if publisher == "" {
-			publisher, args = qualifiedPublisher(words[len(words)-1])
-			rest = words[:len(words)-1]
-		}
-		if abbr := compactID.Replace(strings.Join(rest, "")); abbr != "" && publisher != "" {
-			fields = append(fields, "("+publisher+" AND ("+compactAbbrSQL+" OR "+aliasSQL+"))")
-			q.args = append(q.args, args...)
-			q.args = append(q.args, abbr, abbr, abbr)
-			q.alias = "COALESCE(" + q.alias + ", CASE WHEN " + publisher + " THEN " + aliasValueSQL + " END)"
-			q.aliasArgs = append(q.aliasArgs, args...)
-			q.aliasArgs = append(q.aliasArgs, abbr)
-			q.rank = "CASE WHEN " + publisher + " AND (" + compactAbbrSQL + ") THEN 0 ELSE " + q.rank + " END"
-			q.rankArgs = append(append(args, abbr, abbr), q.rankArgs...)
-		}
 	}
 	q.where = "(" + strings.Join(fields, " OR ") + ")"
 	return q

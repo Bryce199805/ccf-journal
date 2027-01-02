@@ -21,6 +21,7 @@ interface EntryListProps {
   isFetching: boolean
   isError: boolean
   onRetry: () => void
+  onBroadenSearch: () => void
   onReset: () => void
   onBrowse: () => void
   onSelect: (id: EntryRef) => void
@@ -28,7 +29,7 @@ interface EntryListProps {
 }
 
 export function EntryList({
-  entries, total, page, totalPages, filter, deviceId, isLoading, isFetching, isError, onRetry, onReset, onBrowse, onSelect, onPageChange
+  entries, total, page, totalPages, filter, deviceId, isLoading, isFetching, isError, onRetry, onBroadenSearch, onReset, onBrowse, onSelect, onPageChange
 }: EntryListProps) {
   const download = useMutation({ mutationFn: () => downloadResults(filter, deviceId) })
   if (isLoading) {
@@ -43,7 +44,8 @@ export function EntryList({
   if (entries.length === 0) {
     if (isError) return <RequestError onRetry={onRetry} pending={isFetching} />
     if (isFetching || total > 0) return <div role="status" className="py-12 text-center text-sm text-muted-foreground">正在更新结果…</div>
-    return <EmptyState favorites={filter.favOnly} filtered={filtered} onReset={onReset} onBrowse={onBrowse} />
+    return <EmptyState favorites={filter.favOnly} filtered={filtered} onReset={onReset} onBrowse={onBrowse}
+      onBroadenSearch={filter.abbrOnly ? onBroadenSearch : undefined} />
   }
 
   const isJournal = filter.type === 'journal'

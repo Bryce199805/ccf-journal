@@ -111,8 +111,14 @@ async function main() {
       assert.equal(page.url(), origin + '/')
     })
     await check('search clear, no-result recovery, and selected filter removal', async () => {
-      await openList()
+      await openList('?catalog=ccf')
       await page.getByRole('textbox', { name: '搜索名称、简称、ISSN、出版社' }).fill('missing')
+      await page.getByRole('button', { name: '仅匹配简称' }).click()
+      await page.getByRole('button', { name: '恢复普通搜索' }).click()
+      const restored = new URL(page.url()).searchParams
+      assert.equal(restored.get('query'), 'missing')
+      assert.equal(restored.get('catalog'), 'ccf')
+      assert.equal(restored.has('abbrOnly'), false)
       await page.getByRole('heading', { name: '没有匹配结果' }).waitFor()
       await page.getByRole('button', { name: '清除搜索和筛选' }).click()
       await page.getByRole('button', { name: '查看 TEST 详情', exact: true }).waitFor()

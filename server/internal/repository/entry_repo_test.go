@@ -264,6 +264,56 @@ func TestDisplayAndCatalogAbbreviationsRemainSearchable(t *testing.T) {
 	}
 }
 
+func TestAbbreviationOnlySearch(t *testing.T) {
+	db, err := sql.Open("sqlite3", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	schema, err := os.ReadFile("../../db/schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbpkg.Migrate(db, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(`INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full,journal_abbr,journal_abbr_aliases,ccf_publisher,issn) VALUES
+		('journal','','A','TR','IEEE Robotics','T-RO','["ABC"]','IEEE','0162-8828'),
+		('journal','','A','TRO','Other','TRO',NULL,'IEEE',''),
+		('journal','','A','TROS','TRO','TROS',NULL,'TRO',''),
+		('journal','','B','（原 IR）','Discover Computing','DC',NULL,'',''),
+		('journal','','C','EITEE（原 FITEE）','Other journal','EITEE',NULL,'',''),
+		('journal','','B','ABC','Another journal','ABC',NULL,'IEEE',''),
+		('conference','','B','ABCD','ABC',NULL,NULL,'','')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := NewEntryRepo(db)
+	for _, tc := range []struct {
+		term string
+		want string
+	}{
+		{"TRO", "TRO,T-RO"}, {"T-RO", "T-RO,TRO"}, {"TR", "T-RO"}, {"Ｔ．Ｒ．", "T-RO"},
+		{"IEEE TR", "T-RO"}, {"TR ACM", ""}, {"ABC", "ABC,T-RO"}, {"a-b-c IEEE", "ABC,T-RO"},
+		{"IR", "DC"}, {"I.R.", "DC"}, {"fitee", "EITEE"}, {"F.I.T.E.E.", "EITEE"},
+		{"0162-8828", ""}, {"IEEE", ""}, {"Other", ""}, {"%", ""}, {"_", ""}, {"-.", ""},
+		{"ABCD", "ABCD"},
+	} {
+		items, count, err := repo.List(&model.ListQuery{Q: tc.term, AbbrOnly: true, Page: 1, PerPage: 20})
+		var names []string
+		for _, row := range items {
+			name := row.CCFAbbr
+			if row.JournalAbbr != nil {
+				name = *row.JournalAbbr
+			}
+			names = append(names, name)
+		}
+		if err != nil || int(count) != len(names) || strings.Join(names, ",") != tc.want {
+			t.Errorf("abbreviations for %q: %v (%d) want %s, %v", tc.term, names, count, tc.want, err)
+		}
+	}
+}
+
 func TestSearchRelevanceBeforePagination(t *testing.T) {
 	db, err := sql.Open("sqlite3", ":memory:")
 	if err != nil {

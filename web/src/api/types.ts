@@ -168,6 +168,7 @@ export interface FilterState {
   casZones: string[]
   wosZones: string[]
   query: string
+  abbrOnly: boolean
   sort: string
   order: 'asc' | 'desc'
   page: number

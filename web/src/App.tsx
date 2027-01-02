@@ -81,7 +81,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
 
   const handleSearchChange = useCallback((query: string) => {
     pendingSearch.current = query
-    setFilter(prev => ({ ...prev, query, page: 1 }), true)
+    setFilter(prev => ({ ...prev, query, abbrOnly: prev.abbrOnly && Boolean(query.trim()), page: 1 }), true)
   }, [setFilter])
 
   const handleLogin = useCallback(async (username: string, password: string) => {
@@ -137,6 +137,7 @@ function AppContent({ auth }: { auth: ReturnType<typeof useAuth> }) {
                 isFetching={isFetching || filter.query !== debouncedQuery}
                 isError={isError}
                 onRetry={() => void refetch()}
+                onBroadenSearch={() => updateFilter({ abbrOnly: false, page: 1 })}
                 onReset={resetFilters}
                 onBrowse={() => updateFilter({ ...DEFAULT_FILTER, type: filter.type, layout: filter.layout })}
                 onSelect={openEntry}

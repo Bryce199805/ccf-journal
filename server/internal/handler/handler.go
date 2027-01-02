@@ -51,6 +51,10 @@ func bindListQuery(c *gin.Context) *model.ListQuery {
 		return nil
 	}
 
+	if q.AbbrOnly && strings.TrimSpace(q.Q) == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "abbr_only requires a search term"})
+		return nil
+	}
 	q.CASSubject = strings.TrimSpace(q.CASSubject)
 	if q.CASSubjectZone != "" {
 		zones := q.CASSubjectZones()

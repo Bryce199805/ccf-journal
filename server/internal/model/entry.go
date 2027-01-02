@@ -227,6 +227,7 @@ type ListQuery struct {
 	CASZone        string   `form:"cas_zone"`
 	WoSZone        string   `form:"wos_zone"`
 	Q              string   `form:"q"`
+	AbbrOnly       bool     `form:"abbr_only"`
 	Sort           string   `form:"sort" binding:"omitempty,oneof=impact_factor cite_score name article_count ccf_level h_index letpub_score"`
 	Order          string   `form:"order" binding:"omitempty,oneof=asc desc"`
 	Page           int      `form:"page" binding:"min=1"`

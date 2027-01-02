@@ -286,6 +286,7 @@ export function FilterBar({ filter, onFilterChange, onSearchChange, onLibrary, o
 
         {(selected.length > 0 || filter.query) && (
           <div className="flex flex-wrap items-center gap-2 border-t pt-2.5" aria-label="已选筛选条件">
+            {filter.query.trim() && <FilterChip label="仅匹配简称" active={filter.abbrOnly} onClick={() => onFilterChange({ abbrOnly: !filter.abbrOnly, page: 1 })} />}
             {selected.map(item => <button key={item.label} onClick={item.clear} aria-label={`移除${item.label}`} className="inline-flex min-h-11 sm:min-h-9 max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs text-primary hover:bg-primary/15"><span className="min-w-0 [overflow-wrap:anywhere]">{item.label}</span><X className="h-3 w-3 shrink-0" /></button>)}
             <Button variant="ghost" size="sm" onClick={onReset} className="min-h-11 sm:min-h-9 text-xs text-muted-foreground">清除全部</Button>
           </div>

@@ -158,7 +158,7 @@ func (r *EntryRepo) List(q *model.ListQuery) ([]model.EntryListItem, int64, erro
 	}
 	conditions = append(conditions, filters...)
 	args = append(args, params...)
-	search := keywordSearch(q.Q)
+	search := keywordSearch(q.Q, q.AbbrOnly)
 	if search.where != "" {
 		conditions = append(conditions, search.where)
 		args = append(args, search.args...)

@@ -129,7 +129,7 @@ func TestResultsExport(t *testing.T) {
 	('journal','','','J2','Second',3,'[{"subject":"CS, ML","quartile":"Q2"}]','2区','{"smallCategories":[{"category":"AA","zone":"3区"},{"category":"BB","zone":"4区"}]}'),
 	('journal','','','J3','Third',8,'[{"subject":"OTHER","quartile":"Q2"}]','1区',NULL);
 	UPDATE entries SET impact_factor_review='{"edition":2026,"previous":1.5,"checkedAt":"2026-12-20T00:00:00Z","sourceUrl":"https://example.org/annual"}' WHERE id=2;
-	UPDATE entries SET journal_abbr='OFF',journal_abbr_source='official',journal_abbr_source_url='https://example.org/abbr' WHERE id=2;
+	UPDATE entries SET journal_abbr='OFF',journal_abbr_source='official',journal_abbr_source_url='https://example.org/abbr',journal_abbr_aliases='["First"]' WHERE id=2;
 	UPDATE entries SET journal_abbr='T',journal_abbr_source='generated',journal_abbr_source_url='https://example.org/title' WHERE id=3;
 	INSERT INTO entries(type,ccf_domain,ccf_level,ccf_abbr,ccf_full) VALUES
 	('journal','','','J4','Fourth'), ('conference','','','C5','Fifth');
@@ -164,6 +164,13 @@ func TestResultsExport(t *testing.T) {
 	get("min_if=3&max_if=0", 400)
 	get("if_review=unknown", 400)
 	get("abbr_source=unknown", 400)
+	get("abbr_only=1", 400)
+	get("abbr_only=1&q=+", 400)
+	get("abbr_only=invalid&q=First", 400)
+	exact := get("abbr_only=1&q=First&subject=CS%2C+ML&sort=name", 200)
+	if !strings.Contains(exact, ">Second</t>") || strings.Contains(exact, ">First</t>") {
+		t.Fatal("abbreviation-only export must include the alias, excluding title-only matches")
+	}
 	official := get("abbr_source=official", 200)
 	for _, want := range []string{"CCF 目录标注", "简称来源", "简称来源链接", ">OFF</t>", ">J2</t>", "官方用法", "https://example.org/abbr"} {
 		if !strings.Contains(official, want) {

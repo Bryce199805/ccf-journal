@@ -12,6 +12,7 @@ export function entryParams(f: FilterState, deviceId: string) {
     cas_zone: f.casZones.length > 0 ? f.casZones.join(',') : undefined,
     wos_zone: f.wosZones.length > 0 ? f.wosZones.join(',') : undefined,
     q: f.query || undefined,
+    abbr_only: f.abbrOnly && f.query.trim() ? '1' : undefined,
     sort: f.sort || undefined,
     order: f.sort ? f.order : undefined,
     page: f.page,
